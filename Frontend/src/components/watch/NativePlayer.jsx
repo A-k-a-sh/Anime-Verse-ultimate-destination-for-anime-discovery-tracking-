@@ -198,17 +198,19 @@ const NativePlayer = ({
         pip: true,
         fullscreen: true,
         fullscreenWeb: true,
-        subtitle: subTrack ? {
-          url: subTrack.url,
-          type: 'vtt',
-          style: {
-            color: '#FFFFFF',
-            fontSize: '22px',
-            textShadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
-            fontWeight: '600',
-          },
-          encoding: 'utf-8',
-        } : undefined,
+        ...(subTrack ? {
+          subtitle: {
+            url: subTrack.url,
+            type: 'vtt',
+            style: {
+              color: '#FFFFFF',
+              fontSize: '22px',
+              textShadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
+              fontWeight: '600',
+            },
+            encoding: 'utf-8',
+          }
+        } : {}),
       });
 
       artRef.current = artInstance;
@@ -272,7 +274,7 @@ const NativePlayer = ({
     } catch (err) {
       console.error('[NativePlayer Init Error]', err);
       setHasError(true);
-      setErrorMessage('Failed to initialize native player');
+      setErrorMessage(err.message || 'Failed to initialize native player');
     }
 
     return () => {
