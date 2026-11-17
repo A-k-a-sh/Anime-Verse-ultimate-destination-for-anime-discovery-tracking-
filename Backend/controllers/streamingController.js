@@ -82,8 +82,9 @@ const getAnimeStreamSource = async (req, res) => {
 
     const streamData = await streamManager.getStreamSource(id, episode, track, anilistId);
 
-    // Format URLs through local zero-storage proxy
-    const proxiedStreamUrl = `/api/anime/proxy-stream?url=${encodeURIComponent(streamData.streamUrl)}`;
+    // Format URLs through local zero-storage proxy with dynamic cache-buster
+    const now = Date.now();
+    const proxiedStreamUrl = `/api/anime/proxy-stream?url=${encodeURIComponent(streamData.streamUrl)}&_nocache=${now}`;
     const proxiedSubtitles = (streamData.subtitles || []).map(sub => ({
       ...sub,
       url: sub.url ? `/api/anime/proxy-stream?url=${encodeURIComponent(sub.url)}` : ''
@@ -208,7 +209,18 @@ const proxyStream = async (req, res) => {
                 .split('\n')
                 .map(line => {
                   const trimmed = line.trim();
-                  if (!trimmed || trimmed.startsWith('#')) return line;
+                  if (!trimmed) return line;
+
+                  // Handle any HLS tag containing URI="..." e.g. #EXT-X-MEDIA (audio/subtitles), #EXT-X-KEY, #EXT-X-MAP
+                  if (trimmed.startsWith('#')) {
+                    if (trimmed.includes('URI="')) {
+                      return line.replace(/URI="([^"]+)"/g, (match, uri) => {
+                        const abs = uri.startsWith('http') ? uri : `${baseUrl}${uri}`;
+                        return `URI="/api/anime/proxy-stream?url=${encodeURIComponent(abs)}&_nocache=${now}"`;
+                      });
+                    }
+                    return line;
+                  }
 
                   // Sub-playlist reference (.m3u8)
                   if (trimmed.includes('.m3u8')) {
@@ -216,8 +228,15 @@ const proxyStream = async (req, res) => {
                     return `/api/anime/proxy-stream?url=${encodeURIComponent(abs)}&_nocache=${now}`;
                   }
 
-                  // Video chunk segment (.ts, .ts.jpg, etc.)
-                  if (trimmed.includes('.ts') || trimmed.includes('.jpg') || trimmed.includes('/seg_')) {
+                  // Video or audio chunk segment (.ts, .ts.jpg, .aac, .m4s, etc.)
+                  if (
+                    trimmed.includes('.ts') ||
+                    trimmed.includes('.jpg') ||
+                    trimmed.includes('/seg_') ||
+                    trimmed.includes('.aac') ||
+                    trimmed.includes('.m4s') ||
+                    trimmed.includes('.mp4')
+                  ) {
                     const abs = trimmed.startsWith('http') ? trimmed : `${baseUrl}${trimmed}`;
                     return `/api/anime/proxy-stream?url=${encodeURIComponent(abs)}&_nocache=${now}`;
                   }

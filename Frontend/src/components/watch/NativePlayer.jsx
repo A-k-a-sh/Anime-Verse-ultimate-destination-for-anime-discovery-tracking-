@@ -118,6 +118,12 @@ const NativePlayer = ({
                 enableWorker: true,
                 lowLatencyMode: false,
                 backBufferLength: 90,
+                xhrSetup: (xhr, u) => {
+                  if (u.includes('.m3u8')) {
+                    xhr.setRequestHeader('Cache-Control', 'no-cache');
+                    xhr.setRequestHeader('Pragma', 'no-cache');
+                  }
+                },
               });
 
               hls.loadSource(url);
