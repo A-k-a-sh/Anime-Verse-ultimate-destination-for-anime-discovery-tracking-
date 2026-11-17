@@ -2,22 +2,34 @@ import {
   BoltIcon,
   RocketLaunchIcon,
   ShieldCheckIcon,
+  SparklesIcon,
 } from '@heroicons/react/24/solid';
 
 /**
  * Server and Audio Track Switcher Component
  * Supports:
+ * - Native: AnimeVerse Native Player (Artplayer Ad-Free HLS)
  * - Server 1: MegaPlay (Primary HLS)
  * - Server 2: Zoko (Auto-Skip Intro)
  * - Server 3: AnimeEmbed (Clean unbranded player)
  */
 const ServerSwitcher = ({
-  activeServer = 'server1',
+  activeServer = 'native',
   onServerChange,
   track = 'sub',
   onTrackChange,
 }) => {
   const servers = [
+    {
+      id: 'native',
+      name: 'AnimeVerse Native',
+      badge: 'AD-FREE ⚡',
+      icon: SparklesIcon,
+      activeClass:
+        'bg-gradient-to-r from-purple-600 via-indigo-600 to-primary text-white shadow-lg shadow-purple-500/30 font-bold scale-[1.02]',
+      iconClass: 'text-amber-300 animate-pulse',
+      title: 'AnimeVerse Native: Ad-Free HLS Streaming',
+    },
     {
       id: 'server1',
       name: 'Server 1 (MegaPlay)',
@@ -74,6 +86,13 @@ const ServerSwitcher = ({
                 }`}
               />
               <span>{srv.name}</span>
+              {srv.badge && (
+                <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded ${
+                  isActive ? 'bg-black/30 text-yellow-300' : 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                }`}>
+                  {srv.badge}
+                </span>
+              )}
             </button>
           );
         })}

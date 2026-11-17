@@ -8,6 +8,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 // Watch Sub-components
 import VideoPlayer from '../components/watch/VideoPlayer';
+import NativePlayer from '../components/watch/NativePlayer';
 import ServerSwitcher from '../components/watch/ServerSwitcher';
 import PlayerControls from '../components/watch/PlayerControls';
 import EpisodeSelector from '../components/watch/EpisodeSelector';
@@ -335,11 +336,12 @@ const Watch = () => {
           e.preventDefault();
           {
             const serverCycle = {
+              native: 'server1',
               server1: 'server2',
               server2: 'server3',
-              server3: 'server1',
+              server3: 'native',
             };
-            handleServerChange(serverCycle[activeServer] || 'server1');
+            handleServerChange(serverCycle[activeServer] || 'native');
           }
           break;
         case 't':
@@ -476,21 +478,38 @@ const Watch = () => {
             </div>
 
             {/* Player Container */}
-            <VideoPlayer
-              containerRef={playerContainerRef}
-              malId={id}
-              anilistId={anime?.anilistId || anime?.id}
-              currentEpisode={currentEpisode}
-              activeServer={activeServer}
-              track={track}
-              autoSkip={autoSkip}
-              autoNext={autoNext}
-              onEpisodeComplete={handleEpisodeComplete}
-              onProgress={handleProgress}
-              onServerSwitch={handleServerChange}
-              isLightsOff={isLightsOff}
-              isTheater={isTheater}
-            />
+            {activeServer === 'native' ? (
+              <NativePlayer
+                containerRef={playerContainerRef}
+                malId={id}
+                anilistId={anime?.anilistId || anime?.id}
+                currentEpisode={currentEpisode}
+                track={track}
+                autoSkip={autoSkip}
+                autoNext={autoNext}
+                onEpisodeComplete={handleEpisodeComplete}
+                onProgress={handleProgress}
+                onServerSwitch={handleServerChange}
+                isLightsOff={isLightsOff}
+                isTheater={isTheater}
+              />
+            ) : (
+              <VideoPlayer
+                containerRef={playerContainerRef}
+                malId={id}
+                anilistId={anime?.anilistId || anime?.id}
+                currentEpisode={currentEpisode}
+                activeServer={activeServer}
+                track={track}
+                autoSkip={autoSkip}
+                autoNext={autoNext}
+                onEpisodeComplete={handleEpisodeComplete}
+                onProgress={handleProgress}
+                onServerSwitch={handleServerChange}
+                isLightsOff={isLightsOff}
+                isTheater={isTheater}
+              />
+            )}
 
             {/* Server Switcher Bar */}
             <ServerSwitcher
@@ -648,21 +667,38 @@ const Watch = () => {
               </div>
 
               {/* Player Container */}
-              <VideoPlayer
-                containerRef={playerContainerRef}
-                malId={id}
-                anilistId={anime?.anilistId || anime?.id}
-                currentEpisode={currentEpisode}
-                activeServer={activeServer}
-                track={track}
-                autoSkip={autoSkip}
-                autoNext={autoNext}
-                onEpisodeComplete={handleEpisodeComplete}
-                onProgress={handleProgress}
-                onServerSwitch={handleServerChange}
-                isLightsOff={isLightsOff}
-                isTheater={isTheater}
-              />
+              {activeServer === 'native' ? (
+                <NativePlayer
+                  containerRef={playerContainerRef}
+                  malId={id}
+                  anilistId={anime?.anilistId || anime?.id}
+                  currentEpisode={currentEpisode}
+                  track={track}
+                  autoSkip={autoSkip}
+                  autoNext={autoNext}
+                  onEpisodeComplete={handleEpisodeComplete}
+                  onProgress={handleProgress}
+                  onServerSwitch={handleServerChange}
+                  isLightsOff={isLightsOff}
+                  isTheater={isTheater}
+                />
+              ) : (
+                <VideoPlayer
+                  containerRef={playerContainerRef}
+                  malId={id}
+                  anilistId={anime?.anilistId || anime?.id}
+                  currentEpisode={currentEpisode}
+                  activeServer={activeServer}
+                  track={track}
+                  autoSkip={autoSkip}
+                  autoNext={autoNext}
+                  onEpisodeComplete={handleEpisodeComplete}
+                  onProgress={handleProgress}
+                  onServerSwitch={handleServerChange}
+                  isLightsOff={isLightsOff}
+                  isTheater={isTheater}
+                />
+              )}
 
               {/* Server Switcher Bar */}
               <ServerSwitcher

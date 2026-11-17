@@ -99,16 +99,16 @@ export const watchStorage = {
   },
 
   /**
-   * Get server preference ('server1' | 'server2' | 'server3')
-   * Default is 'server1' (MegaPlay)
-   * @returns {'server1' | 'server2' | 'server3'}
+   * Get server preference ('native' | 'server1' | 'server2' | 'server3')
+   * Default is 'native' (AnimeVerse Native Ad-Free Player)
+   * @returns {'native' | 'server1' | 'server2' | 'server3'}
    */
   getServerPreference: () => {
     try {
       const pref = localStorage.getItem(STORAGE_KEYS.SERVER_PREF);
-      return ['server1', 'server2', 'server3'].includes(pref) ? pref : 'server1';
+      return ['native', 'server1', 'server2', 'server3'].includes(pref) ? pref : 'native';
     } catch {
-      return 'server1';
+      return 'native';
     }
   },
 
