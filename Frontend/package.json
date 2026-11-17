@@ -20,9 +20,11 @@
     "@tiptap/pm": "^3.32.3",
     "@tiptap/react": "^3.32.3",
     "@tiptap/starter-kit": "^3.32.3",
+    "artplayer": "^5.4.0",
     "axios": "^1.13.2",
     "dompurify": "^3.4.17",
     "framer-motion": "^12.23.24",
+    "hls.js": "^1.7.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.9.6"
