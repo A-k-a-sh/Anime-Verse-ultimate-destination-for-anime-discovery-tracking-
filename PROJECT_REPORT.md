@@ -137,6 +137,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 {
   _id: ObjectId,
   malId: Number (unique, indexed),
+  anilistId: Number (indexed),
   title: String,
   titleEnglish: String,
   titleJapanese: String,
@@ -331,6 +332,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 
 ### Indexing Strategy
 - **malId**: Indexed in all cache collections (`Anime`, `Manga`, `MangaChapterIndex`) for fast lookups (< 15ms)
+- **anilistId**: Indexed in `Anime` collection for instant cross-provider resolution in Server 3 (AnimeEmbed)
 - **userId + malId**: Compound unique index in Watchlist for data integrity
 - **mangaId + chapter**: Compound index in `MangaChapterPages` for instant page retrieval
 - **createdAt (TTL)**: MongoDB auto-expiring index (7-day time-to-live) in `MangaChapterPages` for zero-maintenance cache cleanup
@@ -467,7 +469,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **RelatedPulsesSection** - Catalog cross-linking section embedded in anime and manga details pages
 - **Footer** - Site information and links
 - **VideoPlayer** - Embedded video stream wrapper with unified postMessage router, container fullscreen sync, and failover banner
-- **ServerSwitcher** - Server 1 (MegaPlay) vs Server 2 (Zoko) selector with Sub/Dub/HSub audio tracks
+- **ServerSwitcher** - Triple-server switcher (Server 1: MegaPlay, Server 2: Zoko, Server 3: AnimeEmbed) with Sub/Dub/HSub audio tracks and visual provider indicators
 - **PlayerControls** - Prev/Next navigation, Auto-Next, Auto-Skip, Theater mode, Lights on/off, and Fullscreen toggles
 - **EpisodeSelector** - 50-episode tab pagination, Grid/List view toggle, real episode titles, search filter, and active/watched indicators
 - **CinemaOverlay** - High z-index backdrop overlay (`z-[60]`) dimming the viewport and fixed navbar for distraction-free viewing
@@ -738,19 +740,25 @@ Desktop: 4-5 columns
 - Ratings display
 - Review links
 
-### 8. Dual-Server Embedded Video Streaming & Dynamic Player (`/watch`)
+### 8. Triple-Server Embedded Video Streaming & Dynamic Player (`/watch`)
 
-**Objective:** Provide a seamless, in-platform video streaming experience directly connected to user watch progress without external redirects.  
-**Solution:** Dual-server resilient iframe player with postMessage event synchronization, dynamic layout modes (Theater and Lights-Off Cinema), full episode title resolution, and persistent watch state tracking.
+**Objective:** Provide a seamless, in-platform video streaming experience directly connected to user watch progress without external redirects, popups, or single-point-of-failure downtimes.  
+**Solution:** Triple-server resilient iframe player with unified postMessage event synchronization, dynamic AniList ID resolution, cyclical hotkey switching, dynamic layout modes (Theater and Lights-Off Cinema), full episode title resolution, and persistent watch state tracking.
 
 #### Multi-Server Streaming Architecture
 - **Server 1: MegaPlay (`megaplay.buzz`) - Primary Default:**
   - High reliability HLS CDN stream using numeric MAL IDs (`/stream/mal/:id/:ep/:lang`).
   - Fast response, clean playback with `sub` and `dub` language tracks.
-- **Server 2: ZokoAnime (`zokoanime.video`) - Secondary / Feature-Rich Alternate:**
-  - Native parameters for theme customization (`color=8B5CF6`), Auto-Skip intro/outro (`asi=1`), and parent notifications (`autonext=1`).
+- **Server 2: ZokoAnime (`zokoanime.video`) - Feature-Rich Alternate:**
+  - Native parameters for custom theme styling (`color=8B5CF6`), Auto-Skip intro/outro (`asi=1`), and parent notifications (`autonext=1`).
   - Supported audio/subtitle tracks: `sub`, `dub`, and `hsub`.
-- **Failover Alert Banner:** If either server emits an error or connection timeout, an automatic alert banner gives the user 1-click server switching and retry controls without losing place.
+- **Server 3: AnimeEmbed (`animeembed.net`) - Clean Unbranded Player:**
+  - Clean HTML5 player without invasive branding or overlays, powered directly by AniList IDs (`https://animeembed.net/embed/{anilistId}/{episodeNumber}`).
+  - Dynamic `anilistId` resolution: when loading an anime, the backend checks for `anilistId` and automatically backfills it in MongoDB via background AniList queries if missing.
+  - Full postMessage event routing (`ended` for auto-next and `error` for failover triggers).
+- **Cyclical Server Switching & Hotkey ('S'):** Pressing <kbd>S</kbd> dynamically cycles through all three servers (`Server 1 → Server 2 → Server 3 → Server 1`).
+- **Audio Track Sanitization:** When switching away from Server 2, if the active track was set to `hsub` (exclusive to Zoko), the state automatically reverts to `sub` to maintain playback compatibility.
+- **Failover Alert Banner:** If any server emits an error or connection timeout, an automatic alert banner gives the user 1-click switching to the next alternate server in the cycle without losing their place.
 
 #### Full Episode Title Resolution Engine
 - **AniList GraphQL `streamingEpisodes`:** Fetches official streaming episode titles from Crunchyroll/AniList metadata.
@@ -1063,12 +1071,13 @@ width: Math.min(
 - Responsive images with srcset
 - Blur placeholder while loading
 
-### Challenge 7: Iframe Player Isolation & Multi-Server Synchronization
-**Problem:** Embedded iframe streaming servers halt playback if embedded with strict `sandbox` flags, and switching episode `src` inside an iframe causes the browser to forcefully exit fullscreen mode. Additionally, Server 1 (MegaPlay) and Server 2 (ZokoAnime) post messages on different channel names and formats.  
+### Challenge 7: Iframe Player Isolation & Triple-Server Synchronization
+**Problem:** Embedded iframe streaming servers halt playback, crash media decoders, or block fullscreen if embedded with overly strict `sandbox` flags. Switching episode `src` inside an iframe causes the browser to forcefully exit fullscreen mode. Additionally, all three streaming servers (Server 1: MegaPlay, Server 2: ZokoAnime, Server 3: AnimeEmbed) post messages on different channel names, event schemas, and ID standards (MAL ID vs AniList ID).  
 **Solution:**
-- Strictly omitted `sandbox` attributes on the iframe while maintaining secure origin validation in the message receiver (`event.origin`).
-- Managed fullscreen locks at the parent container wrapper level (`containerRef.current.requestFullscreen()`), maintaining uninterrupted fullscreen viewing when episodes or servers change.
-- Built a unified `postMessage` event router handling both `zokoanime` channels (`watching-log`, `ended`, `fullscreen`) and `megacloud` channels (`complete`, `time`, `error`).
+- Calibrated and omitted restrictive `sandbox` attributes on the player iframe, restoring uninhibited media playback, WebAssembly decoding, and container fullscreen synchronization, while maintaining strict origin check validation in the message listener.
+- Managed fullscreen locks at the parent container wrapper level (`containerRef.current.requestFullscreen()`), maintaining uninterrupted fullscreen viewing when episodes or servers cycle.
+- Built a unified `postMessage` event router handling `zokoanime` channels (`watching-log`, `ended`, `fullscreen`), `megacloud` channels (`complete`, `time`, `error`), and `animeembed` channels (`ended`, `error`).
+- Implemented lazy asynchronous backfill of `anilistId` in `Anime.js` and `aniListApi.js`, ensuring AnimeEmbed receives required AniList IDs seamlessly even for legacy-cached anime records.
 
 ### Challenge 8: Episode Title Completeness for Long-Running Anime
 **Problem:** AniList GraphQL `streamingEpisodes` typically only stores the first licensed season (e.g. 26 episodes for *Naruto*, leaving episodes 27–220 without titles). Relying on Jikan for episode titles caused frequent timeouts.  
@@ -1336,7 +1345,7 @@ VITE_API_URL=http://localhost:3000/api
 - [ ] Import from MyAnimeList
 
 ### Phase 3 - Content Expansion
-- [x] Dual-Server Embedded Video Streaming Player (MegaPlay & ZokoAnime with custom player, theater mode, cinema mode, and episode selector)
+- [x] Triple-Server Embedded Video Streaming Player (MegaPlay, ZokoAnime & AnimeEmbed with custom player, theater mode, cinema mode, AniList ID mapping, and episode selector)
 - [x] Native In-Platform Manga Reader (Multi-source waterfall with MangaDex & MangaPill fallback, zero-storage streaming proxy, Webtoon/Single/Double reading modes, and deliberate choice tracking)
 - [x] News and articles section (Otaku Pulse ⚡ Community Hub, Headless TipTap Studio, Cloudinary Media Stream)
 - [x] Forum/community discussions (Nested Reddit-style threaded discussions with spoiler protection and atomic score voting)
