@@ -15,6 +15,13 @@ const {
   getRandomAnime,
   syncAiringAnime
 } = require('../controllers/animeController');
+const {
+  getAnimeStreamSource,
+  proxyStream
+} = require('../controllers/streamingController');
+
+// Streaming routes
+router.get('/proxy-stream', proxyStream);
 
 // Order matters: specific routes before :id parameter routes
 router.get('/search', searchAnime);
@@ -26,6 +33,7 @@ router.get('/:id/pictures', getAnimePictures);
 router.get('/:id/characters', getAnimeCharacters);
 router.get('/:id/staff', getAnimeStaff);
 router.get('/:id/episodes', getAnimeEpisodes);
+router.get('/:id/stream/:episode', getAnimeStreamSource);
 router.get('/:id/recommendations', getAnimeRecommendations);
 router.get('/:id/reviews', getAnimeReviews);
 router.get('/:id', getAnimeById);
