@@ -6,6 +6,7 @@ const aniListApi = require('../utils/aniListApi');
 const MANGADEX_BASE = 'https://api.mangadex.org';
 const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -15,14 +16,15 @@ async function fetchJson(url, options = {}) {
   const timeoutId = setTimeout(() => controller.abort(), options.timeout || 12000);
 
   try {
+    const { headers: customHeaders, timeout: _timeout, ...restOptions } = options;
     const res = await fetch(url, {
+      ...restOptions,
       signal: controller.signal,
       headers: {
         'User-Agent': USER_AGENT,
         'Accept': 'application/json',
-        ...options.headers
-      },
-      ...options
+        ...customHeaders
+      }
     });
 
     if (!res.ok) {
@@ -93,10 +95,21 @@ async function fetchFromMangaDex(malId, mangaTitle) {
     const cleanTitle = sanitizeSearchTitle(mangaTitle);
     if (!cleanTitle) return null;
 
-    // 1. Search for Manga by title
+    // 1. Search for Manga by title (use non-browser UA; MangaDex blocks spoofed Chrome UAs with 403)
+    const dexHeaders = { 'User-Agent': MANGADEX_USER_AGENT };
     const searchUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(cleanTitle)}&limit=10&includes[]=cover_art`;
-    const searchRes = await fetchJson(searchUrl, { timeout: 8000 });
-    const mangaList = searchRes.data || [];
+    const searchRes = await fetchJson(searchUrl, { timeout: 8000, headers: dexHeaders });
+    let mangaList = searchRes.data || [];
+
+    // Retry with subtitle after ":" or "–" if full title returned no matches
+    if (!mangaList.length && /[:–—-]/.test(mangaTitle)) {
+      const subTitle = sanitizeSearchTitle(mangaTitle.split(/[:–—-]/).pop());
+      if (subTitle && subTitle.length >= 3 && subTitle !== cleanTitle) {
+        const retryUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(subTitle)}&limit=10&includes[]=cover_art`;
+        const retryRes = await fetchJson(retryUrl, { timeout: 8000, headers: dexHeaders });
+        mangaList = retryRes.data || [];
+      }
+    }
     if (!mangaList.length) return null;
 
     // Match by MAL link or first item
@@ -106,10 +119,24 @@ async function fetchFromMangaDex(malId, mangaTitle) {
     }
     const mangaDexId = match.id;
 
-    // 2. Fetch English chapter feed (up to 500 chapters)
-    const feedUrl = `${MANGADEX_BASE}/manga/${mangaDexId}/feed?translatedLanguage[]=en&order[chapter]=asc&limit=500&includeExternalUrl=0`;
-    const feedRes = await fetchJson(feedUrl, { timeout: 10000 });
-    const rawChapters = feedRes.data || [];
+    // 2. Fetch all English chapter feed pages (MangaDex max limit=500 per request)
+    const PAGE_LIMIT = 500;
+    const MAX_OFFSET = 3000;
+    const rawChapters = [];
+    let offset = 0;
+
+    while (offset < MAX_OFFSET) {
+      const feedUrl = `${MANGADEX_BASE}/manga/${mangaDexId}/feed?translatedLanguage[]=en&order[chapter]=asc&limit=${PAGE_LIMIT}&offset=${offset}&includeExternalUrl=0`;
+      const feedRes = await fetchJson(feedUrl, { timeout: 10000, headers: dexHeaders });
+      const pageData = feedRes.data || [];
+      rawChapters.push(...pageData);
+
+      const total = typeof feedRes.total === 'number' ? feedRes.total : rawChapters.length;
+      if (pageData.length < PAGE_LIMIT || offset + pageData.length >= total) {
+        break;
+      }
+      offset += PAGE_LIMIT;
+    }
 
     if (!rawChapters.length) {
       console.log(`[MangaDex] 0 readable EN chapters found for "${cleanTitle}" (likely licensed to MangaPlus/Viz)`);
@@ -154,7 +181,7 @@ async function fetchFromMangaDex(malId, mangaTitle) {
  */
 async function fetchMangaDexPages(chapterId) {
   const atHomeUrl = `${MANGADEX_BASE}/at-home/server/${chapterId}`;
-  const atHomeData = await fetchJson(atHomeUrl, { timeout: 10000 });
+  const atHomeData = await fetchJson(atHomeUrl, { timeout: 10000, headers: { 'User-Agent': MANGADEX_USER_AGENT } });
 
   const baseUrl = atHomeData.baseUrl;
   const hash = atHomeData.chapter?.hash;
@@ -191,14 +218,54 @@ async function fetchFromMangaPill(mangaTitle) {
     const searchUrl = `${MANGAPILL_BASE}/search?q=${encodeURIComponent(cleanTitle)}`;
     const searchHtml = await fetchHtml(searchUrl, { timeout: 8000 });
 
-    // Match manga card link: /manga/3069/naruto
-    const mangaLinkMatch = searchHtml.match(/href="(\/manga\/\d+\/[^"]+)"/);
-    if (!mangaLinkMatch) {
+    // Collect unique manga card links and pick best title match
+    const linkRegex = /<a[^>]*href="(\/manga\/\d+\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const candidates = [];
+    const seenPaths = new Set();
+    let linkMatch;
+
+    while ((linkMatch = linkRegex.exec(searchHtml)) !== null) {
+      const path = linkMatch[1];
+      if (seenPaths.has(path)) continue;
+      const text = linkMatch[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      seenPaths.add(path);
+      candidates.push({ path, text });
+    }
+
+    if (!candidates.length) {
       console.log(`[MangaPill] No search match found for "${cleanTitle}"`);
       return null;
     }
 
-    const mangaPath = mangaLinkMatch[1];
+    const normTarget = cleanTitle.toLowerCase();
+    const targetWords = new Set(normTarget.split(/\s+/).filter(Boolean));
+    const noiseWords = ['colored', 'novel', 'databook', 'recipes', 'academy', 'party', 'side story', 'episode of', 'sd'];
+
+    const scoreCandidate = ({ path, text }) => {
+      const normText = text.toLowerCase().replace(/[^\w\s-]/g, ' ').replace(/\s+/g, ' ').trim();
+      const normSlug = path.split('/').pop().replace(/-/g, ' ').toLowerCase();
+      let score = 0;
+
+      if (normText === normTarget || normSlug === normTarget) score += 100;
+      else if (normText.startsWith(normTarget) || normSlug.startsWith(normTarget)) score += 60;
+      else if (normText.includes(normTarget) || normSlug.includes(normTarget)) score += 40;
+
+      const textWords = normText.split(/\s+/).filter(Boolean);
+      const overlap = textWords.filter(w => targetWords.has(w)).length;
+      score += overlap * 5;
+      score -= Math.abs(textWords.length - targetWords.size) * 2;
+
+      for (const noise of noiseWords) {
+        if ((normText.includes(noise) || normSlug.includes(noise)) && !normTarget.includes(noise)) {
+          score -= 25;
+        }
+      }
+      return score;
+    };
+
+    candidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+    const mangaPath = candidates[0].path;
     const detailUrl = `${MANGAPILL_BASE}${mangaPath}`;
     const detailHtml = await fetchHtml(detailUrl, { timeout: 10000 });
 
@@ -323,13 +390,21 @@ const mangaContentService = {
       throw new Error('Invalid MAL ID');
     }
 
+    // Check known chapter count from DB metadata (when available) to detect sparse/partial indexes
+    const mangaMeta = await Manga.findOne({ malId: numMalId }, 'chapters title titleEnglish titleJapanese').lean();
+    const knownChapters = mangaMeta?.chapters > 0 ? mangaMeta.chapters : null;
+
     // 1. Check MongoDB Cache first
     const cachedIndex = await MangaChapterIndex.findOne({ malId: numMalId });
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
     if (cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > 0) {
       const isFresh = (Date.now() - new Date(cachedIndex.lastUpdated).getTime()) < CACHE_TTL_MS;
-      if (isFresh) {
+      const isSuspiciouslySparse =
+        (knownChapters && cachedIndex.totalChapters < knownChapters * 0.8) ||
+        (cachedIndex.provider === 'mangadex' && cachedIndex.totalChapters < 15 && (!knownChapters || knownChapters > cachedIndex.totalChapters));
+
+      if (isFresh && !isSuspiciouslySparse) {
         return {
           malId: numMalId,
           provider: cachedIndex.provider,
@@ -358,12 +433,23 @@ const mangaContentService = {
     console.log(`[mangaContentService] Resolving chapters for "${mangaTitle}" (MAL: ${numMalId})...`);
 
     // 2. Try Provider 1: MangaDex
-    let result = await fetchFromMangaDex(numMalId, mangaTitle);
+    const dexResult = await fetchFromMangaDex(numMalId, mangaTitle);
+    let result = dexResult;
 
-    // 3. Fallback to Provider 2: MangaPill if MangaDex returned no chapters
-    if (!result || !result.chapters || result.chapters.length === 0) {
-      console.log(`[mangaContentService] Falling back to MangaPill for "${mangaTitle}"...`);
-      result = await fetchFromMangaPill(mangaTitle);
+    // 3. Also query Provider 2: MangaPill if MangaDex is missing or looks sparse/partial
+    //    (e.g. licensed Jump titles like One Piece only expose 1 promo chapter on MangaDex)
+    const dexLooksSparse =
+      !dexResult ||
+      !dexResult.chapters ||
+      dexResult.chapters.length < 20 ||
+      (knownChapters && dexResult.chapters.length < knownChapters * 0.8);
+
+    if (dexLooksSparse) {
+      console.log(`[mangaContentService] Checking MangaPill for "${mangaTitle}" (MangaDex returned ${dexResult?.chapters?.length || 0} chapters)...`);
+      const pillResult = await fetchFromMangaPill(mangaTitle);
+      if (pillResult?.chapters?.length > (dexResult?.chapters?.length || 0)) {
+        result = pillResult;
+      }
     }
 
     if (!result || !result.chapters || result.chapters.length === 0) {
@@ -385,6 +471,17 @@ const mangaContentService = {
         totalChapters: 0,
         chapters: [],
         cached: false
+      };
+    }
+
+    if (cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > result.chapters.length) {
+      console.log(`[mangaContentService] Keeping existing cache for "${mangaTitle}" (${cachedIndex.chapters.length} > ${result.chapters.length})`);
+      return {
+        malId: numMalId,
+        provider: cachedIndex.provider,
+        totalChapters: cachedIndex.totalChapters,
+        chapters: cachedIndex.chapters,
+        cached: true
       };
     }
 
