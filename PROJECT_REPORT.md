@@ -12,7 +12,7 @@
 **GitHub Repository:** https://github.com/cross-entropy0/Anime-Verse-ultimate-destination-for-anime-discovery-tracking-
 
 ### Project Overview
-AnimeVerse is a comprehensive full-stack web application that allows users to discover, stream, read, track, and discuss anime and manga collections. The platform integrates with the AniList GraphQL API v2 to provide rich anime/manga metadata while implementing an intelligent database-first caching strategy with automated write-through fallback to optimize performance (< 15ms response times). It features an embedded dual-server anime video player, an ad-free in-platform manga reader, and **Otaku Pulse ⚡** — a complete community blogging, rich-text authoring, and nested discussion engine with spoiler protection and Cloudinary media streaming.
+AnimeVerse is a comprehensive full-stack web application that allows users to discover, stream, read, track, and discuss anime and manga collections. The platform integrates with the AniList GraphQL API v2 to provide rich anime/manga metadata while implementing an intelligent database-first caching strategy with automated write-through fallback to optimize performance (< 15ms response times). It features a **hybrid ad-free native HLS video player** (`Artplayer` + `hls.js` with zero-storage streaming proxy and triple-server iframe fallback), an ad-free in-platform manga reader, and **Otaku Pulse ⚡** — a complete community blogging, rich-text authoring, and nested discussion engine with spoiler protection and Cloudinary media streaming.
 
 ---
 
@@ -77,6 +77,8 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **@tailwindcss/typography** - Beautiful prose styles for markdown and rich-text blogs
 - **Framer Motion 12.23.24** - Motion library for layout animations, Ken-Burns crossfades, and parallax scroll transforms
 - **Axios 1.13.2** - HTTP client with request deduplication and in-memory caching
+- **Artplayer 5.4.0** - Customizable HTML5 video player UI for the ad-free native Watch experience
+- **HLS.js 1.7.4** - Adaptive HLS (`.m3u8`) playback engine with multi-audio and dynamic quality level switching
 - **Heroicons 2.2.0** - Modern SVG iconography library
 
 #### Backend (Node.js + Express)
@@ -270,7 +272,21 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 // TTL auto-expiry index: { createdAt: 1 }, expireAfterSeconds: 604800
 ```
 
-### 8. Pulse Schema (`pulses`)
+### 8. AnimeStreamCache Schema (`animestreamcaches`)
+```javascript
+{
+  malId: Number (required, indexed),
+  episode: Number (required, indexed),
+  track: String ('sub' | 'dub', default: 'sub'),
+  provider: String ('zoko' | 'animeembed', required),
+  data: Mixed (required - normalized stream contract, subtitles, intro/outro),
+  createdAt: Date (default: Date.now, TTL index: 14400s - 4 hours)
+}
+// Compound unique index: { malId: 1, episode: 1, track: 1 }
+// TTL auto-expiry index: { createdAt: 1 }, expireAfterSeconds: 14400
+```
+
+### 9. Pulse Schema (`pulses`)
 ```javascript
 {
   title: String (required, trim, max: 180),
@@ -310,7 +326,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 //   { tags: 1, status: 1 } (Tag filtering)
 ```
 
-### 9. PulseComment Schema (`pulsecomments`)
+### 10. PulseComment Schema (`pulsecomments`)
 ```javascript
 {
   pulseId: ObjectId (ref: 'Pulse', required, indexed),
@@ -335,7 +351,8 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **anilistId**: Indexed in `Anime` collection for instant cross-provider resolution in Server 3 (AnimeEmbed)
 - **userId + malId**: Compound unique index in Watchlist for data integrity
 - **mangaId + chapter**: Compound index in `MangaChapterPages` for instant page retrieval
-- **createdAt (TTL)**: MongoDB auto-expiring index (7-day time-to-live) in `MangaChapterPages` for zero-maintenance cache cleanup
+- **createdAt (TTL)**: MongoDB auto-expiring indexes in `MangaChapterPages` (7-day TTL) and `AnimeStreamCache` (4-hour TTL) for zero-maintenance cache cleanup
+- **malId + episode + track**: Compound unique index on `AnimeStreamCache` for sub-50ms native stream resolution
 - **slug**: Unique index on `Pulse` for instantaneous reader lookup by URL slug
 - **status + pulseScore + createdAt**: Compound index on `Pulse` powering Trending, Top, and Latest feed queries
 - **author + status**: Compound index on `Pulse` for author's private draft and published dashboard tabs
@@ -370,7 +387,9 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 | GET | `/:id/pictures` | Get pictures | No |
 | GET | `/:id/recommendations` | Get recommendations | No |
 | GET | `/:id/reviews` | Get reviews | No |
-| GET | `/:id/episodes` | Get episodes | No |
+| GET | `/:id/episodes` | Get full episode list (AniList + batched Kitsu fallback) | No |
+| GET | `/:id/stream/:episode?track=sub` | Resolve native HLS stream contract (4h cache → Zoko → AnimeEmbed) | No |
+| GET | `/proxy-stream?url=...` | Zero-storage HLS streaming proxy (manifests, subs, chunks; rate-exempt) | No |
 
 ### Manga Routes (`/api/manga`)
 | Method | Endpoint | Description | Auth Required |
@@ -468,8 +487,9 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **PulseHeroSpotlight** - Animated gradient spotlight banner showcasing top community pulses
 - **RelatedPulsesSection** - Catalog cross-linking section embedded in anime and manga details pages
 - **Footer** - Site information and links
-- **VideoPlayer** - Embedded video stream wrapper with unified postMessage router, container fullscreen sync, and failover banner
-- **ServerSwitcher** - Triple-server switcher (Server 1: MegaPlay, Server 2: Zoko, Server 3: AnimeEmbed) with Sub/Dub/HSub audio tracks and visual provider indicators
+- **NativePlayer** - Ad-free Artplayer + Hls.js player consuming proxied HLS streams with adaptive quality switcher (1080p/720p/360p/Auto), WebVTT subtitles, intro/outro skip controls, 85% completion tracking, and automatic server failover
+- **VideoPlayer** - Embedded iframe fallback player wrapper with unified postMessage router, container fullscreen sync, and failover banner
+- **ServerSwitcher** - Hybrid 4-option switcher (`AnimeVerse Native [AD-FREE]`, Server 1: MegaPlay, Server 2: Zoko, Server 3: AnimeEmbed) with Sub/Dub/HSub audio tracks and persistent `localStorage` selection
 - **PlayerControls** - Prev/Next navigation, Auto-Next, Auto-Skip, Theater mode, Lights on/off, and Fullscreen toggles
 - **EpisodeSelector** - 50-episode tab pagination, Grid/List view toggle, real episode titles, search filter, and active/watched indicators
 - **CinemaOverlay** - High z-index backdrop overlay (`z-[60]`) dimming the viewport and fixed navbar for distraction-free viewing
@@ -740,30 +760,32 @@ Desktop: 4-5 columns
 - Ratings display
 - Review links
 
-### 8. Triple-Server Embedded Video Streaming & Dynamic Player (`/watch`)
+### 8. Hybrid Ad-Free Native HLS Player & Triple-Server Fallback (`/watch`)
 
-**Objective:** Provide a seamless, in-platform video streaming experience directly connected to user watch progress without external redirects, popups, or single-point-of-failure downtimes.  
-**Solution:** Triple-server resilient iframe player with unified postMessage event synchronization, dynamic AniList ID resolution, cyclical hotkey switching, dynamic layout modes (Theater and Lights-Off Cinema), full episode title resolution, and persistent watch state tracking.
+**Objective:** Replace ad-heavy third-party iframe embeds with an independent, ad-free in-platform HLS player while preserving existing embed servers as a zero-downtime fallback.  
+**Solution:** A decoupled backend extraction pipeline (`Backend/services/streaming/`), a 4-hour MongoDB TTL stream cache (`AnimeStreamCache`), a zero-storage Express HLS proxy (`streamingController.js`), and a React `NativePlayer.jsx` component built on **Artplayer 5 + Hls.js 1** — paired with the legacy triple-server iframe player (`VideoPlayer.jsx`) for guaranteed availability.
 
-#### Multi-Server Streaming Architecture
-- **Server 1: MegaPlay (`megaplay.buzz`) - Primary Default:**
-  - High reliability HLS CDN stream using numeric MAL IDs (`/stream/mal/:id/:ep/:lang`).
-  - Fast response, clean playback with `sub` and `dub` language tracks.
-- **Server 2: ZokoAnime (`zokoanime.video`) - Feature-Rich Alternate:**
-  - Native parameters for custom theme styling (`color=8B5CF6`), Auto-Skip intro/outro (`asi=1`), and parent notifications (`autonext=1`).
-  - Supported audio/subtitle tracks: `sub`, `dub`, and `hsub`.
-- **Server 3: AnimeEmbed (`animeembed.net`) - Clean Unbranded Player:**
-  - Clean HTML5 player without invasive branding or overlays, powered directly by AniList IDs (`https://animeembed.net/embed/{anilistId}/{episodeNumber}`).
-  - Dynamic `anilistId` resolution: when loading an anime, the backend checks for `anilistId` and automatically backfills it in MongoDB via background AniList queries if missing.
-  - Full postMessage event routing (`ended` for auto-next and `error` for failover triggers).
-- **Cyclical Server Switching & Hotkey ('S'):** Pressing <kbd>S</kbd> dynamically cycles through all three servers (`Server 1 → Server 2 → Server 3 → Server 1`).
-- **Audio Track Sanitization:** When switching away from Server 2, if the active track was set to `hsub` (exclusive to Zoko), the state automatically reverts to `sub` to maintain playback compatibility.
-- **Failover Alert Banner:** If any server emits an error or connection timeout, an automatic alert banner gives the user 1-click switching to the next alternate server in the cycle without losing their place.
+#### Hybrid Streaming & Extraction Architecture
+- **AnimeVerse Native (Default Primary — `AD-FREE`):**
+  - **Tier 0 (`AnimeStreamCache`):** Compound-indexed 4-hour MongoDB TTL cache (`malId + episode + track`) serving repeat requests in < 50ms.
+  - **Tier 1 (`zokoExtractor.js`):** Decodes ZokoAnime's `window.__P` payload via XOR deobfuscation (`otaku-embed-v1`) to extract master `.m3u8` URLs and WebVTT subtitles.
+  - **Tier 2 (`animeEmbedExtractor.js`):** Fetches session tokens from AnimeEmbed and resolves adaptive HLS sources via `/internal/source?session=...` using `anilistId`.
+  - **Zero-Storage Streaming Proxy (`GET /api/anime/proxy-stream`):**
+    - Exempt from `apiLimiter` in `Backend/server.js` with a dedicated 30-slot concurrency limiter and strict SSRF hostname whitelist (`ALLOWED_STREAM_HOSTS`).
+    - Injects upstream `Origin` and `Referer` headers to bypass CDN hotlink `403` blocks.
+    - Rewrites master/sub-playlist manifests on the fly — including `#EXT-X-MEDIA` / `#EXT-X-KEY` / `#EXT-X-MAP` `URI="..."` attributes for multi-audio releases and all segment URLs — with `no-store` headers and `&_nocache=` query parameters to defeat browser disk-caching of failed responses.
+    - Pipes video and audio segments (`.ts`/`.ts.jpg`/`.aac`/`.m4s`) directly to clients with `Range` / HTTP `206` seeking support and client-abort stream cleanup (0 bytes stored on disk).
+- **Existing Iframe Fallbacks (Guaranteed Uptime):**
+  - **Server 1: MegaPlay (`megaplay.buzz`):** HLS iframe fallback using MAL IDs (`/stream/mal/:id/:ep/:lang`) with `sub` and `dub` tracks.
+  - **Server 2: ZokoAnime (`zokoanime.video`):** Feature-rich iframe fallback supporting custom accent (`color=8B5CF6`), Auto-Skip (`asi=1`), `autonext=1`, and `sub`/`dub`/`hsub` tracks.
+  - **Server 3: AnimeEmbed (`animeembed.com`):** Clean unbranded iframe fallback using dynamic `anilistId` resolution with automatic DB backfill.
+- **Persistence & Cyclical Server Switching (`S`):** `watchStorage.js` persists all 4 choices (`native`, `server1`, `server2`, `server3`) in `localStorage`. Pressing <kbd>S</kbd> cycles `native → server1 → server2 → server3 → native`, sanitizing Zoko-exclusive `hsub` back to `sub` when switching away from Server 2.
+- **Automated Error Recovery & Failover:** `NativePlayer.jsx` attempts HLS network/media recovery on fatal errors, and falls back to iframe servers when stream extraction or initialization fails.
 
-#### Full Episode Title Resolution Engine
-- **AniList GraphQL `streamingEpisodes`:** Fetches official streaming episode titles from Crunchyroll/AniList metadata.
-- **Kitsu API Mapping Fallback:** For long-running anime (e.g. *Naruto* with 220 episodes, where AniList only returns season 1's 26 episodes), the backend dynamically maps the MAL ID via `https://kitsu.io/api/edge/mappings` and extracts complete episode titles across all seasons.
-- **In-Memory Caching:** Server-side TTL caching on episode lists eliminates redundant external calls.
+#### Full Episode List & Title Resolution Engine
+- **AniList GraphQL (`episodes`, `status`, `nextAiringEpisode`, `streamingEpisodes`):** Derives true aired counts for ongoing series (e.g., *One Piece*: `nextAiringEpisode.episode - 1` = **1180**) instead of defaulting unknown totals to `12`, parses actual episode numbers from `streamingEpisodes` titles, and filters out out-of-season entries above the known episode count (e.g., keeping *Solo Leveling* S1 at `12`).
+- **Batched Kitsu API Mapping Fallback:** Queries `kitsu.io/api/edge/mappings` with `sort=number` in batches of 8 (removing the former 500-episode cap; safety cap 2500) and merges Kitsu + AniList titles into a continuous `1..N` list with TTL caching (1h for ongoing, 24h for completed).
+- **Frontend Count Safety:** `Watch.jsx` derives `totalEpisodes` from `anime.episodes` or `episodeList.length` (never from the URL `episode` param), preventing URL-driven truncation or inflation in `EpisodeSelector.jsx`.
 
 #### Viewing Layouts & Responsive Modes
 1. **Default Mode (2-Column Desktop):**
@@ -1154,6 +1176,20 @@ width: Math.min(
   - On Publish / Update, backend helper `extractCloudinaryPublicIds(html)` extracts active IDs from the final content body and cover banner, computing the difference and purging unreferenced assets in the background (`deleteMultipleImages(orphanIds)`).
   - On Post Deletion, `deletePulse` parses all embedded inline images in `pulse.content` and purges both the cover and all content images from Cloudinary.
 
+### Challenge 17: Custom Native HLS Extraction, Multi-Audio Proxying, Artplayer Validation & Long-Series Indexing
+**Problem:** Moving from third-party iframe embeds to an ad-free native player exposed several subtle production issues:
+1. **CDN Hotlink & Disk Cache Traps:** Upstream CDN segments (e.g., `hls1.drama1.cfd`) reject browser requests lacking `Origin: https://zokoanime.video` with `HTTP 403`, and Chrome caches failed `403` manifest/segment responses on disk.
+2. **Multi-Audio HLS Manifests (404 Stall):** Skipping `#`-prefixed lines during `.m3u8` rewriting left `#EXT-X-MEDIA` `URI="aud/a0/index.m3u8"` tags relative, causing `404`s and infinite loading on multi-audio titles (e.g., MAL `59088`).
+3. **Artplayer Strict Option Validation:** Passing `subtitle: undefined` for subtitle-less releases (e.g., MAL `2921`) threw `[Type Error]: 'option.subtitle' require 'object' type` and broke initialization.
+4. **MangaDex UA Blocking & Sparse Cache Traps:** Spoofed Chrome `User-Agent` headers triggered `HTTP 403` on `api.mangadex.org`, unpaginated `limit=500` requests truncated long series, and sparse MangaDex results (e.g., 1 promo chapter for *One Piece*) blocked fallback to MangaPill.
+5. **Ongoing Episode List Truncation:** Defaulting null `anime.episodes` to `12`, capping Kitsu at `500`, and passing `totalEpisodes || currentEpisode` in `Watch.jsx` truncated/inflated episode selectors based on the URL episode number.
+**Solution:**
+- Routed manifests, subtitles, and segments through the zero-storage Express proxy (`streamingController.js`) with `Origin`/`Referer` injection, `URI="([^"]+)"` rewriting across all `#EXT-X-*` tags, `no-store` manifest headers, dynamic `&_nocache=` busting, and `hls.js` `xhrSetup`.
+- Omitted the `subtitle` key via conditional object spread when no subtitle track exists in `NativePlayer.jsx`.
+- Switched MangaDex API calls to `User-Agent: AnimeVerse/1.0`, added offset pagination, scored MangaPill search candidates, added sparse-result fallback comparison (keeping whichever provider has more chapters), and guarded `MangaDetails.jsx` chapter loading state with a spinner + `isMounted` cleanup.
+- Resolved ongoing episode totals via AniList `nextAiringEpisode`, batched Kitsu pagination up to `2500`, filtered out-of-season AniList streaming entries, and removed the `|| currentEpisode` override in `Watch.jsx`.
+- Distilled the extraction, anti-bot, proxy, and decay triage patterns into a reusable `SKILL.md`-compliant Agent Skill directory (`others/skill -video-provider-maintenance/`, local/gitignored).
+
 ---
 
 ## 📊 Performance Metrics
@@ -1345,7 +1381,8 @@ VITE_API_URL=http://localhost:3000/api
 - [ ] Import from MyAnimeList
 
 ### Phase 3 - Content Expansion
-- [x] Triple-Server Embedded Video Streaming Player (MegaPlay, ZokoAnime & AnimeEmbed with custom player, theater mode, cinema mode, AniList ID mapping, and episode selector)
+- [x] Hybrid Ad-Free Native HLS Video Player (`Artplayer` + `hls.js`, Zoko/AnimeEmbed extraction, 4h MongoDB TTL cache, zero-storage HLS proxy, and persistent server selection)
+- [x] Triple-Server Embedded Video Streaming Fallback (MegaPlay, ZokoAnime & AnimeEmbed with theater mode, cinema mode, AniList ID mapping, and full ongoing episode resolution)
 - [x] Native In-Platform Manga Reader (Multi-source waterfall with MangaDex & MangaPill fallback, zero-storage streaming proxy, Webtoon/Single/Double reading modes, and deliberate choice tracking)
 - [x] News and articles section (Otaku Pulse ⚡ Community Hub, Headless TipTap Studio, Cloudinary Media Stream)
 - [x] Forum/community discussions (Nested Reddit-style threaded discussions with spoiler protection and atomic score voting)
@@ -1452,7 +1489,7 @@ The application serves as a comprehensive learning experience in full-stack deve
 - **Components:** 35+ reusable React components
 - **Pages:** 25+ routes
 - **API Endpoints:** 55+ endpoints
-- **Database Collections:** 7 collections (Users, Anime, Manga, Watchlist, MangaChapterIndex, Pulses, PulseComments)
+- **Database Collections:** 9 collections (Users, Anime, Manga, Watchlist, MangaChapterIndex, MangaChapterPages, AnimeStreamCache, Pulses, PulseComments)
 - **Development Time:** [Your duration]
 - **Commits:** [Check with `git log --oneline | wc -l`]
 

@@ -12,7 +12,7 @@ Your ultimate destination for anime discovery, streaming, tracking, and manga re
 - **Native In-Platform Manga Reader (`/read/:id/:chapter`)**: Distraction-free, ad-free reader with 3 viewing modes: **Webtoon (Continuous Vertical Strip)**, **Single Page Flip**, and authentic **Double Page Spread (Japanese RTL tankōbon)**. Includes auto-hiding top & bottom HUDs, an interactive page scrubber slider, full keyboard shortcuts (`←`/`→`, `[`/`]`, `F`, `M`, `Esc`), reading direction switcher, canvas themes (Pure Black, Dark Gray, Sepia), and image fit options (Fit Width, Fit Height, Original).
 - **Multi-Source Manga Content Engine & Zero-Storage Proxy**: High-resilience waterfall sourcing (MangaDex official REST API $\rightarrow$ MangaPill Scraper fallback $\rightarrow$ zero-storage Express streaming proxy). Injects required `Referer` headers to bypass third-party CDN hotlink protection with 0 bytes saved on disk/DB and a 7-day browser cache. Features a 15-slot backend concurrency queue and frontend viewport lazy-loading (`IntersectionObserver`) with auto-retry to prevent upstream CDN rate limits on rapid scrolling.
 - **Interactive Manga Chapter Selector & Deliberate Tracking**: 50-chapter range pagination tabs (`1-50`, `51-100`, etc.), real-time chapter search across all chapters, sort toggle (`1 → Latest` / `Latest → 1`), read status checkmark badges `✓`, dynamic "Read Chapter 1" / "Continue Reading Ch X" CTAs, "Resume Ch X" Watchlist buttons, and a "Continue Reading" shelf on the home feed. Strictly adheres to deliberate user choice (exploring chapters updates reading history without auto-adding to Watchlist).
-- **Embedded Triple-Server Video Player**: Stream anime episodes directly on site with 3-server redundancy: Server 1 (MegaPlay), Server 2 (Zoko with Auto-Skip intro/outro), and Server 3 (AnimeEmbed clean player with dynamic AniList ID mapping). Features Sub/Dub/HSub audio tracks, cyclical hotkey switching ('S'), failover recovery, and collapsible 18+ adult streaming warning notice.
+- **Hybrid Ad-Free Native Video Player & Triple-Server Fallback**: Default **AnimeVerse Native** player (`artplayer` + `hls.js`) powered by direct stream extraction (Zoko XOR deobfuscation Tier 1 → AnimeEmbed session extraction Tier 2), a 4-hour MongoDB TTL stream cache (`AnimeStreamCache`), and a zero-storage Express HLS proxy (rate-limit exempt, SSRF host whitelist, 30-slot concurrency queue, dynamic `Origin`/`Referer` injection, multi-audio `URI="..."` & segment manifest rewriting, `Range` support, and cache-busting). Includes adaptive quality switching (1080p/720p/360p/Auto), WebVTT subtitles, intro/outro skip controls, 85% completion progress sync, and seamless failover to the 3 existing iframe servers: Server 1 (`MegaPlay`), Server 2 (`Zoko`), and Server 3 (`AnimeEmbed`, dynamic AniList ID mapping). Supports Sub/Dub/HSub audio tracks, persistent server selection (including `native`), cyclical hotkey switching (`S`), and collapsible 18+ adult streaming warning notice.
 - **Theater & Lights-Off (Cinema) Modes**: YouTube-style wide theater mode (82vh) and viewport-wide cinema dimming (`z-[60]`) with custom keyboard shortcuts (`N`, `P`, `S`, `T`, `L`, `F`, `Esc`).
 - **Otaku Pulse ⚡ Community Blogging & Discussion Platform**: Full-stack rich-content publication and community engine.
   - **Headless TipTap Studio (`/pulse/write`, `/pulse/edit/:id`)**: Rich text authoring with custom interactive Anime Spoiler marks (`filter: blur(8px)`, click-to-reveal), inline Cloudinary image insertion, YouTube embeds, sticky top toolbar, floating selection bubble menu, and slash `/` command quick inserts.
@@ -22,7 +22,7 @@ Your ultimate destination for anime discovery, streaming, tracking, and manga re
   - **Otaku Pulse Hub & Reader Pages (`/pulse`, `/pulse/:slug`, `/pulse/my-pulses`)**: Public spotlight carousel, multi-tag filtering, sort tabs (Trending, Top, Latest), real-time search, automated reading time estimation, XSS sanitization via DOMPurify, author dashboard, and two-way catalog cross-linking with anime and manga detail pages.
 - **Comprehensive 46-Genre Taxonomy & Collapsible Filter**: Complete AniList & MyAnimeList unified genre taxonomy (46 canonical genres) with a clean collapsible filter component (`CollapsibleGenreFilter`), showing 12 popular genres upfront with one-click full catalog expansion and auto-expansion on niche genres across Browse Anime and Browse Manga.
 - **Two-Tier Dynamic Tab Title & SEO Management**: Custom native React 19 `useDocumentTitle` hook paired with global `TitleManager` route listener. Automatically formats browser tab titles: `${Anime} - Episode ${Ep} • AnimeVerse` (Watch), `Top Anime of All Time • AnimeVerse` (Top Charts), `${Season} ${Year} Seasonal Anime • AnimeVerse` (Seasonal Hub), catalog browse titles, and search queries.
-- **Interactive Episode Selector**: 50-episode range pagination, search filter, Grid vs List view toggling, and real episode title resolution (AniList & Kitsu mapping fallback).
+- **Interactive Episode Selector**: 50-episode range pagination, search filter, Grid vs List view toggling, and full episode list/title resolution for both completed and ongoing/long-running series (AniList `nextAiringEpisode` + batched Kitsu mapping fallback, without the 500-episode cap).
 - **Database-First High Performance**: Instantaneous response times (< 15ms) powered by local MongoDB caching and automated write-through fallback to AniList.
 - **Unified Progress Tracking & Dynamic CTAs**: Synchronized episode tracking across `localStorage` and MongoDB Watchlist, with dynamic "Watch Episode 1" / "Continue Watching Ep X" CTAs on Anime Details, Hero, and Home.
 - **Personalized Recommendations**: Contextual anime and manga recommendations with smooth horizontal snap-scroll rails.
@@ -43,6 +43,8 @@ Your ultimate destination for anime discovery, streaming, tracking, and manga re
 - **DOMPurify** (`^3.3.1`) - Ultra-fast XSS sanitizer for safe rich-text article and comment rendering
 - **Heroicons 2** (`^2.2.0`) - Clean, modern SVG iconography
 - **Axios 1** (`^1.13.2`) - HTTP client with request deduplication and in-memory caching
+- **Artplayer 5** (`^5.4.0`) - Customizable HTML5 video player UI powering the native ad-free Watch experience
+- **HLS.js 1** (`^1.7.4`) - Adaptive HTTP Live Streaming (`.m3u8`) playback engine with multi-audio and dynamic quality level switching
 
 ### Backend
 - **Node.js & Express** - Scalable REST API framework
@@ -58,9 +60,9 @@ Your ultimate destination for anime discovery, streaming, tracking, and manga re
 ### External API & Streaming Providers
 - **AniList GraphQL API v2** - High-speed, modern GraphQL catalog API for anime, manga, and characters
 - **Cloudinary Media CDN** - Cloud infrastructure for blog cover art and inline rich-text images with auto-format and smart orphan pruning
-- **Server 1: MegaPlay (`megaplay.buzz`)** - High-speed default video stream provider with Sub/Dub audio tracks
-- **Server 2: ZokoAnime (`zokoanime.video`)** - Multi-server video stream provider with Auto-Skip intro/outro, Sub/Dub/HSub tracks, and custom purple accent skin
-- **Server 3: AnimeEmbed (`animeembed.net`)** - Clean, unbranded HTML5 player powered by dynamic AniList ID mapping with automatic episode completion tracking
+- **Server 1: MegaPlay (`megaplay.buzz`)** - High-speed iframe fallback provider with Sub/Dub audio tracks
+- **Server 2: ZokoAnime (`zokoanime.video`)** - Primary Tier 1 native stream extraction source (XOR deobfuscation) and iframe fallback with Auto-Skip intro/outro, Sub/Dub/HSub tracks, and custom purple accent skin
+- **Server 3: AnimeEmbed (`animeembed.com`)** - Secondary Tier 2 native stream extraction source (`/internal/source` session flow) and clean unbranded iframe fallback with dynamic AniList ID mapping
 - **Kitsu API (`kitsu.io`)** - Secondary episode mapping provider ensuring complete episode lists and titles for long-running series
 - **MangaDex REST API (`api.mangadex.org`)** - Primary manga chapter and page metadata provider with distributed MangaDex@Home CDN direct delivery
 - **MangaPill Scraper (`mangapill.com`)** - Secondary fallback content scraper ensuring comprehensive coverage on licensed Shonen Jump & mainstream manga titles
@@ -174,7 +176,9 @@ npm run dev
 - `GET /api/anime/:id` - Full anime details (characters, voice actors, staff, recommendations)
 - `GET /api/anime/:id/characters` - Anime character roster with Japanese voice actors
 - `GET /api/anime/:id/recommendations` - Contextual recommendations (genre-matched fallback)
-- `GET /api/anime/:id/episodes` - Complete episode list with resolved titles (AniList + Kitsu fallback)
+- `GET /api/anime/:id/episodes` - Complete episode list with resolved titles (AniList `streamingEpisodes`/`nextAiringEpisode` + batched Kitsu fallback)
+- `GET /api/anime/:id/stream/:episode` - Resolve native HLS stream contract (MongoDB 4h cache → Zoko Tier 1 → AnimeEmbed Tier 2)
+- `GET /api/anime/proxy-stream` - Zero-storage HLS streaming proxy for manifests, multi-audio playlists, WebVTT subtitles, and video segments (rate-exempt, SSRF-whitelisted)
 
 ### Manga
 - `GET /api/manga` - Paginated manga catalog with database-first caching
@@ -218,7 +222,7 @@ npm run dev
 
 - **Database-First Caching Engine**: Over 90% of requests served directly from indexed MongoDB collections in < 15ms.
 - **Stale-While-Revalidate (SWR)**: High-speed local cache return paired with background revalidation.
-- **Zero-Storage Manga Streaming Proxy**: Bypasses third-party hotlink protection on demand via Node.js stream piping (`Readable.fromWeb().pipe(res)`), saving 0 bytes to server disk/DB with 7-day browser caching.
+- **Zero-Storage Streaming Proxies (Manga & HLS Video)**: Bypasses third-party hotlink protection on demand via Node.js stream piping (`Readable.fromWeb().pipe(res)`), saving 0 bytes to server disk/DB. Manga images use a 15-slot queue with 7-day browser caching; HLS video streams use a 30-slot queue, SSRF hostname whitelist, `Range` / HTTP 206 seeking, dynamic `Origin`/`Referer` injection, `URI="..."` multi-audio manifest rewriting, `no-store` manifest headers with `&_nocache=` busting, and graceful client-abort stream cleanup.
 - **Viewport-Only Lazy Loading & Concurrency Queue**: Front-end `IntersectionObserver` with a 600px buffer and a 15-slot backend concurrency queue prevents upstream CDN 429 burst rate limits during rapid scrolling.
 - **Auto-Expanding Pagination**: Clean, infinite load-more flow that queries AniList on database exhaustion and persists new records automatically.
 - **JWT Authentication with Security Cookies**: Protected user state with bcrypt salted hashing.
