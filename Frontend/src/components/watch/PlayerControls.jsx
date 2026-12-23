@@ -20,6 +20,7 @@ const PlayerControls = ({
   onToggleAutoNext,
   autoSkip = true,
   onToggleAutoSkip,
+  activeServer = 'native',
   isTheater = false,
   onToggleTheater,
   isLightsOff = false,
@@ -28,6 +29,14 @@ const PlayerControls = ({
 }) => {
   const isFirst = currentEpisode <= 1;
   const isLast = totalEpisodes && currentEpisode >= totalEpisodes;
+  const isNativeServer = activeServer === 'native';
+  const isZokoServer = activeServer === 'server2';
+
+  const autoSkipTitle = isNativeServer
+    ? 'Auto-skip Intro and Outro (Active on AnimeVerse Native)'
+    : isZokoServer
+    ? 'Sends ?asi flag to Zoko iframe (full Auto-Skip works best on AnimeVerse Native)'
+    : 'Cross-origin embed players block external auto-skip. Switch to AnimeVerse Native for guaranteed Auto-Skip.';
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 bg-dark-200/90 rounded-xl border border-white/5">
@@ -105,15 +114,26 @@ const PlayerControls = ({
           onClick={onToggleAutoSkip}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
             autoSkip
-              ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+              ? isNativeServer
+                ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                : 'bg-purple-500/10 text-purple-300/70 border border-purple-500/20'
               : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
           }`}
-          title="Auto-skip Intro and Outro (Server 2)"
+          title={autoSkipTitle}
         >
           <span>Auto-Skip</span>
+          {!isNativeServer && (
+            <span className="text-[10px] text-gray-400/90 font-normal">
+              {isZokoServer ? '(Zoko)' : '(Native)'}
+            </span>
+          )}
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              autoSkip ? 'bg-purple-400' : 'bg-gray-600'
+              autoSkip
+                ? isNativeServer
+                  ? 'bg-purple-400'
+                  : 'bg-purple-400/50'
+                : 'bg-gray-600'
             }`}
           />
         </button>

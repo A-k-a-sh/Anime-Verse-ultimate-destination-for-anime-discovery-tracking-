@@ -531,6 +531,7 @@ const Watch = () => {
               onToggleAutoNext={handleToggleAutoNext}
               autoSkip={autoSkip}
               onToggleAutoSkip={handleToggleAutoSkip}
+              activeServer={activeServer}
               isTheater={isTheater}
               onToggleTheater={handleToggleTheater}
               isLightsOff={isLightsOff}
@@ -720,6 +721,7 @@ const Watch = () => {
                 onToggleAutoNext={handleToggleAutoNext}
                 autoSkip={autoSkip}
                 onToggleAutoSkip={handleToggleAutoSkip}
+                activeServer={activeServer}
                 isTheater={isTheater}
                 onToggleTheater={handleToggleTheater}
                 isLightsOff={isLightsOff}
