@@ -114,11 +114,11 @@ export const watchStorage = {
 
   /**
    * Set server preference
-   * @param {'server1' | 'server2' | 'server3'} server
+   * @param {'native' | 'server1' | 'server2' | 'server3'} server
    */
   setServerPreference: (server) => {
     try {
-      const valid = ['server1', 'server2', 'server3'].includes(server) ? server : 'server1';
+      const valid = ['native', 'server1', 'server2', 'server3'].includes(server) ? server : 'native';
       localStorage.setItem(STORAGE_KEYS.SERVER_PREF, valid);
     } catch (err) {
       console.warn('Failed to set server preference:', err);
