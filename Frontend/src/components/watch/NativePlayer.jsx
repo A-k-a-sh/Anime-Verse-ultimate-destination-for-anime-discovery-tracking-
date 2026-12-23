@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Artplayer from 'artplayer';
 import Hls from 'hls.js';
+import DOMPurify from 'dompurify';
 import {
   ExclamationTriangleIcon,
   ArrowPathIcon,
@@ -46,6 +47,30 @@ const buildSubtitleStyle = (size, hasBg) => ({
   padding: hasBg ? '2px 10px' : '0',
   borderRadius: hasBg ? '6px' : '0',
 });
+
+const sanitizeVtt = (vttText) => {
+  if (typeof vttText !== 'string') return '';
+  return vttText
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      // Preserve WebVTT headers, blank lines, cue IDs/timestamps, and STYLE/NOTE blocks
+      if (
+        !trimmed ||
+        trimmed === 'WEBVTT' ||
+        trimmed.startsWith('WEBVTT ') ||
+        trimmed.includes('-->') ||
+        /^\d+$/.test(trimmed)
+      ) {
+        return line;
+      }
+      return DOMPurify.sanitize(line, {
+        ALLOWED_TAGS: ['i', 'b', 'u', 'em', 'strong', 'br'],
+        ALLOWED_ATTR: [],
+      });
+    })
+    .join('\n');
+};
 
 const formatTime = (seconds) => {
   const total = Math.max(0, Math.floor(seconds || 0));
@@ -403,7 +428,13 @@ const NativePlayer = ({
             artInstance.notice.show = 'Subtitles off';
             return 'Off';
           }
-          artInstance.subtitle.switch(item.url, { name: item.label, type: 'vtt' });
+          artInstance.option.subtitle.escape = false;
+          artInstance.subtitle.switch(item.url, {
+            name: item.label,
+            type: 'vtt',
+            escape: false,
+            onVttLoad: sanitizeVtt,
+          });
           artInstance.subtitle.show = true;
           lastActiveSubLabel = item.label;
           setPref(PREF_KEYS.SUB_LANG, item.label);
@@ -581,12 +612,15 @@ const NativePlayer = ({
                 name: subTrack.label || subTrack.lang || 'English',
                 style: buildSubtitleStyle(savedSubSize, savedSubBg),
                 encoding: 'utf-8',
+                escape: false,
+                onVttLoad: sanitizeVtt,
               },
             }
           : {}),
       });
 
       artRef.current = artInstance;
+      artInstance.option.subtitle.escape = false;
       if (isSubInitiallyOff) {
         artInstance.subtitle.show = false;
       }
@@ -730,7 +764,13 @@ const NativePlayer = ({
     const ext = (file.name.split('.').pop() || 'vtt').toLowerCase();
     const type = ext === 'srt' ? 'srt' : 'vtt';
 
-    artRef.current.subtitle.switch(blobUrl, { name: file.name, type });
+    artRef.current.option.subtitle.escape = false;
+    artRef.current.subtitle.switch(blobUrl, {
+      name: file.name,
+      type,
+      escape: false,
+      onVttLoad: sanitizeVtt,
+    });
     artRef.current.subtitle.show = true;
     const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
     const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
