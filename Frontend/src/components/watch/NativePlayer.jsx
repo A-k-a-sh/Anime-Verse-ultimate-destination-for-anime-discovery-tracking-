@@ -36,9 +36,23 @@ const NativePlayer = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [showSkipButton, setShowSkipButton] = useState(false);
-  const [skipType, setSkipType] = useState('intro'); // 'intro' | 'outro'
+  const [activeSkip, setActiveSkip] = useState(null); // 'intro' | 'outro' | null
   const hasTriggeredCompleteRef = useRef(false);
+  const activeSkipRef = useRef(null);
+  const autoSkippedRef = useRef({ intro: false, outro: false });
+
+  // Keep latest props in refs so toggling Auto-Skip/Auto-Next never recreates the player
+  const autoSkipRef = useRef(autoSkip);
+  const autoNextRef = useRef(autoNext);
+  const onProgressRef = useRef(onProgress);
+  const onEpisodeCompleteRef = useRef(onEpisodeComplete);
+  const onServerSwitchRef = useRef(onServerSwitch);
+
+  useEffect(() => { autoSkipRef.current = autoSkip; }, [autoSkip]);
+  useEffect(() => { autoNextRef.current = autoNext; }, [autoNext]);
+  useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
+  useEffect(() => { onEpisodeCompleteRef.current = onEpisodeComplete; }, [onEpisodeComplete]);
+  useEffect(() => { onServerSwitchRef.current = onServerSwitch; }, [onServerSwitch]);
 
   // 1. Fetch Stream Metadata from Backend
   useEffect(() => {
@@ -46,7 +60,9 @@ const NativePlayer = ({
     setLoading(true);
     setHasError(false);
     setErrorMessage('');
-    setShowSkipButton(false);
+    setActiveSkip(null);
+    activeSkipRef.current = null;
+    autoSkippedRef.current = { intro: false, outro: false };
     hasTriggeredCompleteRef.current = false;
 
     // Destroy existing artplayer instance before loading new episode
@@ -104,6 +120,15 @@ const NativePlayer = ({
 
     let artInstance = null;
     const subTrack = streamInfo.subtitles?.find(s => s.default) || streamInfo.subtitles?.[0];
+    const highlights = [];
+    if (streamInfo.intro) {
+      highlights.push({ time: streamInfo.intro.start, text: 'Intro Start' });
+      highlights.push({ time: streamInfo.intro.end, text: 'Intro End' });
+    }
+    if (streamInfo.outro) {
+      highlights.push({ time: streamInfo.outro.start, text: 'Outro Start' });
+      highlights.push({ time: streamInfo.outro.end, text: 'Outro End' });
+    }
 
     try {
       artInstance = new Artplayer({
@@ -174,7 +199,7 @@ const NativePlayer = ({
                       hls.destroy();
                       setHasError(true);
                       setErrorMessage('Fatal stream error. Switching to fallback server...');
-                      setTimeout(() => onServerSwitch?.('server2'), 2500);
+                      setTimeout(() => onServerSwitchRef.current?.('server2'), 2500);
                       break;
                   }
                 }
@@ -198,6 +223,7 @@ const NativePlayer = ({
         pip: true,
         fullscreen: true,
         fullscreenWeb: true,
+        highlight: highlights,
         ...(subTrack ? {
           subtitle: {
             url: subTrack.url,
@@ -215,7 +241,7 @@ const NativePlayer = ({
 
       artRef.current = artInstance;
 
-      // Timeupdate listener for intro skip & progress tracking
+      // Timeupdate listener for intro/outro skip & progress tracking
       artInstance.on('video:timeupdate', () => {
         const cur = artInstance.currentTime;
         const dur = artInstance.duration;
@@ -223,44 +249,37 @@ const NativePlayer = ({
         setDuration(dur);
 
         // Intro / Outro Detection & Auto-Skip Logic
-        if (streamInfo.intro) {
-          const { start, end } = streamInfo.intro;
-          if (cur >= start && cur < end) {
-            if (autoSkip) {
-              // Direct auto-skip
-              artInstance.currentTime = end;
-              artInstance.notice.show = 'Intro auto-skipped';
-            } else {
-              setSkipType('intro');
-              setShowSkipButton(true);
-            }
-          } else {
-            if (skipType === 'intro') setShowSkipButton(false);
+        let nextSkip = null;
+        if (streamInfo.intro && cur >= streamInfo.intro.start && cur < streamInfo.intro.end - 1) {
+          nextSkip = 'intro';
+          if (autoSkipRef.current && !autoSkippedRef.current.intro) {
+            autoSkippedRef.current.intro = true;
+            artInstance.currentTime = streamInfo.intro.end;
+            artInstance.notice.show = 'Intro auto-skipped';
+            nextSkip = null;
+          }
+        } else if (streamInfo.outro && cur >= streamInfo.outro.start && cur < streamInfo.outro.end - 1) {
+          nextSkip = 'outro';
+          if (autoSkipRef.current && !autoSkippedRef.current.outro) {
+            autoSkippedRef.current.outro = true;
+            artInstance.currentTime = streamInfo.outro.end;
+            artInstance.notice.show = 'Outro auto-skipped';
+            nextSkip = null;
           }
         }
 
-        if (streamInfo.outro) {
-          const { start, end } = streamInfo.outro;
-          if (cur >= start && cur < end) {
-            if (autoSkip) {
-              artInstance.currentTime = end;
-              artInstance.notice.show = 'Outro auto-skipped';
-            } else {
-              setSkipType('outro');
-              setShowSkipButton(true);
-            }
-          } else {
-            if (skipType === 'outro') setShowSkipButton(false);
-          }
+        if (activeSkipRef.current !== nextSkip) {
+          activeSkipRef.current = nextSkip;
+          setActiveSkip(nextSkip);
         }
 
         // Emit progress
-        onProgress?.(cur, dur);
+        onProgressRef.current?.(cur, dur);
 
         // 85% Completion threshold
         if (dur > 0 && cur / dur >= 0.85 && !hasTriggeredCompleteRef.current) {
           hasTriggeredCompleteRef.current = true;
-          onEpisodeComplete?.();
+          onEpisodeCompleteRef.current?.();
         }
       });
 
@@ -268,7 +287,7 @@ const NativePlayer = ({
       artInstance.on('video:ended', () => {
         if (!hasTriggeredCompleteRef.current) {
           hasTriggeredCompleteRef.current = true;
-          onEpisodeComplete?.();
+          onEpisodeCompleteRef.current?.();
         }
       });
     } catch (err) {
@@ -286,19 +305,23 @@ const NativePlayer = ({
         artRef.current = null;
       }
     };
-  }, [streamInfo, autoSkip, autoNext]);
+  }, [streamInfo]);
 
   // Handle Manual Skip Button Click
   const handleManualSkip = () => {
-    if (!artRef.current || !streamInfo) return;
-    if (skipType === 'intro' && streamInfo.intro) {
+    if (!artRef.current || !streamInfo || !activeSkipRef.current) return;
+    const type = activeSkipRef.current;
+    if (type === 'intro' && streamInfo.intro) {
+      autoSkippedRef.current.intro = true;
       artRef.current.currentTime = streamInfo.intro.end;
       artRef.current.notice.show = 'Intro skipped';
-    } else if (skipType === 'outro' && streamInfo.outro) {
+    } else if (type === 'outro' && streamInfo.outro) {
+      autoSkippedRef.current.outro = true;
       artRef.current.currentTime = streamInfo.outro.end;
       artRef.current.notice.show = 'Outro skipped';
     }
-    setShowSkipButton(false);
+    activeSkipRef.current = null;
+    setActiveSkip(null);
   };
 
   const handleRetry = () => {
@@ -365,13 +388,13 @@ const NativePlayer = ({
       )}
 
       {/* Floating Manual Skip Intro / Outro Pill */}
-      {showSkipButton && !autoSkip && (
+      {activeSkip && !autoSkip && (
         <button
           onClick={handleManualSkip}
-          className="absolute bottom-16 right-6 z-20 flex items-center gap-2 px-4 py-2 bg-purple-600/90 hover:bg-purple-600 text-white font-bold text-xs rounded-full shadow-lg shadow-purple-500/40 backdrop-blur-md border border-white/20 transition-all hover:scale-105 animate-bounce"
+          className="absolute bottom-16 right-5 z-20 flex items-center gap-2 px-4 py-2 bg-purple-600/90 hover:bg-purple-500 text-white font-bold text-xs rounded-lg shadow-lg shadow-purple-500/40 backdrop-blur-md border border-white/25 transition-all hover:scale-105 active:scale-95"
         >
           <ForwardIcon className="w-4 h-4" />
-          <span>Skip {skipType === 'intro' ? 'Intro' : 'Outro'}</span>
+          <span>Skip {activeSkip === 'intro' ? 'Intro' : 'Outro'}</span>
         </button>
       )}
 

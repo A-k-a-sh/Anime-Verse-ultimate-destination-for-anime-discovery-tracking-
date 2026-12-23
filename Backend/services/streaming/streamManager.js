@@ -6,6 +6,20 @@ const AnimeStreamCache = require('../../models/AnimeStreamCache');
 const Anime = require('../../models/Anime');
 const { extractZokoStream } = require('./zokoExtractor');
 const { extractAnimeEmbedStream } = require('./animeEmbedExtractor');
+const { fetchSkipTimes } = require('./aniSkipService');
+
+async function enrichSkipTimes(malId, episode, streamData) {
+  if (streamData.intro && streamData.outro) {
+    return streamData;
+  }
+
+  const aniSkip = await fetchSkipTimes(malId, episode);
+  return {
+    ...streamData,
+    intro: streamData.intro || aniSkip.intro || null,
+    outro: streamData.outro || aniSkip.outro || null
+  };
+}
 
 async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId = null) {
   const numMalId = parseInt(malId, 10);
@@ -20,8 +34,19 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
     }).lean();
 
     if (cached && cached.data && cached.data.streamUrl) {
+      let result = cached.data;
+      // Backfill AniSkip timestamps once for older cache entries lacking intro/outro
+      if (!result.skipChecked && (!result.intro || !result.outro)) {
+        result = await enrichSkipTimes(numMalId, numEpisode, result);
+        result.skipChecked = true;
+        AnimeStreamCache.updateOne(
+          { malId: numMalId, episode: numEpisode, track },
+          { $set: { data: result } }
+        ).catch(() => {});
+      }
+
       return {
-        ...cached.data,
+        ...result,
         cached: true,
         provider: cached.provider
       };
@@ -34,6 +59,11 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
   try {
     const zokoResult = await extractZokoStream(numMalId, numEpisode, track);
     if (zokoResult && zokoResult.streamUrl) {
+      const enriched = {
+        ...(await enrichSkipTimes(numMalId, numEpisode, zokoResult)),
+        skipChecked: true
+      };
+
       // Async cache save (non-blocking)
       AnimeStreamCache.findOneAndUpdate(
         { malId: numMalId, episode: numEpisode, track },
@@ -42,13 +72,13 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
           episode: numEpisode,
           track,
           provider: 'zoko',
-          data: zokoResult
+          data: enriched
         },
         { upsert: true, new: true }
       ).catch(err => console.warn(`[StreamManager] Failed to cache stream: ${err.message}`));
 
       return {
-        ...zokoResult,
+        ...enriched,
         cached: false
       };
     }
@@ -68,6 +98,11 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
       console.log(`[StreamManager] Attempting Tier 2 (AnimeEmbed) with AniList ID ${aniId}...`);
       const animeEmbedResult = await extractAnimeEmbedStream(aniId, numEpisode, track);
       if (animeEmbedResult && animeEmbedResult.streamUrl) {
+        const enriched = {
+          ...(await enrichSkipTimes(numMalId, numEpisode, animeEmbedResult)),
+          skipChecked: true
+        };
+
         AnimeStreamCache.findOneAndUpdate(
           { malId: numMalId, episode: numEpisode, track },
           {
@@ -75,13 +110,13 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
             episode: numEpisode,
             track,
             provider: 'animeembed',
-            data: animeEmbedResult
+            data: enriched
           },
           { upsert: true, new: true }
         ).catch(err => console.warn(`[StreamManager] Failed to cache AnimeEmbed stream: ${err.message}`));
 
         return {
-          ...animeEmbedResult,
+          ...enriched,
           cached: false
         };
       }

@@ -63,6 +63,11 @@ async function extractZokoStream(malId, episode, track = 'sub') {
       }))
       .filter(t => t.url);
 
+    // Normalize optional skip timestamps from Zoko payload
+    const skip = decoded.skip || {};
+    const intro = decoded.intro || skip.intro || skip.op || null;
+    const outro = decoded.outro || skip.outro || skip.ed || null;
+
     return {
       success: true,
       provider: 'zoko',
@@ -70,8 +75,8 @@ async function extractZokoStream(malId, episode, track = 'sub') {
       format: 'hls',
       qualities: ['1080p', '720p', '360p', 'Auto'],
       subtitles,
-      intro: decoded.intro || null,
-      outro: decoded.outro || null
+      intro,
+      outro
     };
   } catch (err) {
     clearTimeout(timeoutId);
