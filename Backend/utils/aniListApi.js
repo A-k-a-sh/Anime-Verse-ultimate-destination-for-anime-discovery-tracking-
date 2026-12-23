@@ -666,7 +666,7 @@ const episodeCache = new Map();
 
 /**
  * Fetch complete episode titles from Kitsu API by MyAnimeList ID mapping.
- * Used when AniList streamingEpisodes has partial coverage (e.g. Naruto only having 26 eps).
+ * Used when AniList streamingEpisodes has partial coverage (e.g. Naruto, One Piece).
  */
 const fetchKitsuEpisodes = async (malId, totalEps) => {
   try {
@@ -678,32 +678,50 @@ const fetchKitsuEpisodes = async (malId, totalEps) => {
     const item = mapData.included?.find((i) => i.type === 'anime');
     if (!item?.id) return null;
 
-    const count = item.attributes?.episodeCount || totalEps || 12;
-    const pages = Math.ceil(Math.min(count, 500) / 20);
-    const requests = [];
+    const firstRes = await fetch(
+      `https://kitsu.io/api/edge/anime/${item.id}/episodes?sort=number&page[limit]=20&page[offset]=0`,
+      { headers: { 'Accept': 'application/vnd.api+json' } }
+    );
+    const firstPage = await firstRes.json();
+    const kitsuMetaCount = firstPage?.meta?.count || 0;
+    const kitsuEpisodeCount = item.attributes?.episodeCount || null;
 
-    for (let i = 0; i < pages; i++) {
-      const offset = i * 20;
-      requests.push(
-        fetch(
-          `https://kitsu.io/api/edge/anime/${item.id}/episodes?page[limit]=20&page[offset]=${offset}`,
-          { headers: { 'Accept': 'application/vnd.api+json' } }
-        )
-          .then((r) => r.json())
-          .then((d) => d.data || [])
-          .catch(() => [])
-      );
+    // Prefer exact known count (e.g. AniList episodes or nextAiringEpisode - 1) over Kitsu meta.count,
+    // since Kitsu meta.count can include un-aired placeholders for ongoing series.
+    const rawCount = totalEps || kitsuEpisodeCount || kitsuMetaCount || 12;
+    const cappedCount = Math.min(rawCount, 2500);
+    const totalPages = Math.ceil(Math.min(kitsuMetaCount || cappedCount, cappedCount) / 20);
+
+    const flattened = [...(firstPage?.data || [])];
+    const BATCH_SIZE = 8;
+
+    for (let startPage = 1; startPage < totalPages; startPage += BATCH_SIZE) {
+      const batchRequests = [];
+      const endPage = Math.min(startPage + BATCH_SIZE, totalPages);
+
+      for (let i = startPage; i < endPage; i++) {
+        const offset = i * 20;
+        batchRequests.push(
+          fetch(
+            `https://kitsu.io/api/edge/anime/${item.id}/episodes?sort=number&page[limit]=20&page[offset]=${offset}`,
+            { headers: { 'Accept': 'application/vnd.api+json' } }
+          )
+            .then((r) => r.json())
+            .then((d) => d.data || [])
+            .catch(() => [])
+        );
+      }
+
+      const batchResults = await Promise.all(batchRequests);
+      flattened.push(...batchResults.flat());
     }
 
-    const results = await Promise.all(requests);
-    const flattened = results.flat();
-
     if (flattened.length > 0) {
-      return flattened
-        .filter((ep) => ep.attributes?.number)
-        .sort((a, b) => a.attributes.number - b.attributes.number)
-        .map((ep) => {
-          const num = Number(ep.attributes.number);
+      const byNumber = new Map();
+      for (const ep of flattened) {
+        const num = Number(ep.attributes?.number);
+        if (!num || num < 1 || num > cappedCount) continue;
+        if (!byNumber.has(num)) {
           const rawTitle =
             ep.attributes.canonicalTitle ||
             ep.attributes.titles?.en_us ||
@@ -711,14 +729,23 @@ const fetchKitsuEpisodes = async (malId, totalEps) => {
             ep.attributes.titles?.ja_jp ||
             `Episode ${num}`;
 
-          return {
+          byNumber.set(num, {
             mal_id: num,
             episode: num,
             title: rawTitle,
-            fullTitle: `Episode ${num} - ${rawTitle}`,
+            fullTitle: rawTitle === `Episode ${num}` ? rawTitle : `Episode ${num} - ${rawTitle}`,
             thumbnail: ep.attributes.thumbnail?.original || null,
-          };
-        });
+          });
+        }
+      }
+
+      const sorted = Array.from(byNumber.values()).sort((a, b) => a.episode - b.episode);
+      if (sorted.length > 0) {
+        return {
+          episodes: sorted,
+          totalCount: cappedCount,
+        };
+      }
     }
   } catch (err) {
     console.warn(`Kitsu episode fetch failed for malId ${malId}:`, err.message);
@@ -729,18 +756,28 @@ const fetchKitsuEpisodes = async (malId, totalEps) => {
 const getAnimeEpisodes = async (malId, page = 1) => {
   const numericId = parseInt(malId, 10);
   if (episodeCache.has(numericId)) {
-    return episodeCache.get(numericId);
+    const cached = episodeCache.get(numericId);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    episodeCache.delete(numericId);
   }
 
   const anime = await Anime.findOne({ malId: numericId });
-  const totalEps = anime?.episodes || 12;
+  let totalEps = anime?.episodes > 0 ? anime.episodes : null;
 
-  // 1. Try AniList streamingEpisodes first
-  let aniListEpisodes = [];
+  // 1. Try AniList metadata + streamingEpisodes first
+  const aniListMap = new Map();
+  let isReleasing = anime?.status === 'Airing';
   try {
     const query = `
       query ($idMal: Int) {
         Media(idMal: $idMal, type: ANIME) {
+          episodes
+          status
+          nextAiringEpisode {
+            episode
+          }
           streamingEpisodes {
             title
             thumbnail
@@ -750,55 +787,104 @@ const getAnimeEpisodes = async (malId, page = 1) => {
       }
     `;
     const result = await queryAniList(query, { idMal: numericId });
-    const streaming = result?.Media?.streamingEpisodes || [];
+    const media = result?.Media;
+
+    if (media?.status === 'RELEASING') {
+      isReleasing = true;
+    }
+
+    if (media?.episodes > 0) {
+      totalEps = media.episodes;
+    } else if (media?.nextAiringEpisode?.episode > 1) {
+      totalEps = media.nextAiringEpisode.episode - 1;
+    }
+
+    const streaming = media?.streamingEpisodes || [];
 
     if (streaming.length > 0) {
-      aniListEpisodes = streaming.map((ep, idx) => {
-        let cleanTitle = ep.title || '';
+      streaming.forEach((ep, idx) => {
+        const rawTitle = ep.title || '';
+        const epNumMatch = rawTitle.match(/Episode\s*(\d+)/i);
+        const epNum = epNumMatch ? parseInt(epNumMatch[1], 10) : idx + 1;
+        if (!epNum || epNum < 1) return;
+        if (totalEps && epNum > totalEps) return;
+
+        let cleanTitle = rawTitle;
         const match = cleanTitle.match(/(?:Episode\s*\d+\s*[-:]\s*|\d+\.\s*)(.+)/i);
         if (match && match[1]) {
           cleanTitle = match[1].trim();
         }
 
-        return {
-          mal_id: idx + 1,
-          episode: idx + 1,
-          title: cleanTitle || ep.title || `Episode ${idx + 1}`,
-          fullTitle: ep.title,
-          thumbnail: ep.thumbnail || null,
-        };
+        if (!aniListMap.has(epNum)) {
+          aniListMap.set(epNum, {
+            mal_id: epNum,
+            episode: epNum,
+            title: cleanTitle || rawTitle || `Episode ${epNum}`,
+            fullTitle: rawTitle || `Episode ${epNum}`,
+            thumbnail: ep.thumbnail || null,
+          });
+        }
       });
 
-      // If AniList covered all or nearly all episodes, cache and return
-      if (aniListEpisodes.length >= totalEps) {
-        const responseData = {
-          data: aniListEpisodes,
-          pagination: { last_visible_page: 1, has_next_page: false },
-        };
-        episodeCache.set(numericId, responseData);
-        return responseData;
+      // Only short-circuit when we know the real total AND AniList covers it completely
+      if (totalEps && aniListMap.size >= totalEps) {
+        const aniListEpisodes = [];
+        let allPresent = true;
+        for (let i = 1; i <= totalEps; i++) {
+          if (!aniListMap.has(i)) {
+            allPresent = false;
+            break;
+          }
+          aniListEpisodes.push(aniListMap.get(i));
+        }
+
+        if (allPresent) {
+          const responseData = {
+            data: aniListEpisodes,
+            pagination: { last_visible_page: 1, has_next_page: false },
+          };
+          episodeCache.set(numericId, {
+            data: responseData,
+            expiresAt: Date.now() + (isReleasing ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000),
+          });
+          return responseData;
+        }
       }
     }
   } catch (err) {
     console.warn(`Failed to fetch streamingEpisodes for malId ${malId}:`, err.message);
   }
 
-  // 2. If AniList only returned partial episodes (e.g. Naruto 26 / 220), query Kitsu for full list
-  const kitsuEpisodes = await fetchKitsuEpisodes(numericId, totalEps);
-  if (kitsuEpisodes && kitsuEpisodes.length > aniListEpisodes.length) {
-    const responseData = {
-      data: kitsuEpisodes,
-      pagination: { last_visible_page: 1, has_next_page: false },
-    };
-    episodeCache.set(numericId, responseData);
-    return responseData;
+  // 2. Query Kitsu when AniList is missing/partial (e.g. Naruto, One Piece)
+  const kitsuMap = new Map();
+  const kitsuResult = await fetchKitsuEpisodes(numericId, totalEps);
+  if (kitsuResult?.episodes?.length > 0) {
+    for (const ep of kitsuResult.episodes) {
+      kitsuMap.set(ep.episode, ep);
+    }
+    if (!totalEps && kitsuResult.totalCount > 0) {
+      totalEps = kitsuResult.totalCount;
+    }
   }
 
-  // 3. If AniList had some episodes, pad remainder up to totalEps
-  if (aniListEpisodes.length > 0) {
-    const existingCount = aniListEpisodes.length;
-    for (let i = existingCount + 1; i <= totalEps; i++) {
-      aniListEpisodes.push({
+  const maxFound = totalEps
+    ? totalEps
+    : Math.max(
+        ...Array.from(aniListMap.keys()),
+        ...Array.from(kitsuMap.keys()),
+        0
+      );
+  const finalTotal = Math.min(maxFound || 12, 2500);
+
+  // 3. Merge Kitsu + AniList by actual episode number and fill any gaps 1..finalTotal
+  const mergedEpisodes = [];
+  for (let i = 1; i <= finalTotal; i++) {
+    if (kitsuMap.has(i)) {
+      mergedEpisodes.push(kitsuMap.get(i));
+    } else if (aniListMap.has(i)) {
+      mergedEpisodes.push(aniListMap.get(i));
+    } else {
+      mergedEpisodes.push({
         mal_id: i,
         episode: i,
         title: `Episode ${i}`,
@@ -806,30 +892,18 @@ const getAnimeEpisodes = async (malId, page = 1) => {
         thumbnail: null,
       });
     }
-    const responseData = {
-      data: aniListEpisodes,
-      pagination: { last_visible_page: 1, has_next_page: false },
-    };
-    episodeCache.set(numericId, responseData);
-    return responseData;
-  }
-
-  // 4. Fallback if no providers have episode data
-  const fallbackList = [];
-  for (let i = 1; i <= Math.min(totalEps, 500); i++) {
-    fallbackList.push({
-      mal_id: i,
-      episode: i,
-      title: `Episode ${i}`,
-      fullTitle: `Episode ${i}`,
-      thumbnail: null,
-    });
   }
 
   const responseData = {
-    data: fallbackList,
+    data: mergedEpisodes,
     pagination: { last_visible_page: 1, has_next_page: false },
   };
+  if (mergedEpisodes.length > 0) {
+    episodeCache.set(numericId, {
+      data: responseData,
+      expiresAt: Date.now() + (isReleasing ? 60 * 60 * 1000 : 24 * 60 * 60 * 1000),
+    });
+  }
   return responseData;
 };
 
