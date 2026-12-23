@@ -337,7 +337,29 @@ const getMangaRecommendations = async (req, res, next) => {
   }
 };
 
-// @desc    Get top manga (Database-First with AniList fallback)
+const FEED_CACHE_TTL_MS = 15 * 60 * 1000;
+const TOP_CACHE_TTL_MS = 30 * 60 * 1000;
+const feedResponseCache = new Map();
+
+const getCachedFeed = (key, ttlMs = FEED_CACHE_TTL_MS) => {
+  const entry = feedResponseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > ttlMs) {
+    feedResponseCache.delete(key);
+    return null;
+  }
+  return entry.payload;
+};
+
+const setCachedFeed = (key, payload) => {
+  if (feedResponseCache.size >= 50) {
+    const oldestKey = feedResponseCache.keys().next().value;
+    if (oldestKey) feedResponseCache.delete(oldestKey);
+  }
+  feedResponseCache.set(key, { timestamp: Date.now(), payload });
+};
+
+// @desc    Get top manga (AniList-first with 30m cache & DB fallback)
 // @route   GET /api/manga/top
 // @access  Public
 const getTopManga = async (req, res, next) => {
@@ -346,43 +368,35 @@ const getTopManga = async (req, res, next) => {
     const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
     const parsedPage = Math.max(parseInt(page) || 1, 1);
     const skip = (parsedPage - 1) * parsedLimit;
+    const cacheKey = `top:${parsedPage}:${parsedLimit}`;
 
-    // 1. Query MongoDB first (exclude adult/hentai from top manga by default)
-    const baseQuery = { score: { $gt: 0 }, genres: { $nin: ['Hentai', 'hentai'] } };
-    const total = await Manga.countDocuments(baseQuery);
-    const cached = await Manga.find(baseQuery)
-      .sort({ score: -1, scoredBy: -1, popularity: -1 })
-      .skip(skip)
-      .limit(parsedLimit);
-
-    if (cached.length > 0 && !refresh) {
-      const hasMoreInDb = (parsedPage * parsedLimit) < total;
-      const hasNextPage = hasMoreInDb || parsedPage < 100;
-
-      return res.json({
-        success: true,
-        data: cached,
-        pagination: {
-          last_visible_page: Math.ceil(total / parsedLimit) || 1,
-          has_next_page: hasNextPage,
-          current_page: parsedPage,
-          total_items: total
-        },
-        cached: true
-      });
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, TOP_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
     }
 
-    // 2. Fetch from AniList API if DB empty or refresh forced
+    // Fetch fresh rankings from AniList (overwrites legacy Jikan decimal scores via upsert)
     try {
       const result = await aniListApi.getTopManga(parsedPage, parsedLimit);
-      return res.json({
+      const payload = {
         success: true,
         data: result.data,
         pagination: result.pagination,
         cached: false
-      });
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
     } catch (apiError) {
-      console.error('AniList getTopManga error:', apiError.message);
+      console.error('AniList getTopManga error, falling back to MongoDB:', apiError.message);
+      const baseQuery = { score: { $gt: 0 }, genres: { $nin: ['Hentai', 'hentai'] } };
+      const total = await Manga.countDocuments(baseQuery);
+      const cached = await Manga.find(baseQuery)
+        .sort({ score: -1, scoredBy: -1, popularity: -1 })
+        .skip(skip)
+        .limit(parsedLimit);
+
       if (cached.length > 0) {
         return res.json({
           success: true,
@@ -390,7 +404,8 @@ const getTopManga = async (req, res, next) => {
           pagination: {
             last_visible_page: Math.ceil(total / parsedLimit) || 1,
             has_next_page: (parsedPage * parsedLimit) < total,
-            current_page: parsedPage
+            current_page: parsedPage,
+            total_items: total
           },
           cached: true
         });
@@ -408,6 +423,64 @@ const getTopManga = async (req, res, next) => {
       data: [],
       pagination: { last_visible_page: 1, has_next_page: false },
       message: 'Top manga temporarily unavailable.'
+    });
+  }
+};
+
+// @desc    Get trending manga from AniList (15m cache & DB fallback)
+// @route   GET /api/manga/trending
+// @access  Public
+const getTrendingManga = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 12, refresh } = req.query;
+    const parsedLimit = Math.min(Math.max(parseInt(limit) || 12, 1), 50);
+    const parsedPage = Math.max(parseInt(page) || 1, 1);
+    const skip = (parsedPage - 1) * parsedLimit;
+    const cacheKey = `trending:${parsedPage}:${parsedLimit}`;
+
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, FEED_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
+    }
+
+    try {
+      const result = await aniListApi.getTrendingManga(parsedPage, parsedLimit);
+      const payload = {
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+        cached: false
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
+    } catch (apiError) {
+      console.error('AniList getTrendingManga error, falling back to MongoDB:', apiError.message);
+      const baseQuery = { score: { $gt: 0 }, genres: { $nin: ['Hentai', 'hentai'] } };
+      const cached = await Manga.find(baseQuery)
+        .sort({ popularity: -1, score: -1 })
+        .skip(skip)
+        .limit(parsedLimit);
+
+      return res.json({
+        success: true,
+        data: cached,
+        pagination: {
+          last_visible_page: parsedPage,
+          has_next_page: cached.length === parsedLimit,
+          current_page: parsedPage
+        },
+        cached: true
+      });
+    }
+  } catch (error) {
+    console.error('Error fetching trending manga:', error.message);
+    res.json({
+      success: true,
+      data: [],
+      pagination: { last_visible_page: 1, has_next_page: false },
+      message: 'Trending manga temporarily unavailable.'
     });
   }
 };
@@ -646,6 +719,7 @@ module.exports = {
   getMangaCharacters,
   getMangaRecommendations,
   getTopManga,
+  getTrendingManga,
   getRandomManga,
   getMangaChapters,
   getChapterPages,

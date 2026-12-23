@@ -1356,6 +1356,68 @@ const getTopManga = async (page = 1, limit = 25) => {
   };
 };
 
+const getTrendingManga = async (page = 1, limit = 25) => {
+  const parsedPage = Math.max(parseInt(page) || 1, 1);
+  const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
+
+  const query = `
+    query ($page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+        }
+        media(type: MANGA, isAdult: false, sort: TRENDING_DESC) {
+          id
+          idMal
+          title { romaji english native }
+          description(asHtml: false)
+          bannerImage
+          coverImage { large extraLarge }
+          chapters
+          volumes
+          status
+          format
+          startDate { year month day }
+          averageScore
+          popularity
+          genres
+          staff(perPage: 2) {
+            edges {
+              role
+              node { name { full } }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { page: parsedPage, perPage: parsedLimit });
+  const mediaList = data?.Page?.media || [];
+
+  const mangaList = await Promise.all(
+    mediaList.map(async (item) => {
+      const mangaData = transformMangaData(item);
+      return await Manga.findOneAndUpdate(
+        { malId: mangaData.malId },
+        mangaData,
+        { upsert: true, new: true }
+      );
+    })
+  );
+
+  return {
+    data: mangaList,
+    pagination: {
+      last_visible_page: data?.Page?.pageInfo?.lastPage || 1,
+      has_next_page: data?.Page?.pageInfo?.hasNextPage || false,
+      current_page: parsedPage
+    }
+  };
+};
+
 const getRandomManga = async () => {
   const randomPage = Math.floor(Math.random() * 10) + 1;
   const result = await getTopManga(randomPage, 10);
@@ -1637,6 +1699,7 @@ module.exports = {
   fetchMangaById,
   searchManga,
   getTopManga,
+  getTrendingManga,
   getRandomManga,
   getMangaPictures,
   getMangaCharacters,
