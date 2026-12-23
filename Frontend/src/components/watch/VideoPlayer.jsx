@@ -29,10 +29,15 @@ const VideoPlayer = ({
   containerRef,
 }) => {
   const iframeRef = useRef(null);
+  const onProgressRef = useRef(onProgress);
+  const onEpisodeCompleteRef = useRef(onEpisodeComplete);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [iframeKey, setIframeKey] = useState(0);
+
+  useEffect(() => { onProgressRef.current = onProgress; }, [onProgress]);
+  useEffect(() => { onEpisodeCompleteRef.current = onEpisodeComplete; }, [onEpisodeComplete]);
 
   // Generate Stream URL based on Server Specification
   const getStreamUrl = () => {
@@ -103,6 +108,9 @@ const VideoPlayer = ({
         'https://animeembed.com',
       ];
       if (!allowedOrigins.includes(event.origin)) return;
+      if (iframeRef.current?.contentWindow && event.source !== iframeRef.current.contentWindow) {
+        return;
+      }
 
       let msg = event.data;
       if (typeof msg === 'string') {
@@ -112,7 +120,15 @@ const VideoPlayer = ({
           return;
         }
       }
-      if (!msg) return;
+      if (!msg || typeof msg !== 'object') return;
+
+      const emitProgress = (rawTime, rawDuration) => {
+        const cur = Number(rawTime);
+        const dur = Number(rawDuration);
+        if (Number.isFinite(cur) && Number.isFinite(dur) && dur > 0) {
+          onProgressRef.current?.(cur, dur);
+        }
+      };
 
       // Handle Server 2 (ZokoAnime)
       if (msg.channel === 'zokoanime') {
@@ -127,19 +143,17 @@ const VideoPlayer = ({
             }
             break;
           case 'watching-log':
-            if (msg.currentTime !== undefined && msg.duration !== undefined) {
-              onProgress?.(msg.currentTime, msg.duration);
-            }
+            emitProgress(msg.currentTime, msg.duration);
             break;
           case 'ended':
           case 'complete':
-            onEpisodeComplete?.();
+            onEpisodeCompleteRef.current?.();
             break;
           case 'fullscreen':
             if (msg.request === 'enter') {
-              containerRef?.current?.requestFullscreen?.();
+              containerRef?.current?.requestFullscreen?.().catch?.(() => {});
             } else if (msg.request === 'exit') {
-              document.exitFullscreen?.();
+              document.exitFullscreen?.().catch?.(() => {});
             }
             break;
           case 'error':
@@ -157,10 +171,10 @@ const VideoPlayer = ({
       // Handle Server 1 (MegaPlay)
       if (msg.channel === 'megacloud' || msg.channel === 'megaplay') {
         if (msg.type === 'watching-log' || msg.event === 'time') {
-          onProgress?.(msg.currentTime || msg.time, msg.duration);
+          emitProgress(msg.currentTime ?? msg.time, msg.duration);
         }
         if (msg.event === 'complete' || msg.type === 'complete') {
-          onEpisodeComplete?.();
+          onEpisodeCompleteRef.current?.();
         }
         if (msg.event === 'error' || msg.type === 'error') {
           console.warn('[MegaPlay error]', msg);
@@ -172,10 +186,10 @@ const VideoPlayer = ({
       // Handle Server 3 (AnimeEmbed)
       if (msg.channel === 'animeembed') {
         if (msg.event === 'progress' && msg.data) {
-          onProgress?.(msg.data.currentTime, msg.data.duration);
+          emitProgress(msg.data.currentTime, msg.data.duration);
         }
         if (msg.event === 'ended') {
-          onEpisodeComplete?.();
+          onEpisodeCompleteRef.current?.();
         }
         if (msg.event === 'error') {
           console.warn('[AnimeEmbed error]', msg);
@@ -189,14 +203,14 @@ const VideoPlayer = ({
     return () => {
       window.removeEventListener('message', handleMessage);
     };
-  }, [containerRef, onEpisodeComplete, onProgress]);
+  }, [containerRef]);
 
   const toggleContainerFullscreen = () => {
     if (!containerRef?.current) return;
     if (document.fullscreenElement) {
-      document.exitFullscreen?.();
+      document.exitFullscreen?.().catch?.(() => {});
     } else {
-      containerRef.current.requestFullscreen?.();
+      containerRef.current.requestFullscreen?.().catch?.(() => {});
     }
   };
 
@@ -272,6 +286,10 @@ const VideoPlayer = ({
         height="100%"
         allow="fullscreen; autoplay"
         allowFullScreen
+        onError={() => {
+          setHasError(true);
+          setErrorMessage(`Failed to load ${serverLabels[activeServer] || activeServer}.`);
+        }}
         className="w-full h-full border-0 rounded-xl bg-black"
       />
 

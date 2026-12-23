@@ -314,6 +314,68 @@ export const watchStorage = {
       localStorage.removeItem(STORAGE_KEYS.HISTORY);
     } catch {}
   },
+
+  /**
+   * Get saved playback position (seconds) for an anime episode
+   * @param {number|string} malId
+   * @param {number|string} episode
+   * @returns {number}
+   */
+  getPlaybackPosition: (malId, episode) => {
+    if (!malId || !episode) return 0;
+    try {
+      const raw = localStorage.getItem(`animeverse_pos_${malId}_${episode}`);
+      if (!raw) return 0;
+      const parsed = JSON.parse(raw);
+      const time = Number(parsed?.time);
+      const duration = Number(parsed?.duration);
+      if (!Number.isFinite(time) || time < 10) return 0;
+      if (Number.isFinite(duration) && duration > 0 && time >= duration - 15) return 0;
+      return time;
+    } catch {
+      return 0;
+    }
+  },
+
+  /**
+   * Save playback position for an anime episode (auto-clears at >= 90% completion)
+   * @param {number|string} malId
+   * @param {number|string} episode
+   * @param {number} time
+   * @param {number} duration
+   */
+  savePlaybackPosition: (malId, episode, time, duration) => {
+    if (!malId || !episode || !Number.isFinite(time)) return;
+    try {
+      const key = `animeverse_pos_${malId}_${episode}`;
+      if (time < 5 || (Number.isFinite(duration) && duration > 0 && time / duration >= 0.9)) {
+        localStorage.removeItem(key);
+        return;
+      }
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          time: Math.floor(time),
+          duration: Number.isFinite(duration) ? Math.floor(duration) : 0,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch {
+      // Ignore quota/storage errors
+    }
+  },
+
+  /**
+   * Clear saved playback position for an episode
+   * @param {number|string} malId
+   * @param {number|string} episode
+   */
+  clearPlaybackPosition: (malId, episode) => {
+    if (!malId || !episode) return;
+    try {
+      localStorage.removeItem(`animeverse_pos_${malId}_${episode}`);
+    } catch {}
+  },
 };
 
 export default watchStorage;

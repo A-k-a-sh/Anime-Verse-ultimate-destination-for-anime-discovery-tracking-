@@ -316,8 +316,11 @@ const Watch = () => {
   // Keyboard Shortcuts Listener
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Ignore keystrokes inside input / textarea
+      // Ignore keystrokes inside input / textarea or browser modifier shortcuts
       if (
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
         ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) ||
         e.target.isContentEditable
       ) {

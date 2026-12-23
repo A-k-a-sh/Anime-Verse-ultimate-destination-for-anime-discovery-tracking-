@@ -6,15 +6,21 @@ import {
   ArrowPathIcon,
   ForwardIcon,
   SparklesIcon,
+  PlayIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/solid';
+import { watchStorage } from '../../utils/watchStorage';
 
-const SUB_PREF_KEYS = {
-  LANG: 'animeverse_sub_lang',
-  SIZE: 'animeverse_sub_size',
-  BG: 'animeverse_sub_bg',
+const PREF_KEYS = {
+  SUB_LANG: 'animeverse_sub_lang',
+  SUB_SIZE: 'animeverse_sub_size',
+  SUB_BG: 'animeverse_sub_bg',
+  AUDIO_LANG: 'animeverse_audio_lang',
+  VOLUME: 'animeverse_player_volume',
+  MUTED: 'animeverse_player_muted',
 };
 
-const getSubPref = (key, fallback) => {
+const getPref = (key, fallback) => {
   try {
     const val = localStorage.getItem(key);
     return val === null ? fallback : val;
@@ -23,7 +29,7 @@ const getSubPref = (key, fallback) => {
   }
 };
 
-const setSubPref = (key, value) => {
+const setPref = (key, value) => {
   try {
     localStorage.setItem(key, String(value));
   } catch {
@@ -41,11 +47,26 @@ const buildSubtitleStyle = (size, hasBg) => ({
   borderRadius: hasBg ? '6px' : '0',
 });
 
+const formatTime = (seconds) => {
+  const total = Math.max(0, Math.floor(seconds || 0));
+  const hrs = Math.floor(total / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${mins}:${pad(secs)}`;
+};
+
 /**
  * AnimeVerse Native Video Player
- * High-performance, ad-free HLS player powered by Artplayer.js & Hls.js
- * In-platform player with multi-resolution switching, auto-skip intro/outro,
- * multi-track WebVTT/SRT subtitles, theater & lights-off mode, and automated failover.
+ * High-performance, ad-free HLS player powered by Artplayer.js & Hls.js.
+ * Features:
+ * - Multi-resolution adaptive bitrate + live quality badge
+ * - Multi-audio track switcher (hls.audioTracks)
+ * - Multi-track WebVTT/SRT subtitle switcher, local upload, size/box/offset controls
+ * - Intro/Outro AniSkip highlights on seekbar + manual & auto-skip
+ * - Resume playback position prompt
+ * - Polished hotkeys (Space, ←/→ ±10s, ↑/↓, M, C) and 2× hold fast-forward
+ * - Bounded error retries, clean unmount teardown, and automated iframe failover
  */
 const NativePlayer = ({
   malId,
@@ -65,18 +86,22 @@ const NativePlayer = ({
   const playerContainerRef = useRef(null);
   const subFileInputRef = useRef(null);
   const uploadedSubUrlRef = useRef(null);
+  const failoverTimerRef = useRef(null);
+  const resumeTimerRef = useRef(null);
+  const lastSavedPosRef = useRef(0);
+  const activeSkipRef = useRef(null);
+  const autoSkippedRef = useRef({ intro: false, outro: false });
+  const hasTriggeredCompleteRef = useRef(false);
+
   const [loading, setLoading] = useState(true);
   const [streamInfo, setStreamInfo] = useState(null);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [activeSkip, setActiveSkip] = useState(null); // 'intro' | 'outro' | null
-  const hasTriggeredCompleteRef = useRef(false);
-  const activeSkipRef = useRef(null);
-  const autoSkippedRef = useRef({ intro: false, outro: false });
+  const [resumeTime, setResumeTime] = useState(0);
+  const [retryCount, setRetryCount] = useState(0);
 
-  // Keep latest props in refs so toggling Auto-Skip/Auto-Next never recreates the player
+  // Keep latest props in refs so toggling settings never recreates the player
   const autoSkipRef = useRef(autoSkip);
   const autoNextRef = useRef(autoNext);
   const onProgressRef = useRef(onProgress);
@@ -96,9 +121,21 @@ const NativePlayer = ({
     setHasError(false);
     setErrorMessage('');
     setActiveSkip(null);
+    setResumeTime(0);
+    setStreamInfo(null);
     activeSkipRef.current = null;
     autoSkippedRef.current = { intro: false, outro: false };
     hasTriggeredCompleteRef.current = false;
+    lastSavedPosRef.current = 0;
+
+    if (failoverTimerRef.current) {
+      clearTimeout(failoverTimerRef.current);
+      failoverTimerRef.current = null;
+    }
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
 
     // Destroy existing artplayer instance before loading new episode
     if (artRef.current) {
@@ -147,23 +184,40 @@ const NativePlayer = ({
     return () => {
       isCancelled = true;
     };
-  }, [malId, anilistId, currentEpisode, track]);
+  }, [malId, anilistId, currentEpisode, track, retryCount]);
 
   // 2. Initialize Artplayer Instance when streamInfo is ready
   useEffect(() => {
     if (!streamInfo || !playerContainerRef.current) return;
 
+    Artplayer.SEEK_STEP = 10;
+
     let artInstance = null;
+    let hlsInstance = null;
+    let networkRetries = 0;
+    const MAX_NETWORK_RETRIES = 2;
+    let qualityLevelsCache = [];
+    let audioTracksCache = [];
+    let hasAddedSkipRanges = false;
+
+    const savedVolumeRaw = parseFloat(getPref(PREF_KEYS.VOLUME, '0.8'));
+    const savedVolume = Number.isFinite(savedVolumeRaw)
+      ? Math.min(1, Math.max(0, savedVolumeRaw))
+      : 0.8;
+    const savedMuted = getPref(PREF_KEYS.MUTED, 'false') === 'true';
+
+    // Subtitle setup
     const allSubs = Array.isArray(streamInfo.subtitles) ? streamInfo.subtitles : [];
-    const savedSubLang = getSubPref(SUB_PREF_KEYS.LANG, '');
-    const savedSubSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
-    const savedSubBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+    const savedSubLang = getPref(PREF_KEYS.SUB_LANG, '');
+    const savedSubSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
+    const savedSubBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
     const isSubInitiallyOff = savedSubLang === 'off';
 
     const matchedSavedSub = !isSubInitiallyOff && savedSubLang
-      ? allSubs.find(s => s.label === savedSubLang || s.lang === savedSubLang)
+      ? allSubs.find((s) => s.label === savedSubLang || s.lang === savedSubLang)
       : null;
-    const subTrack = matchedSavedSub || allSubs.find(s => s.default) || allSubs[0] || null;
+    const subTrack = matchedSavedSub || allSubs.find((s) => s.default) || allSubs[0] || null;
+    let lastActiveSubLabel = subTrack?.label || subTrack?.lang || null;
 
     const subtitleSelector = [
       {
@@ -190,7 +244,147 @@ const NativePlayer = ({
       { html: 'Normal', value: '22px' },
       { html: 'Large', value: '26px' },
       { html: 'XL', value: '30px' },
-    ].map(opt => ({ ...opt, default: opt.value === savedSubSize }));
+    ].map((opt) => ({ ...opt, default: opt.value === savedSubSize }));
+
+    const updateQualityBadge = (text) => {
+      const badgeEl = artInstance?.controls?.['quality-badge'];
+      if (badgeEl) {
+        badgeEl.textContent = text;
+      }
+    };
+
+    const renderSkipBarSegments = (duration) => {
+      if (hasAddedSkipRanges || !duration || duration <= 0 || !artInstance) return;
+      const progressInner = artInstance.query('.art-control-progress-inner');
+      if (!progressInner) return;
+
+      const addBand = (interval, color, label) => {
+        if (!interval) return;
+        const start = Math.max(0, Math.min(duration, Number(interval.start)));
+        const end = Math.max(start, Math.min(duration, Number(interval.end)));
+        if (end <= start) return;
+
+        const leftPct = (start / duration) * 100;
+        const widthPct = ((end - start) / duration) * 100;
+        const band = document.createElement('div');
+        band.className = 'art-skip-range-band';
+        band.title = label;
+        band.style.cssText = `
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          left: ${leftPct}%;
+          width: ${widthPct}%;
+          background: ${color};
+          opacity: 0.72;
+          pointer-events: none;
+          z-index: 15;
+          border-radius: 2px;
+        `;
+        progressInner.appendChild(band);
+      };
+
+      if (streamInfo.intro) addBand(streamInfo.intro, '#a855f7', 'Intro (OP)');
+      if (streamInfo.outro) addBand(streamInfo.outro, '#f59e0b', 'Outro (ED)');
+      hasAddedSkipRanges = true;
+    };
+
+    const updateAudioSettings = (hls) => {
+      const tracks = hls.audioTracks || [];
+      if (tracks.length <= 1 || !artInstance || artInstance.isDestroy) return;
+
+      // Avoid rebuilding if track list hasn't changed
+      const sig = tracks.map((t) => `${t.id}:${t.name}:${t.lang}`).join('|');
+      if (sig === audioTracksCache.join('|')) return;
+      audioTracksCache = [sig];
+
+      const savedAudioLang = getPref(PREF_KEYS.AUDIO_LANG, '').toLowerCase();
+      if (savedAudioLang) {
+        const matchIdx = tracks.findIndex(
+          (t) =>
+            (t.lang || '').toLowerCase() === savedAudioLang ||
+            (t.name || '').toLowerCase() === savedAudioLang
+        );
+        if (matchIdx >= 0 && matchIdx !== hls.audioTrack) {
+          hls.audioTrack = matchIdx;
+        }
+      }
+
+      const activeIdx = hls.audioTrack >= 0 ? hls.audioTrack : 0;
+      const audioItems = tracks.map((t, idx) => ({
+        default: idx === activeIdx,
+        html: t.name || t.lang || `Audio ${idx + 1}`,
+        lang: t.lang || t.name || `audio-${idx}`,
+        trackIndex: idx,
+      }));
+
+      const activeLabel = audioItems[activeIdx]?.html || 'Default';
+      const existing = artInstance.setting.find('audio');
+      const settingConfig = {
+        name: 'audio',
+        html: 'Audio',
+        tooltip: activeLabel,
+        selector: audioItems,
+        onSelect: function (item) {
+          hls.audioTrack = item.trackIndex;
+          setPref(PREF_KEYS.AUDIO_LANG, item.lang);
+          artInstance.notice.show = `Audio: ${item.html}`;
+          return item.html;
+        },
+      };
+
+      if (existing) {
+        artInstance.setting.update(settingConfig);
+      } else {
+        artInstance.setting.add(settingConfig);
+      }
+    };
+
+    const updateQualitySettings = (hls) => {
+      const levels = hls.levels || [];
+      if (!levels.length || !artInstance || artInstance.isDestroy) return;
+
+      qualityLevelsCache = levels;
+      const items = levels.map((lvl, idx) => ({
+        default: !hls.autoLevelEnabled && idx === hls.currentLevel,
+        html: `${lvl.height || lvl.name}p`,
+        level: idx,
+      }));
+
+      items.unshift({
+        default: hls.autoLevelEnabled,
+        html: 'Auto',
+        level: -1,
+      });
+
+      const currentLabel = hls.autoLevelEnabled
+        ? 'Auto'
+        : `${levels[hls.currentLevel]?.height || ''}p`;
+
+      const existing = artInstance.setting.find('quality');
+      const settingConfig = {
+        name: 'quality',
+        html: 'Quality',
+        tooltip: currentLabel,
+        selector: items,
+        onSelect: function (item) {
+          hls.currentLevel = item.level;
+          if (item.level === -1) {
+            const activeH = hls.levels?.[hls.loadLevel]?.height;
+            updateQualityBadge(activeH ? `Auto · ${activeH}p` : 'Auto');
+          } else {
+            updateQualityBadge(item.html);
+          }
+          return item.html;
+        },
+      };
+
+      if (existing) {
+        artInstance.setting.update(settingConfig);
+      } else {
+        artInstance.setting.add(settingConfig);
+      }
+    };
 
     const settings = [
       {
@@ -205,25 +399,26 @@ const NativePlayer = ({
           }
           if (item.action === 'off') {
             artInstance.subtitle.show = false;
-            setSubPref(SUB_PREF_KEYS.LANG, 'off');
+            setPref(PREF_KEYS.SUB_LANG, 'off');
             artInstance.notice.show = 'Subtitles off';
             return 'Off';
           }
           artInstance.subtitle.switch(item.url, { name: item.label, type: 'vtt' });
           artInstance.subtitle.show = true;
-          setSubPref(SUB_PREF_KEYS.LANG, item.label);
+          lastActiveSubLabel = item.label;
+          setPref(PREF_KEYS.SUB_LANG, item.label);
           return item.label;
         },
       },
       {
         name: 'subtitle-size',
         html: 'Subtitle Size',
-        tooltip: subSizeOptions.find(o => o.default)?.html || 'Normal',
+        tooltip: subSizeOptions.find((o) => o.default)?.html || 'Normal',
         selector: subSizeOptions,
         onSelect: function (item) {
-          const currentBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+          const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
           artInstance.subtitle.style(buildSubtitleStyle(item.value, currentBg));
-          setSubPref(SUB_PREF_KEYS.SIZE, item.value);
+          setPref(PREF_KEYS.SUB_SIZE, item.value);
           return item.html;
         },
       },
@@ -234,9 +429,9 @@ const NativePlayer = ({
         tooltip: savedSubBg ? 'On' : 'Off',
         onSwitch: function (item) {
           const nextState = !item.switch;
-          const currentSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
+          const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
           artInstance.subtitle.style(buildSubtitleStyle(currentSize, nextState));
-          setSubPref(SUB_PREF_KEYS.BG, nextState);
+          setPref(PREF_KEYS.SUB_BG, nextState);
           item.tooltip = nextState ? 'On' : 'Off';
           return nextState;
         },
@@ -245,11 +440,11 @@ const NativePlayer = ({
 
     const highlights = [];
     if (streamInfo.intro) {
-      highlights.push({ time: streamInfo.intro.start, text: 'Intro Start' });
+      highlights.push({ time: streamInfo.intro.start, text: 'Intro Start (OP)' });
       highlights.push({ time: streamInfo.intro.end, text: 'Intro End' });
     }
     if (streamInfo.outro) {
-      highlights.push({ time: streamInfo.outro.start, text: 'Outro Start' });
+      highlights.push({ time: streamInfo.outro.start, text: 'Outro Start (ED)' });
       highlights.push({ time: streamInfo.outro.end, text: 'Outro End' });
     }
 
@@ -274,58 +469,58 @@ const NativePlayer = ({
                 },
               });
 
+              hlsInstance = hls;
               hls.loadSource(url);
               hls.attachMedia(video);
               art.hls = hls;
 
-              // Populate quality switcher
               hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                const levels = hls.levels;
-                if (levels && levels.length > 0) {
-                  const qualityItems = levels.map((lvl, idx) => ({
-                    default: idx === hls.currentLevel,
-                    html: `${lvl.height || lvl.name}p`,
-                    level: idx,
-                  }));
+                networkRetries = 0;
+                updateQualitySettings(hls);
+                updateAudioSettings(hls);
+                const initHeight = hls.levels?.[hls.currentLevel]?.height || hls.levels?.[hls.loadLevel]?.height;
+                updateQualityBadge(
+                  hls.autoLevelEnabled
+                    ? (initHeight ? `Auto · ${initHeight}p` : 'Auto')
+                    : (initHeight ? `${initHeight}p` : 'HD')
+                );
+              });
 
-                  qualityItems.unshift({
-                    default: hls.autoLevelEnabled,
-                    html: 'Auto',
-                    level: -1,
-                  });
+              hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+                updateAudioSettings(hls);
+              });
 
-                  art.setting.update({
-                    name: 'quality',
-                    html: 'Quality',
-                    tooltip: 'Auto',
-                    selector: qualityItems,
-                    onSelect: function (item) {
-                      hls.currentLevel = item.level;
-                      return item.html;
-                    },
-                  });
+              hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+                const lvl = qualityLevelsCache[data.level];
+                if (lvl?.height) {
+                  updateQualityBadge(hls.autoLevelEnabled ? `Auto · ${lvl.height}p` : `${lvl.height}p`);
                 }
               });
 
-              // Robust HLS Error Recovery
-              hls.on(Hls.Events.ERROR, (event, data) => {
-                if (data.fatal) {
-                  console.warn('[NativePlayer HLS Fatal]', data.type, data.details);
-                  switch (data.type) {
-                    case Hls.ErrorTypes.NETWORK_ERROR:
-                      hls.startLoad();
-                      break;
-                    case Hls.ErrorTypes.MEDIA_ERROR:
-                      hls.recoverMediaError();
-                      break;
-                    default:
-                      hls.destroy();
-                      setHasError(true);
-                      setErrorMessage('Fatal stream error. Switching to fallback server...');
-                      setTimeout(() => onServerSwitchRef.current?.('server2'), 2500);
-                      break;
-                  }
+              // Bounded HLS Error Recovery + Automated Failover
+              hls.on(Hls.Events.ERROR, (_, data) => {
+                if (!data.fatal || art.isDestroy) return;
+                console.warn('[NativePlayer HLS Fatal]', data.type, data.details);
+
+                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < MAX_NETWORK_RETRIES) {
+                  networkRetries += 1;
+                  art.notice.show = `Reconnecting stream (${networkRetries}/${MAX_NETWORK_RETRIES})...`;
+                  hls.startLoad();
+                  return;
                 }
+
+                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                  hls.recoverMediaError();
+                  return;
+                }
+
+                hls.destroy();
+                setHasError(true);
+                setErrorMessage('Stream error detected. Switching to fallback server...');
+                if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
+                failoverTimerRef.current = setTimeout(() => {
+                  onServerSwitchRef.current?.('server2');
+                }, 2500);
               });
             } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
               video.src = url;
@@ -335,7 +530,8 @@ const NativePlayer = ({
           },
         },
         theme: '#8B5CF6',
-        volume: 0.8,
+        volume: savedVolume,
+        muted: savedMuted,
         autoplay: true,
         autoSize: false,
         autoMini: false,
@@ -343,21 +539,51 @@ const NativePlayer = ({
         aspectRatio: true,
         setting: true,
         hotkey: true,
+        fastForward: true,
         pip: true,
         fullscreen: true,
         fullscreenWeb: true,
         subtitleOffset: true,
         settings,
+        controls: [
+          {
+            name: 'quality-badge',
+            position: 'right',
+            index: 10,
+            html: 'AUTO',
+            tooltip: 'Video Quality',
+            style: {
+              padding: '2px 8px',
+              margin: '0 6px',
+              borderRadius: '6px',
+              fontSize: '11px',
+              fontWeight: '700',
+              letterSpacing: '0.02em',
+              background: 'rgba(139, 92, 246, 0.25)',
+              border: '1px solid rgba(139, 92, 246, 0.45)',
+              color: '#ddd6fe',
+              cursor: 'pointer',
+              height: '24px',
+              lineHeight: '20px',
+              alignSelf: 'center',
+            },
+            click: function () {
+              artInstance.setting.show = true;
+            },
+          },
+        ],
         highlight: highlights,
-        ...(subTrack ? {
-          subtitle: {
-            url: subTrack.url,
-            type: 'vtt',
-            name: subTrack.label || subTrack.lang || 'English',
-            style: buildSubtitleStyle(savedSubSize, savedSubBg),
-            encoding: 'utf-8',
-          }
-        } : {}),
+        ...(subTrack
+          ? {
+              subtitle: {
+                url: subTrack.url,
+                type: 'vtt',
+                name: subTrack.label || subTrack.lang || 'English',
+                style: buildSubtitleStyle(savedSubSize, savedSubBg),
+                encoding: 'utf-8',
+              },
+            }
+          : {}),
       });
 
       artRef.current = artInstance;
@@ -365,12 +591,56 @@ const NativePlayer = ({
         artInstance.subtitle.show = false;
       }
 
-      // Timeupdate listener for intro/outro skip & progress tracking
+      // Custom hotkeys (non-conflicting with Watch.jsx N/P/S/T/L/F/Esc)
+      artInstance.hotkey.add('KeyM', () => {
+        artInstance.muted = !artInstance.muted;
+        artInstance.notice.show = artInstance.muted ? 'Muted' : 'Unmuted';
+      });
+
+      artInstance.hotkey.add('KeyC', () => {
+        const nextShow = !artInstance.subtitle.show;
+        artInstance.subtitle.show = nextShow;
+        if (nextShow && lastActiveSubLabel) {
+          setPref(PREF_KEYS.SUB_LANG, lastActiveSubLabel);
+          artInstance.notice.show = `Subtitles: ${lastActiveSubLabel}`;
+        } else {
+          setPref(PREF_KEYS.SUB_LANG, nextShow ? '' : 'off');
+          artInstance.notice.show = nextShow ? 'Subtitles on' : 'Subtitles off';
+        }
+      });
+
+      // Persist volume & mute state
+      artInstance.on('video:volumechange', () => {
+        setPref(PREF_KEYS.VOLUME, artInstance.volume);
+        setPref(PREF_KEYS.MUTED, artInstance.muted);
+      });
+
+      // On metadata ready: render OP/ED range bands & check saved resume position
+      artInstance.on('video:loadedmetadata', () => {
+        renderSkipBarSegments(artInstance.duration);
+
+        const savedPos = watchStorage.getPlaybackPosition(malId, currentEpisode);
+        if (savedPos > 10 && artInstance.duration > 0 && savedPos < artInstance.duration - 15) {
+          setResumeTime(savedPos);
+          if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+          resumeTimerRef.current = setTimeout(() => {
+            setResumeTime(0);
+          }, 12000);
+        }
+      });
+
+      // Timeupdate listener for intro/outro skip, resume saving, & progress tracking
+      // (Avoid React setState on every tick to prevent unnecessary re-renders)
       artInstance.on('video:timeupdate', () => {
         const cur = artInstance.currentTime;
         const dur = artInstance.duration;
-        setCurrentTime(cur);
-        setDuration(dur);
+        renderSkipBarSegments(dur);
+
+        // Save playback position roughly every 3 seconds
+        if (Math.abs(cur - lastSavedPosRef.current) >= 3) {
+          lastSavedPosRef.current = cur;
+          watchStorage.savePlaybackPosition(malId, currentEpisode, cur, dur);
+        }
 
         // Intro / Outro Detection & Auto-Skip Logic
         let nextSkip = null;
@@ -403,12 +673,14 @@ const NativePlayer = ({
         // 85% Completion threshold
         if (dur > 0 && cur / dur >= 0.85 && !hasTriggeredCompleteRef.current) {
           hasTriggeredCompleteRef.current = true;
+          watchStorage.clearPlaybackPosition(malId, currentEpisode);
           onEpisodeCompleteRef.current?.();
         }
       });
 
       // Video Ended Listener
       artInstance.on('video:ended', () => {
+        watchStorage.clearPlaybackPosition(malId, currentEpisode);
         if (!hasTriggeredCompleteRef.current) {
           hasTriggeredCompleteRef.current = true;
           onEpisodeCompleteRef.current?.();
@@ -421,9 +693,20 @@ const NativePlayer = ({
     }
 
     return () => {
+      if (failoverTimerRef.current) {
+        clearTimeout(failoverTimerRef.current);
+        failoverTimerRef.current = null;
+      }
+      if (resumeTimerRef.current) {
+        clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = null;
+      }
       if (uploadedSubUrlRef.current) {
         URL.revokeObjectURL(uploadedSubUrlRef.current);
         uploadedSubUrlRef.current = null;
+      }
+      if (hlsInstance) {
+        hlsInstance.destroy();
       }
       if (artInstance) {
         if (artInstance.hls) {
@@ -433,7 +716,7 @@ const NativePlayer = ({
         artRef.current = null;
       }
     };
-  }, [streamInfo]);
+  }, [streamInfo, malId, currentEpisode]);
 
   // Handle Local Subtitle File Upload (.vtt / .srt)
   const handleSubtitleUpload = (e) => {
@@ -451,11 +734,31 @@ const NativePlayer = ({
 
     artRef.current.subtitle.switch(blobUrl, { name: file.name, type });
     artRef.current.subtitle.show = true;
-    const currentSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
-    const currentBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+    const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
+    const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
     artRef.current.subtitle.style(buildSubtitleStyle(currentSize, currentBg));
     artRef.current.notice.show = `Loaded subtitle: ${file.name}`;
     e.target.value = '';
+  };
+
+  // Handle Resume Position Click
+  const handleResumePlayback = () => {
+    if (!artRef.current || resumeTime <= 0) return;
+    artRef.current.currentTime = resumeTime;
+    artRef.current.notice.show = `Resumed at ${formatTime(resumeTime)}`;
+    setResumeTime(0);
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
+
+  const handleDismissResume = () => {
+    setResumeTime(0);
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
   };
 
   // Handle Manual Skip Button Click
@@ -476,9 +779,13 @@ const NativePlayer = ({
   };
 
   const handleRetry = () => {
+    if (failoverTimerRef.current) {
+      clearTimeout(failoverTimerRef.current);
+      failoverTimerRef.current = null;
+    }
     setHasError(false);
     setLoading(true);
-    setStreamInfo(null);
+    setRetryCount((prev) => prev + 1);
   };
 
   const lightsClass = isLightsOff
@@ -514,7 +821,7 @@ const NativePlayer = ({
           <p className="text-gray-400 text-sm max-w-md mb-5">
             {errorMessage || 'Failed to extract direct stream for this episode.'}
           </p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               onClick={handleRetry}
               className="flex items-center gap-1.5 px-4 py-2 bg-dark-200 hover:bg-dark-300 text-white rounded-lg text-sm font-semibold border border-white/10 transition-colors"
@@ -535,6 +842,30 @@ const NativePlayer = ({
               <span>Server 1 (MegaPlay)</span>
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Floating Resume Playback Prompt */}
+      {resumeTime > 0 && !loading && !hasError && (
+        <div className="absolute bottom-16 left-5 z-20 flex items-center gap-2 px-3 py-2 bg-black/80 text-white text-xs rounded-lg shadow-lg backdrop-blur-md border border-white/15">
+          <span className="text-gray-200">
+            Resume from <strong className="text-purple-300">{formatTime(resumeTime)}</strong>?
+          </span>
+          <button
+            onClick={handleResumePlayback}
+            className="flex items-center gap-1 px-2.5 py-1 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded transition-colors"
+          >
+            <PlayIcon className="w-3 h-3" />
+            <span>Resume</span>
+          </button>
+          <button
+            onClick={handleDismissResume}
+            className="p-1 text-gray-400 hover:text-white transition-colors"
+            title="Dismiss"
+            aria-label="Dismiss resume prompt"
+          >
+            <XMarkIcon className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
