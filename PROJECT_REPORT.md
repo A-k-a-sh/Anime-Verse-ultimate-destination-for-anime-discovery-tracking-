@@ -487,10 +487,10 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **PulseHeroSpotlight** - Animated gradient spotlight banner showcasing top community pulses
 - **RelatedPulsesSection** - Catalog cross-linking section embedded in anime and manga details pages
 - **Footer** - Site information and links
-- **NativePlayer** - Ad-free Artplayer + Hls.js player consuming proxied HLS streams with adaptive quality switcher (1080p/720p/360p/Auto), WebVTT subtitles, intro/outro skip controls, 85% completion tracking, and automatic server failover
+- **NativePlayer** - Ad-free Artplayer + Hls.js player consuming proxied HLS streams with adaptive quality switcher + live quality badge, multi-audio track switcher (`hls.audioTracks`), multi-track subtitle switcher with local `.vtt`/`.srt` upload and size/box/offset controls, AniSkip OP/ED seekbar highlights and manual/auto-skip, resume playback prompt, persisted preferences, hotkeys (`M`, `C`, ±10s) + 2× fast-forward, and automatic server failover
 - **VideoPlayer** - Embedded iframe fallback player wrapper with unified postMessage router, container fullscreen sync, and failover banner
 - **ServerSwitcher** - Hybrid 4-option switcher (`AnimeVerse Native [AD-FREE]`, Server 1: MegaPlay, Server 2: Zoko, Server 3: AnimeEmbed) with Sub/Dub/HSub audio tracks and persistent `localStorage` selection
-- **PlayerControls** - Prev/Next navigation, Auto-Next, Auto-Skip, Theater mode, Lights on/off, and Fullscreen toggles
+- **PlayerControls** - Prev/Next navigation, Auto-Next, server-aware Auto-Skip toggle (indicating Native vs Zoko/embed support), Theater mode, Lights on/off, and Fullscreen toggles
 - **EpisodeSelector** - 50-episode tab pagination, Grid/List view toggle, real episode titles, search filter, and active/watched indicators
 - **CinemaOverlay** - High z-index backdrop overlay (`z-[60]`) dimming the viewport and fixed navbar for distraction-free viewing
 - **AdultStreamNotice** - Collapsible 18+ adult streaming warning banner with safe navigation toggles
@@ -770,6 +770,15 @@ Desktop: 4-5 columns
   - **Tier 0 (`AnimeStreamCache`):** Compound-indexed 4-hour MongoDB TTL cache (`malId + episode + track`) serving repeat requests in < 50ms.
   - **Tier 1 (`zokoExtractor.js`):** Decodes ZokoAnime's `window.__P` payload via XOR deobfuscation (`otaku-embed-v1`) to extract master `.m3u8` URLs and WebVTT subtitles.
   - **Tier 2 (`animeEmbedExtractor.js`):** Fetches session tokens from AnimeEmbed and resolves adaptive HLS sources via `/internal/source?session=...` using `anilistId`.
+  - **Intro / Outro Enrichment (`aniSkipService.js`):** Fetches OP/ED intervals from the AniSkip API (`types[]=op&types[]=ed`, 4s timeout, graceful fallback) and persists them inside `AnimeStreamCache` alongside each resolved stream.
+  - **Native Player Controls & Customization (`NativePlayer.jsx`):**
+    - **Adaptive Quality & Live Badge:** Dynamic `hls.levels` selector paired with a clickable control-bar quality badge (`Auto · 1080p`, `720p`, etc.) synced to `LEVEL_SWITCHED`.
+    - **Audio Track Switcher:** Exposes multi-audio tracks from `hls.audioTracks` inside Artplayer settings when `> 1` track is available, with `localStorage` language persistence.
+    - **Subtitle Switcher & Controls:** Multi-track selector (`Off` + all available WebVTT tracks), local `.vtt`/`.srt` file upload, **Subtitle Size** (`Small` / `Normal` / `Large` / `XL`), **Subtitle Box** background toggle, built-in **Subtitle Offset** (`subtitleOffset: true`), and `localStorage` preference persistence.
+    - **Skip Intro / Outro & Seekbar Highlights:** Renders shaded OP (purple) and ED (amber) range bands plus tooltip markers on the progress bar, with both instant auto-skip (when `Auto-Skip` is ON) and a floating manual `"Skip Intro"` / `"Skip Outro"` button (when OFF).
+    - **Resume Playback & Preferences:** Saves playback position per `(malId, episode)` every ~3s in `watchStorage.js`, prompts with a dismissible `"Resume from MM:SS?"` bar when returning mid-episode, and persists volume/muted state across episodes.
+    - **Hotkeys & Gestures:** `←`/`→` seek ±10s (`Artplayer.SEEK_STEP = 10`), `M` (mute/unmute), `C` (toggle subtitles), and hold-for-2× fast-forward (`fastForward: true`).
+  - **Server-Aware Auto-Skip UI (`PlayerControls.jsx`):** Reflects actual support per server (`Native` active, `Zoko` `?asi=` hint, `MegaPlay`/`AnimeEmbed` cross-origin embed note).
   - **Zero-Storage Streaming Proxy (`GET /api/anime/proxy-stream`):**
     - Exempt from `apiLimiter` in `Backend/server.js` with a dedicated 30-slot concurrency limiter and strict SSRF hostname whitelist (`ALLOWED_STREAM_HOSTS`).
     - Injects upstream `Origin` and `Referer` headers to bypass CDN hotlink `403` blocks.
