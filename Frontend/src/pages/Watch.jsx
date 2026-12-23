@@ -59,9 +59,10 @@ const Watch = () => {
 
   // Total Episodes & Movie detection
   const totalEpisodes = useMemo(() => {
-    if (!anime) return null;
-    return anime.episodes || null;
-  }, [anime]);
+    if (anime?.episodes > 0) return anime.episodes;
+    if (Array.isArray(episodeList) && episodeList.length > 0) return episodeList.length;
+    return null;
+  }, [anime, episodeList]);
 
   const isMovie = useMemo(() => {
     if (!anime) return false;
@@ -626,7 +627,7 @@ const Watch = () => {
               {/* Episode Selector (Right Column in Theater Mode) */}
               <div className="lg:col-span-4 self-start">
                 <EpisodeSelector
-                  totalEpisodes={totalEpisodes || currentEpisode}
+                  totalEpisodes={totalEpisodes}
                   currentEpisode={currentEpisode}
                   watchedEpisodes={watchedEpisodes}
                   episodeList={episodeList}
@@ -732,7 +733,7 @@ const Watch = () => {
               {/* Mobile Episode Selector (appears here only on small screens) */}
               <div className="block lg:hidden">
                 <EpisodeSelector
-                  totalEpisodes={totalEpisodes || currentEpisode}
+                  totalEpisodes={totalEpisodes}
                   currentEpisode={currentEpisode}
                   watchedEpisodes={watchedEpisodes}
                   episodeList={episodeList}
@@ -825,7 +826,7 @@ const Watch = () => {
             <div className="hidden lg:block lg:col-span-4 xl:col-span-4 self-start">
               <div className="sticky top-20">
                 <EpisodeSelector
-                  totalEpisodes={totalEpisodes || currentEpisode}
+                  totalEpisodes={totalEpisodes}
                   currentEpisode={currentEpisode}
                   watchedEpisodes={watchedEpisodes}
                   episodeList={episodeList}

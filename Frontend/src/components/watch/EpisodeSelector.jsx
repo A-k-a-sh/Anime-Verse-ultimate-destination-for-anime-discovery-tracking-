@@ -26,10 +26,10 @@ const EpisodeSelector = ({
   const [viewMode, setViewMode] = useState(() => watchStorage.getEpisodeViewMode());
   const activeEpisodeRef = useRef(null);
 
-  // Compute total count (fallback to currentEpisode if not specified)
+  // Compute total count from known total or fetched episode list (never inflate from URL param)
   const count = Math.max(
     1,
-    totalEpisodes || episodeList.length || currentEpisode || 1
+    totalEpisodes || episodeList.length || 1
   );
 
   // Map of episode titles from API
@@ -50,11 +50,15 @@ const EpisodeSelector = ({
   const initialTabIndex = Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB);
   const [selectedRangeIndex, setSelectedRangeIndex] = useState(initialTabIndex);
 
-  // Update selected tab whenever currentEpisode jumps outside current tab
+  // Update selected tab whenever currentEpisode or count changes (clamped to valid range)
   useEffect(() => {
-    const newTabIndex = Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB);
+    const maxTabIndex = Math.max(0, Math.ceil(count / EPISODES_PER_TAB) - 1);
+    const newTabIndex = Math.min(
+      Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB),
+      maxTabIndex
+    );
     setSelectedRangeIndex(newTabIndex);
-  }, [currentEpisode]);
+  }, [currentEpisode, count]);
 
   // Compute range tabs
   const rangeTabs = useMemo(() => {
