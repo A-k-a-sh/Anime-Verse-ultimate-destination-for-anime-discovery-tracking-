@@ -32,23 +32,36 @@ const MangaDetails = () => {
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [chapters, setChapters] = useState([]);
-  const [loadingChapters, setLoadingChapters] = useState(false);
+  const [loadingChapters, setLoadingChapters] = useState(true);
 
   useEffect(() => {
+    let isMounted = true;
+
     const fetchMangaDetails = async () => {
       try {
         setLoading(true);
+        setChapters([]);
+        setLoadingChapters(true);
 
         // Fetch main manga data first
         const mangaData = await mangaService.getById(id);
+        if (!isMounted) return;
         setManga(mangaData.data);
 
-        // Fetch chapters list in background
-        mangaService.getChapters(id, mangaData.data?.title).then(res => {
-          if (res?.data?.chapters) {
-            setChapters(res.data.chapters);
-          }
-        }).catch(() => {});
+        // Fetch chapters list in background with loading state
+        mangaService.getChapters(id, mangaData.data?.title)
+          .then(res => {
+            if (!isMounted) return;
+            setChapters(res?.data?.chapters || []);
+          })
+          .catch(() => {
+            if (!isMounted) return;
+            setChapters([]);
+          })
+          .finally(() => {
+            if (!isMounted) return;
+            setLoadingChapters(false);
+          });
 
         // Helper function to add delay between requests
         const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -69,12 +82,17 @@ const MangaDetails = () => {
         setRecommendations(recsData.data?.slice(0, 10) || []);
       } catch (error) {
         console.error('Error fetching manga details:', error);
+        if (isMounted) setLoadingChapters(false);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchMangaDetails();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   // Separate useEffect for watchlist status check

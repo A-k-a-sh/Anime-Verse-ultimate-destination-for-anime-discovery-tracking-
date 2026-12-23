@@ -203,13 +203,13 @@ const MangaChapterSelector = ({
 
       {/* 3. Chapters Grid */}
       {loading ? (
-        <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs animate-pulse">
-          <BookOpenIcon className="w-8 h-8 text-primary/50 mb-2" />
-          <span>Fetching complete chapter directory...</span>
+        <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs sm:text-sm gap-3">
+          <div className="w-7 h-7 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+          <span>Loading manga chapters...</span>
         </div>
       ) : totalCount === 0 ? (
-        <div className="py-8 text-center text-gray-400 text-xs">
-          <p className="mb-3">No indexed chapters returned yet.</p>
+        <div className="py-8 text-center text-gray-400 text-xs sm:text-sm">
+          <p className="mb-3">No manga chapters found.</p>
           <Link
             to={`/read/${mangaId}/1`}
             onClick={() => handleChapterClick('1')}
