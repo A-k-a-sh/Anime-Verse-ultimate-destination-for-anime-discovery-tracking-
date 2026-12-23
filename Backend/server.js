@@ -58,10 +58,10 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => {
-    // Skip rate limiting for auth routes, manga proxy, and video stream chunks (HLS loads continuous chunks)
-    return req.path.startsWith('/api/auth/') || 
-           req.path.startsWith('/api/manga/proxy-image') ||
-           req.path.startsWith('/api/anime/proxy-stream');
+    // Express strips the '/api' mount prefix from req.path inside app.use('/api/', apiLimiter)
+    return req.path.startsWith('/auth/') ||
+           req.path.startsWith('/manga/proxy-image') ||
+           req.path.startsWith('/anime/proxy-stream');
   }
 });
 
