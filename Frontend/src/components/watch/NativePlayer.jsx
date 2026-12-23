@@ -8,11 +8,44 @@ import {
   SparklesIcon,
 } from '@heroicons/react/24/solid';
 
+const SUB_PREF_KEYS = {
+  LANG: 'animeverse_sub_lang',
+  SIZE: 'animeverse_sub_size',
+  BG: 'animeverse_sub_bg',
+};
+
+const getSubPref = (key, fallback) => {
+  try {
+    const val = localStorage.getItem(key);
+    return val === null ? fallback : val;
+  } catch {
+    return fallback;
+  }
+};
+
+const setSubPref = (key, value) => {
+  try {
+    localStorage.setItem(key, String(value));
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+const buildSubtitleStyle = (size, hasBg) => ({
+  color: '#FFFFFF',
+  fontSize: size,
+  textShadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
+  fontWeight: '600',
+  backgroundColor: hasBg ? 'rgba(0, 0, 0, 0.65)' : 'transparent',
+  padding: hasBg ? '2px 10px' : '0',
+  borderRadius: hasBg ? '6px' : '0',
+});
+
 /**
  * AnimeVerse Native Video Player
  * High-performance, ad-free HLS player powered by Artplayer.js & Hls.js
  * In-platform player with multi-resolution switching, auto-skip intro/outro,
- * WebVTT subtitles, theater & lights-off mode, and automated failover.
+ * multi-track WebVTT/SRT subtitles, theater & lights-off mode, and automated failover.
  */
 const NativePlayer = ({
   malId,
@@ -30,6 +63,8 @@ const NativePlayer = ({
 }) => {
   const artRef = useRef(null);
   const playerContainerRef = useRef(null);
+  const subFileInputRef = useRef(null);
+  const uploadedSubUrlRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [streamInfo, setStreamInfo] = useState(null);
   const [hasError, setHasError] = useState(false);
@@ -119,7 +154,95 @@ const NativePlayer = ({
     if (!streamInfo || !playerContainerRef.current) return;
 
     let artInstance = null;
-    const subTrack = streamInfo.subtitles?.find(s => s.default) || streamInfo.subtitles?.[0];
+    const allSubs = Array.isArray(streamInfo.subtitles) ? streamInfo.subtitles : [];
+    const savedSubLang = getSubPref(SUB_PREF_KEYS.LANG, '');
+    const savedSubSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
+    const savedSubBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+    const isSubInitiallyOff = savedSubLang === 'off';
+
+    const matchedSavedSub = !isSubInitiallyOff && savedSubLang
+      ? allSubs.find(s => s.label === savedSubLang || s.lang === savedSubLang)
+      : null;
+    const subTrack = matchedSavedSub || allSubs.find(s => s.default) || allSubs[0] || null;
+
+    const subtitleSelector = [
+      {
+        default: isSubInitiallyOff || !subTrack,
+        html: 'Off',
+        action: 'off',
+      },
+      ...allSubs.map((s) => ({
+        default: !isSubInitiallyOff && subTrack?.url === s.url,
+        html: s.label || s.lang || 'Unknown',
+        url: s.url,
+        label: s.label || s.lang || 'Unknown',
+        action: 'track',
+      })),
+      {
+        default: false,
+        html: 'Upload (.vtt / .srt)...',
+        action: 'upload',
+      },
+    ];
+
+    const subSizeOptions = [
+      { html: 'Small', value: '18px' },
+      { html: 'Normal', value: '22px' },
+      { html: 'Large', value: '26px' },
+      { html: 'XL', value: '30px' },
+    ].map(opt => ({ ...opt, default: opt.value === savedSubSize }));
+
+    const settings = [
+      {
+        name: 'subtitles',
+        html: 'Subtitles',
+        tooltip: isSubInitiallyOff || !subTrack ? 'Off' : (subTrack.label || subTrack.lang || 'On'),
+        selector: subtitleSelector,
+        onSelect: function (item) {
+          if (item.action === 'upload') {
+            subFileInputRef.current?.click();
+            return this.tooltip || 'Upload';
+          }
+          if (item.action === 'off') {
+            artInstance.subtitle.show = false;
+            setSubPref(SUB_PREF_KEYS.LANG, 'off');
+            artInstance.notice.show = 'Subtitles off';
+            return 'Off';
+          }
+          artInstance.subtitle.switch(item.url, { name: item.label, type: 'vtt' });
+          artInstance.subtitle.show = true;
+          setSubPref(SUB_PREF_KEYS.LANG, item.label);
+          return item.label;
+        },
+      },
+      {
+        name: 'subtitle-size',
+        html: 'Subtitle Size',
+        tooltip: subSizeOptions.find(o => o.default)?.html || 'Normal',
+        selector: subSizeOptions,
+        onSelect: function (item) {
+          const currentBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+          artInstance.subtitle.style(buildSubtitleStyle(item.value, currentBg));
+          setSubPref(SUB_PREF_KEYS.SIZE, item.value);
+          return item.html;
+        },
+      },
+      {
+        name: 'subtitle-bg',
+        html: 'Subtitle Box',
+        switch: savedSubBg,
+        tooltip: savedSubBg ? 'On' : 'Off',
+        onSwitch: function (item) {
+          const nextState = !item.switch;
+          const currentSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
+          artInstance.subtitle.style(buildSubtitleStyle(currentSize, nextState));
+          setSubPref(SUB_PREF_KEYS.BG, nextState);
+          item.tooltip = nextState ? 'On' : 'Off';
+          return nextState;
+        },
+      },
+    ];
+
     const highlights = [];
     if (streamInfo.intro) {
       highlights.push({ time: streamInfo.intro.start, text: 'Intro Start' });
@@ -223,23 +346,24 @@ const NativePlayer = ({
         pip: true,
         fullscreen: true,
         fullscreenWeb: true,
+        subtitleOffset: true,
+        settings,
         highlight: highlights,
         ...(subTrack ? {
           subtitle: {
             url: subTrack.url,
             type: 'vtt',
-            style: {
-              color: '#FFFFFF',
-              fontSize: '22px',
-              textShadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
-              fontWeight: '600',
-            },
+            name: subTrack.label || subTrack.lang || 'English',
+            style: buildSubtitleStyle(savedSubSize, savedSubBg),
             encoding: 'utf-8',
           }
         } : {}),
       });
 
       artRef.current = artInstance;
+      if (isSubInitiallyOff) {
+        artInstance.subtitle.show = false;
+      }
 
       // Timeupdate listener for intro/outro skip & progress tracking
       artInstance.on('video:timeupdate', () => {
@@ -297,6 +421,10 @@ const NativePlayer = ({
     }
 
     return () => {
+      if (uploadedSubUrlRef.current) {
+        URL.revokeObjectURL(uploadedSubUrlRef.current);
+        uploadedSubUrlRef.current = null;
+      }
       if (artInstance) {
         if (artInstance.hls) {
           artInstance.hls.destroy();
@@ -306,6 +434,29 @@ const NativePlayer = ({
       }
     };
   }, [streamInfo]);
+
+  // Handle Local Subtitle File Upload (.vtt / .srt)
+  const handleSubtitleUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !artRef.current) return;
+
+    if (uploadedSubUrlRef.current) {
+      URL.revokeObjectURL(uploadedSubUrlRef.current);
+    }
+
+    const blobUrl = URL.createObjectURL(file);
+    uploadedSubUrlRef.current = blobUrl;
+    const ext = (file.name.split('.').pop() || 'vtt').toLowerCase();
+    const type = ext === 'srt' ? 'srt' : 'vtt';
+
+    artRef.current.subtitle.switch(blobUrl, { name: file.name, type });
+    artRef.current.subtitle.show = true;
+    const currentSize = getSubPref(SUB_PREF_KEYS.SIZE, '22px');
+    const currentBg = getSubPref(SUB_PREF_KEYS.BG, 'false') === 'true';
+    artRef.current.subtitle.style(buildSubtitleStyle(currentSize, currentBg));
+    artRef.current.notice.show = `Loaded subtitle: ${file.name}`;
+    e.target.value = '';
+  };
 
   // Handle Manual Skip Button Click
   const handleManualSkip = () => {
@@ -397,6 +548,15 @@ const NativePlayer = ({
           <span>Skip {activeSkip === 'intro' ? 'Intro' : 'Outro'}</span>
         </button>
       )}
+
+      {/* Hidden local subtitle file input (.vtt / .srt) */}
+      <input
+        ref={subFileInputRef}
+        type="file"
+        accept=".vtt,.srt"
+        onChange={handleSubtitleUpload}
+        className="hidden"
+      />
 
       {/* Artplayer DOM Mount Point */}
       <div ref={playerContainerRef} className="w-full h-full rounded-xl overflow-hidden" />
