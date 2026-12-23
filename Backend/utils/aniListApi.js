@@ -274,18 +274,20 @@ const searchAnime = async (searchQuery, filters = {}) => {
     }
   `;
 
-  // Determine sort
-  let sort = ['POPULARITY_DESC'];
+  // Determine sort (prefer SEARCH_MATCH when a text query is provided)
+  const trimmedSearch = searchQuery && searchQuery.trim() ? searchQuery.trim() : undefined;
+  let sort = trimmedSearch ? ['SEARCH_MATCH', 'POPULARITY_DESC'] : ['POPULARITY_DESC'];
   if (filters.order_by === 'score') sort = ['SCORE_DESC'];
   if (filters.order_by === 'title') sort = ['TITLE_ROMAJI'];
-  if (filters.order_by === 'start_date') sort = ['START_DATE_DESC'];
+  if (filters.order_by === 'start_date' || filters.order_by === 'year') sort = ['START_DATE_DESC'];
+  if (filters.order_by === 'popularity') sort = ['POPULARITY_DESC'];
 
   const genreParam = filters.genre || filters.genres;
   const rawGenre = genreParam ? genreParam.split(',')[0].trim() : undefined;
   const resolvedGenre = rawGenre ? resolveGenreName(rawGenre) : undefined;
 
   const data = await queryAniList(query, {
-    search: searchQuery && searchQuery.trim() ? searchQuery.trim() : undefined,
+    search: trimmedSearch,
     page,
     perPage,
     sort,

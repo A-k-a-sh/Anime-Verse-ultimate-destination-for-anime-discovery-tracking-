@@ -2,6 +2,29 @@ const Anime = require('../models/Anime');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
 
+// Short-lived in-memory cache for text search responses (prevents StrictMode/repeat calls from draining AniList quota)
+const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
+const SEARCH_CACHE_MAX_ENTRIES = 100;
+const searchResponseCache = new Map();
+
+const getCachedSearch = (key) => {
+  const entry = searchResponseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > SEARCH_CACHE_TTL_MS) {
+    searchResponseCache.delete(key);
+    return null;
+  }
+  return entry.payload;
+};
+
+const setCachedSearch = (key, payload) => {
+  if (searchResponseCache.size >= SEARCH_CACHE_MAX_ENTRIES) {
+    const oldestKey = searchResponseCache.keys().next().value;
+    if (oldestKey) searchResponseCache.delete(oldestKey);
+  }
+  searchResponseCache.set(key, { timestamp: Date.now(), payload });
+};
+
 // @desc    Get all anime with filters and pagination
 // @route   GET /api/anime
 // @access  Public
@@ -135,12 +158,67 @@ const searchAnime = async (req, res, next) => {
     const parsedPage = Math.max(parseInt(page) || 1, 1);
     const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 100);
     const skip = (parsedPage - 1) * parsedLimit;
+    const trimmedQ = q && q.trim() ? q.trim() : '';
+    const genreParam = genre || genres;
+    const resolvedGenreParam = genreParam
+      ? genreParam.split(',').map(resolveGenreName).filter(Boolean).join(',')
+      : '';
+
+    const filters = {
+      page: parsedPage,
+      limit: parsedLimit,
+      type,
+      status,
+      rating,
+      genre: resolvedGenreParam,
+      order_by,
+      sort
+    };
+
+    // For text searches, query AniList first (with write-through upsert into MongoDB)
+    // so partial local cache hits (e.g. only Season 2 cached) never hide other seasons/entries.
+    // Falls back to local MongoDB regex search if AniList is unavailable.
+    if (trimmedQ) {
+      const cacheKey = JSON.stringify({
+        q: trimmedQ.toLowerCase(),
+        page: parsedPage,
+        limit: parsedLimit,
+        type: type || '',
+        status: status || '',
+        rating: rating || '',
+        genre: resolvedGenreParam.toLowerCase(),
+        order_by: order_by || '',
+        sort: sort || ''
+      });
+
+      const cachedPayload = getCachedSearch(cacheKey);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
+
+      try {
+        const result = await aniListApi.searchAnime(trimmedQ, filters);
+        const payload = {
+          success: true,
+          data: result.data || [],
+          pagination: result.pagination || {
+            last_visible_page: parsedPage,
+            has_next_page: false,
+            current_page: parsedPage,
+            total_items: (result.data || []).length
+          }
+        };
+        setCachedSearch(cacheKey, payload);
+        return res.json(payload);
+      } catch (apiError) {
+        console.warn(`AniList text search failed for "${trimmedQ}", falling back to MongoDB:`, apiError.message);
+      }
+    }
 
     // Build MongoDB query
     const query = {};
 
-    if (q && q.trim()) {
-      const trimmedQ = q.trim();
+    if (trimmedQ) {
       query.$or = [
         { title: { $regex: trimmedQ, $options: 'i' } },
         { titleEnglish: { $regex: trimmedQ, $options: 'i' } },
@@ -161,7 +239,6 @@ const searchAnime = async (req, res, next) => {
       }
     }
 
-    const genreParam = genre || genres;
     if (genreParam) {
       const genreList = genreParam.split(',').map(resolveGenreName).filter(Boolean);
       if (genreList.length > 0) {
@@ -238,32 +315,24 @@ const searchAnime = async (req, res, next) => {
       }
     }
 
-    // Option A Fallback: query AniList for browse or search when DB page results are exhausted
-    const filters = {
-      page: parsedPage,
-      limit: parsedLimit,
-      type,
-      status,
-      rating,
-      genre: genreParam ? genreParam.split(',').map(resolveGenreName).filter(Boolean).join(',') : '',
-      order_by,
-      sort
-    };
-
-    try {
-      const result = await aniListApi.searchAnime(q ? q.trim() : '', filters);
-      return res.json({
-        success: true,
-        data: result.data || [],
-        pagination: result.pagination || {
-          last_visible_page: parsedPage,
-          has_next_page: false,
-          current_page: parsedPage,
-          total_items: 0
-        }
-      });
-    } catch (apiError) {
-      console.error('AniList API fallback error for browse/search:', apiError.message);
+    // Option A Fallback: query AniList for browse when DB page results are exhausted
+    // (Text searches already attempted AniList first above.)
+    if (!trimmedQ) {
+      try {
+        const result = await aniListApi.searchAnime('', filters);
+        return res.json({
+          success: true,
+          data: result.data || [],
+          pagination: result.pagination || {
+            last_visible_page: parsedPage,
+            has_next_page: false,
+            current_page: parsedPage,
+            total_items: 0
+          }
+        });
+      } catch (apiError) {
+        console.error('AniList API fallback error for browse:', apiError.message);
+      }
     }
 
     // If query returned 0 items from DB and AniList fallback failed/empty, return empty results
