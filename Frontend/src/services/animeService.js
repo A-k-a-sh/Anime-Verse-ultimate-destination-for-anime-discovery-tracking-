@@ -192,6 +192,34 @@ export const animeService = {
     });
   },
 
+  // Get trending anime from AniList
+  getTrendingAnime: async (params = {}) => {
+    const cacheKey = `trending:${JSON.stringify(params)}`;
+    return cachedFetch(cacheKey, async () => {
+      try {
+        const response = await api.get('/anime/trending', { params });
+        return response.data;
+      } catch (error) {
+        console.error('getTrendingAnime error:', error);
+        return { success: false, data: [], error: error.message };
+      }
+    });
+  },
+
+  // Get currently airing anime from AniList
+  getAiringAnime: async (params = {}) => {
+    const cacheKey = `airing:${JSON.stringify(params)}`;
+    return cachedFetch(cacheKey, async () => {
+      try {
+        const response = await api.get('/anime/airing', { params });
+        return response.data;
+      } catch (error) {
+        console.error('getAiringAnime error:', error);
+        return { success: false, data: [], error: error.message };
+      }
+    });
+  },
+
   // Get seasonal anime
   getSeasonal: async (year, season, params = {}) => {
     const cacheKey = `seasonal:${year}:${season}:${JSON.stringify(params)}`;

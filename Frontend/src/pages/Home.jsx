@@ -109,33 +109,25 @@ const Home = () => {
       try {
         setLoading(true);
 
-        // Fetch spotlight anime (top 5 for slider)
-        const spotlightResponse = await animeService.getTopAnime({ limit: 5 });
-        if (spotlightResponse.success && spotlightResponse.data) {
-          setSpotlightAnime(spotlightResponse.data.filter(isNotAdult));
+        // Fetch top rated (also powers Spotlight slider)
+        const [topResponse, trendingResponse, latestResponse] = await Promise.all([
+          animeService.getTopAnime({ limit: 30 }),
+          animeService.getTrendingAnime({ limit: 12 }),
+          animeService.getAiringAnime({ limit: 18 }),
+        ]);
+
+        if (topResponse.success && topResponse.data) {
+          const safeTop = topResponse.data.filter(isNotAdult);
+          setTopAnime(safeTop);
+          setSpotlightAnime(safeTop.slice(0, 5));
         }
 
-        // Fetch trending anime (top 10 for sidebar)
-        const trendingResponse = await animeService.getTopAnime({ limit: 10, page: 2 });
         if (trendingResponse.success && trendingResponse.data) {
           setTrendingAnime(trendingResponse.data.filter(isNotAdult));
         }
 
-        // Fetch latest anime (currently airing)
-        const latestResponse = await animeService.search('', {
-          status: 'airing',
-          order_by: 'start_date',
-          sort: 'desc',
-          limit: 18,
-        });
         if (latestResponse.success && latestResponse.data) {
           setLatestAnime(latestResponse.data.filter(isNotAdult));
-        }
-
-        // Fetch top rated for grid
-        const topResponse = await animeService.getTopAnime({ limit: 30 });
-        if (topResponse.success && topResponse.data) {
-          setTopAnime(topResponse.data.filter(isNotAdult));
         }
       } catch (error) {
         console.error('Error fetching home data:', error);
