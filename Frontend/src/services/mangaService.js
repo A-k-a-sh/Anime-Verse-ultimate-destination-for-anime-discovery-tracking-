@@ -49,6 +49,12 @@ export const mangaService = {
     return response.data;
   },
 
+  // Get trending manga from AniList
+  getTrending: async (params = {}) => {
+    const response = await api.get('/manga/trending', { params });
+    return response.data;
+  },
+
   // Get random manga
   getRandom: async () => {
     const response = await api.get('/manga/random');

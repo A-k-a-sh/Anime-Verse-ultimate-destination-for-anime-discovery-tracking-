@@ -144,7 +144,7 @@ const Home = () => {
     const fetchManga = async () => {
       try {
         setLoadingManga(true);
-        const res = await mangaService.getTop({ limit: 12 });
+        const res = await mangaService.getTrending({ limit: 12 });
         if (res?.success && Array.isArray(res.data)) {
           setTrendingManga(res.data.filter(isNotAdult));
         }
