@@ -667,18 +667,16 @@ const NativePlayer = ({
           setActiveSkip(nextSkip);
         }
 
-        // Emit progress
+        // Emit progress (Watch.jsx marks episode as watched at >= 85% without advancing)
         onProgressRef.current?.(cur, dur);
 
-        // 85% Completion threshold
-        if (dur > 0 && cur / dur >= 0.85 && !hasTriggeredCompleteRef.current) {
-          hasTriggeredCompleteRef.current = true;
+        // Clear saved resume position once essentially finished (>= 90%)
+        if (dur > 0 && cur / dur >= 0.9) {
           watchStorage.clearPlaybackPosition(malId, currentEpisode);
-          onEpisodeCompleteRef.current?.();
         }
       });
 
-      // Video Ended Listener
+      // Video Ended Listener (only trigger auto-next once episode genuinely finishes)
       artInstance.on('video:ended', () => {
         watchStorage.clearPlaybackPosition(malId, currentEpisode);
         if (!hasTriggeredCompleteRef.current) {
