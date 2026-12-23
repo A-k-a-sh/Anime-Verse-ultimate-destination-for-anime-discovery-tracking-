@@ -377,6 +377,132 @@ const getTopAnime = async (page = 1, limit = 25) => {
   };
 };
 
+const getTrendingAnime = async (page = 1, limit = 25) => {
+  const parsedPage = Math.max(parseInt(page) || 1, 1);
+  const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
+
+  const query = `
+    query ($page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+        }
+        media(type: ANIME, sort: TRENDING_DESC) {
+          id
+          idMal
+          title { romaji english native }
+          description(asHtml: false)
+          bannerImage
+          coverImage { large extraLarge }
+          episodes
+          duration
+          status
+          format
+          startDate { year month day }
+          season
+          seasonYear
+          averageScore
+          popularity
+          genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
+          studios(isMain: true) { nodes { name } }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { page: parsedPage, perPage: parsedLimit });
+  const mediaList = data?.Page?.media || [];
+
+  const animeList = await Promise.all(
+    mediaList.map(async (item) => {
+      const animeData = transformAnimeData(item);
+      if (item.nextAiringEpisode?.episode && item.nextAiringEpisode.episode > 1) {
+        animeData.episodes = item.nextAiringEpisode.episode - 1;
+      }
+      return await Anime.findOneAndUpdate(
+        { malId: animeData.malId },
+        animeData,
+        { upsert: true, new: true }
+      );
+    })
+  );
+
+  return {
+    data: animeList,
+    pagination: {
+      last_visible_page: data?.Page?.pageInfo?.lastPage || 1,
+      has_next_page: data?.Page?.pageInfo?.hasNextPage || false,
+      current_page: parsedPage
+    }
+  };
+};
+
+const getAiringAnime = async (page = 1, limit = 25) => {
+  const parsedPage = Math.max(parseInt(page) || 1, 1);
+  const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
+
+  const query = `
+    query ($page: Int, $perPage: Int) {
+      Page(page: $page, perPage: $perPage) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+        }
+        media(type: ANIME, status: RELEASING, sort: [TRENDING_DESC, POPULARITY_DESC]) {
+          id
+          idMal
+          title { romaji english native }
+          description(asHtml: false)
+          bannerImage
+          coverImage { large extraLarge }
+          episodes
+          duration
+          status
+          format
+          startDate { year month day }
+          season
+          seasonYear
+          averageScore
+          popularity
+          genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
+          studios(isMain: true) { nodes { name } }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { page: parsedPage, perPage: parsedLimit });
+  const mediaList = data?.Page?.media || [];
+
+  const animeList = await Promise.all(
+    mediaList.map(async (item) => {
+      const animeData = transformAnimeData(item);
+      if (item.nextAiringEpisode?.episode && item.nextAiringEpisode.episode > 1) {
+        animeData.episodes = item.nextAiringEpisode.episode - 1;
+      }
+      return await Anime.findOneAndUpdate(
+        { malId: animeData.malId },
+        animeData,
+        { upsert: true, new: true }
+      );
+    })
+  );
+
+  return {
+    data: animeList,
+    pagination: {
+      last_visible_page: data?.Page?.pageInfo?.lastPage || 1,
+      has_next_page: data?.Page?.pageInfo?.hasNextPage || false,
+      current_page: parsedPage
+    }
+  };
+};
+
 const getHentaiAnime = async (page = 1, limit = 25) => {
   const parsedPage = Math.max(parseInt(page) || 1, 1);
   const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
@@ -1494,6 +1620,8 @@ module.exports = {
   fetchAnimeById,
   searchAnime,
   getTopAnime,
+  getTrendingAnime,
+  getAiringAnime,
   getSeasonalAnime,
   getRandomAnime,
   getAnimeCharacters,

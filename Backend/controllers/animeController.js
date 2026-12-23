@@ -590,49 +590,65 @@ const getSeasonalAnime = async (req, res, next) => {
   }
 };
 
-// @desc    Get top anime
+const FEED_CACHE_TTL_MS = 15 * 60 * 1000;
+const TOP_CACHE_TTL_MS = 30 * 60 * 1000;
+const feedResponseCache = new Map();
+
+const getCachedFeed = (key, ttlMs = FEED_CACHE_TTL_MS) => {
+  const entry = feedResponseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.timestamp > ttlMs) {
+    feedResponseCache.delete(key);
+    return null;
+  }
+  return entry.payload;
+};
+
+const setCachedFeed = (key, payload) => {
+  if (feedResponseCache.size >= 50) {
+    const oldestKey = feedResponseCache.keys().next().value;
+    if (oldestKey) feedResponseCache.delete(oldestKey);
+  }
+  feedResponseCache.set(key, { timestamp: Date.now(), payload });
+};
+
+// @desc    Get top anime (AniList-first with 30m cache & DB fallback)
 // @route   GET /api/anime/top
 // @access  Public
 const getTopAnime = async (req, res, next) => {
   try {
     const { page = 1, limit = 25, refresh } = req.query;
-    const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 100);
+    const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
     const parsedPage = Math.max(parseInt(page) || 1, 1);
     const skip = (parsedPage - 1) * parsedLimit;
+    const cacheKey = `top:${parsedPage}:${parsedLimit}`;
 
-    // Database-First: query MongoDB cache
-    const total = await Anime.countDocuments({ score: { $gt: 0 } });
-    const cached = await Anime.find({ score: { $gt: 0 } })
-      .sort({ score: -1, scoredBy: -1 })
-      .skip(skip)
-      .limit(parsedLimit);
-
-    // If we have cached results in MongoDB and no explicit refresh requested, return immediately (<15ms)
-    if (cached.length > 0 && !refresh) {
-      return res.json({
-        success: true,
-        data: cached,
-        pagination: {
-          last_visible_page: Math.ceil(total / parsedLimit) || 1,
-          has_next_page: (parsedPage * parsedLimit) < total,
-          current_page: parsedPage,
-          total_items: total
-        },
-        cached: true
-      });
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, TOP_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
     }
 
-    // Fetch fresh data from API if DB empty or refresh forced
+    // Fetch fresh rankings from AniList (overwrites legacy Jikan decimal scores via upsert)
     try {
-      const result = await aniListApi.getTopAnime(parsedPage, Math.min(parsedLimit, 25));
-      return res.json({
+      const result = await aniListApi.getTopAnime(parsedPage, parsedLimit);
+      const payload = {
         success: true,
         data: result.data,
         pagination: result.pagination,
         cached: false
-      });
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
     } catch (apiError) {
-      console.error('API error in getTopAnime, using cache:', apiError.message);
+      console.error('API error in getTopAnime, falling back to MongoDB:', apiError.message);
+      const total = await Anime.countDocuments({ score: { $gt: 0 } });
+      const cached = await Anime.find({ score: { $gt: 0 } })
+        .sort({ score: -1, scoredBy: -1 })
+        .skip(skip)
+        .limit(parsedLimit);
+
       if (cached.length > 0) {
         return res.json({
           success: true,
@@ -640,7 +656,8 @@ const getTopAnime = async (req, res, next) => {
           pagination: {
             last_visible_page: Math.ceil(total / parsedLimit) || 1,
             has_next_page: (parsedPage * parsedLimit) < total,
-            current_page: parsedPage
+            current_page: parsedPage,
+            total_items: total
           },
           cached: true,
           message: 'Showing cached results due to API unavailability'
@@ -655,6 +672,122 @@ const getTopAnime = async (req, res, next) => {
       data: [],
       pagination: { last_visible_page: 1, has_next_page: false },
       message: 'Top anime temporarily unavailable. Please try again in a moment.'
+    });
+  }
+};
+
+// @desc    Get trending anime from AniList (15m cache & DB fallback)
+// @route   GET /api/anime/trending
+// @access  Public
+const getTrendingAnime = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 15, refresh } = req.query;
+    const parsedLimit = Math.min(Math.max(parseInt(limit) || 15, 1), 50);
+    const parsedPage = Math.max(parseInt(page) || 1, 1);
+    const skip = (parsedPage - 1) * parsedLimit;
+    const cacheKey = `trending:${parsedPage}:${parsedLimit}`;
+
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, FEED_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
+    }
+
+    try {
+      const result = await aniListApi.getTrendingAnime(parsedPage, parsedLimit);
+      const payload = {
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+        cached: false
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
+    } catch (apiError) {
+      console.error('API error in getTrendingAnime, falling back to MongoDB:', apiError.message);
+      const cached = await Anime.find({ score: { $gt: 0 } })
+        .sort({ popularity: 1, score: -1 })
+        .skip(skip)
+        .limit(parsedLimit);
+
+      return res.json({
+        success: true,
+        data: cached,
+        pagination: {
+          last_visible_page: parsedPage,
+          has_next_page: cached.length === parsedLimit,
+          current_page: parsedPage
+        },
+        cached: true,
+        message: 'Showing cached results due to API unavailability'
+      });
+    }
+  } catch (error) {
+    console.error('Error fetching trending anime:', error.message);
+    res.json({
+      success: true,
+      data: [],
+      pagination: { last_visible_page: 1, has_next_page: false },
+      message: 'Trending anime temporarily unavailable.'
+    });
+  }
+};
+
+// @desc    Get currently airing anime from AniList (15m cache & DB fallback)
+// @route   GET /api/anime/airing
+// @access  Public
+const getAiringAnime = async (req, res, next) => {
+  try {
+    const { page = 1, limit = 18, refresh } = req.query;
+    const parsedLimit = Math.min(Math.max(parseInt(limit) || 18, 1), 50);
+    const parsedPage = Math.max(parseInt(page) || 1, 1);
+    const skip = (parsedPage - 1) * parsedLimit;
+    const cacheKey = `airing:${parsedPage}:${parsedLimit}`;
+
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, FEED_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
+    }
+
+    try {
+      const result = await aniListApi.getAiringAnime(parsedPage, parsedLimit);
+      const payload = {
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+        cached: false
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
+    } catch (apiError) {
+      console.error('API error in getAiringAnime, falling back to MongoDB:', apiError.message);
+      const cached = await Anime.find({ status: { $in: ['Airing', 'Currently Airing'] } })
+        .sort({ popularity: 1, score: -1 })
+        .skip(skip)
+        .limit(parsedLimit);
+
+      return res.json({
+        success: true,
+        data: cached,
+        pagination: {
+          last_visible_page: parsedPage,
+          has_next_page: cached.length === parsedLimit,
+          current_page: parsedPage
+        },
+        cached: true,
+        message: 'Showing cached results due to API unavailability'
+      });
+    }
+  } catch (error) {
+    console.error('Error fetching airing anime:', error.message);
+    res.json({
+      success: true,
+      data: [],
+      pagination: { last_visible_page: 1, has_next_page: false },
+      message: 'Airing anime temporarily unavailable.'
     });
   }
 };
@@ -712,6 +845,8 @@ module.exports = {
   getAnimeReviews,
   getSeasonalAnime,
   getTopAnime,
+  getTrendingAnime,
+  getAiringAnime,
   getRandomAnime,
   syncAiringAnime
 };

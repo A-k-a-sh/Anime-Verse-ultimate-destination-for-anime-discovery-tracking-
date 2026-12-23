@@ -12,6 +12,8 @@ const {
   getAnimeReviews,
   getSeasonalAnime,
   getTopAnime,
+  getTrendingAnime,
+  getAiringAnime,
   getRandomAnime,
   syncAiringAnime
 } = require('../controllers/animeController');
@@ -26,6 +28,8 @@ router.get('/proxy-stream', proxyStream);
 // Order matters: specific routes before :id parameter routes
 router.get('/search', searchAnime);
 router.get('/top', getTopAnime);
+router.get('/trending', getTrendingAnime);
+router.get('/airing', getAiringAnime);
 router.get('/random', getRandomAnime);
 router.get('/sync-airing', syncAiringAnime);
 router.get('/seasonal/:year/:season', getSeasonalAnime);
