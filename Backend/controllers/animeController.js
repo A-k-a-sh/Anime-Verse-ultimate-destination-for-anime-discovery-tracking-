@@ -165,6 +165,8 @@ const searchAnime = async (req, res, next) => {
       : '';
 
     const isRxRating = Boolean(rating && (rating.toLowerCase() === 'rx' || rating.toLowerCase().includes('hentai')));
+    const isHentaiGenre = Boolean(resolvedGenreParam && resolvedGenreParam.toLowerCase().split(',').some((g) => g.trim() === 'hentai'));
+    const isAdultRequested = isRxRating || isHentaiGenre;
     const isLegacyAgeRating = Boolean(rating && !isRxRating);
 
     const filters = {
@@ -173,7 +175,7 @@ const searchAnime = async (req, res, next) => {
       type,
       status,
       rating,
-      isAdult: isRxRating,
+      isAdult: isAdultRequested,
       genre: resolvedGenreParam,
       order_by,
       sort
