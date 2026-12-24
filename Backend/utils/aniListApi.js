@@ -1075,6 +1075,90 @@ const getAnimeEpisodes = async (malId, page = 1) => {
   return responseData;
 };
 
+const RELATION_ORDER = {
+  PREQUEL: 1,
+  SEQUEL: 2,
+  PARENT: 3,
+  SIDE_STORY: 4,
+  SPIN_OFF: 5,
+  ALTERNATIVE: 6,
+  SUMMARY: 7,
+  COMPILATION: 8
+};
+
+const fetchMediaRelations = async (malId, mediaType) => {
+  const numericId = parseInt(malId);
+  if (isNaN(numericId)) return [];
+
+  const query = `
+    query ($idMal: Int, $type: MediaType) {
+      Media(idMal: $idMal, type: $type) {
+        relations {
+          edges {
+            relationType(version: 2)
+            node {
+              id
+              idMal
+              type
+              format
+              status
+              episodes
+              chapters
+              seasonYear
+              startDate { year }
+              averageScore
+              title { english romaji }
+              coverImage { large extraLarge }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { idMal: numericId, type: mediaType });
+  const edges = data?.Media?.relations?.edges || [];
+  const seen = new Set();
+
+  return edges
+    .filter((edge) => {
+      const node = edge?.node;
+      if (!node || !node.idMal) return false;
+      if (node.type !== mediaType) return false;
+      if (!RELATION_ORDER[edge.relationType]) return false;
+      if (node.idMal === numericId || seen.has(node.idMal)) return false;
+      seen.add(node.idMal);
+      return true;
+    })
+    .map((edge) => {
+      const n = edge.node;
+      return {
+        malId: n.idMal,
+        anilistId: n.id,
+        type: n.type,
+        format: n.format || n.type,
+        relationType: edge.relationType,
+        title: n.title?.english || n.title?.romaji || 'Unknown Title',
+        titleEnglish: n.title?.english || null,
+        titleRomaji: n.title?.romaji || null,
+        imageUrl: n.coverImage?.extraLarge || n.coverImage?.large || null,
+        episodes: n.episodes || null,
+        chapters: n.chapters || null,
+        status: mapAnimeStatus(n.status),
+        year: n.seasonYear || n.startDate?.year || null,
+        score: n.averageScore ? n.averageScore / 10 : null
+      };
+    })
+    .sort((a, b) => {
+      const orderDiff = (RELATION_ORDER[a.relationType] || 99) - (RELATION_ORDER[b.relationType] || 99);
+      if (orderDiff !== 0) return orderDiff;
+      return (a.year || 9999) - (b.year || 9999);
+    });
+};
+
+const getAnimeRelations = async (malId) => fetchMediaRelations(malId, 'ANIME');
+const getMangaRelations = async (malId) => fetchMediaRelations(malId, 'MANGA');
+
 const getAnimeRecommendations = async (malId) => {
   const numericId = parseInt(malId);
   const query = `
@@ -1512,6 +1596,46 @@ const getMangaCharacters = async (malId) => {
 
 const getMangaRecommendations = async (malId) => {
   const numericId = parseInt(malId);
+  const query = `
+    query ($idMal: Int) {
+      Media(idMal: $idMal, type: MANGA) {
+        recommendations(perPage: 10, sort: RATING_DESC) {
+          nodes {
+            mediaRecommendation {
+              id
+              idMal
+              title { english romaji }
+              coverImage { large }
+              averageScore
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  try {
+    const data = await queryAniList(query, { idMal: numericId });
+    const nodes = data?.Media?.recommendations?.nodes || [];
+    const recs = nodes
+      .filter((n) => n.mediaRecommendation && n.mediaRecommendation.idMal)
+      .map((n) => {
+        const m = n.mediaRecommendation;
+        return {
+          malId: m.idMal,
+          title: m.title?.english || m.title?.romaji || 'Unknown Title',
+          titleEnglish: m.title?.english || null,
+          titleRomaji: m.title?.romaji || null,
+          imageUrl: m.coverImage?.large || null,
+          score: m.averageScore ? m.averageScore / 10 : null
+        };
+      });
+    if (recs.length > 0) return recs;
+  } catch (err) {
+    console.warn(`AniList manga recommendation query failed for ${malId}:`, err.message);
+  }
+
+  // Fallback: MongoDB genre match
   const current = await Manga.findOne({ malId: numericId });
   if (current && current.genres?.length > 0) {
     const recs = await Manga.find({
@@ -1761,6 +1885,7 @@ module.exports = {
   getAnimePictures,
   getAnimeEpisodes,
   getAnimeRecommendations,
+  getAnimeRelations,
   getAnimeReviews,
   getHentaiAnime,
   syncCurrentlyAiring,
@@ -1774,6 +1899,7 @@ module.exports = {
   getMangaPictures,
   getMangaCharacters,
   getMangaRecommendations,
+  getMangaRelations,
   getHentaiManga,
 
   // Character

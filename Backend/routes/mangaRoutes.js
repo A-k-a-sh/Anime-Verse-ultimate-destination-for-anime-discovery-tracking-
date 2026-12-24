@@ -6,6 +6,7 @@ const {
   getMangaPictures,
   getMangaCharacters,
   getMangaRecommendations,
+  getMangaRelations,
   getTopManga,
   getTrendingManga,
   getRandomManga,
@@ -24,6 +25,7 @@ router.get('/:id/chapter/:chapterNumber', getChapterPages);
 router.get('/:id/pictures', getMangaPictures);
 router.get('/:id/characters', getMangaCharacters);
 router.get('/:id/recommendations', getMangaRecommendations);
+router.get('/:id/relations', getMangaRelations);
 router.get('/:id', getMangaById);
 router.get('/', searchManga);
 

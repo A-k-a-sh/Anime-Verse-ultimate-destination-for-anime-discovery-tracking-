@@ -301,6 +301,31 @@ const getMangaCharacters = async (req, res, next) => {
   }
 };
 
+// @desc    Get manga relations (same-type prequels, sequels, side stories, spin-offs)
+// @route   GET /api/manga/:id/relations
+// @access  Public
+const RELATIONS_CACHE_TTL_MS = 60 * 60 * 1000;
+const getMangaRelations = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cacheKey = `relations:${id}`;
+    const cached = getCachedFeed(cacheKey, RELATIONS_CACHE_TTL_MS);
+    if (cached) return res.json(cached);
+
+    const relations = await aniListApi.getMangaRelations(id);
+    const payload = { success: true, data: relations };
+    setCachedFeed(cacheKey, payload);
+    res.json(payload);
+  } catch (error) {
+    console.error(`❌ Error fetching relations for manga ${req.params.id}:`, error.message);
+    res.json({
+      success: true,
+      data: [],
+      message: 'Relations temporarily unavailable'
+    });
+  }
+};
+
 // @desc    Get manga recommendations
 // @route   GET /api/manga/:id/recommendations
 // @access  Public
@@ -704,6 +729,7 @@ module.exports = {
   getMangaPictures,
   getMangaCharacters,
   getMangaRecommendations,
+  getMangaRelations,
   getTopManga,
   getTrendingManga,
   getRandomManga,

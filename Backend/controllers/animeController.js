@@ -514,6 +514,31 @@ const getAnimeEpisodes = async (req, res, next) => {
   }
 };
 
+// @desc    Get anime relations (same-type seasons, prequels, sequels, side stories)
+// @route   GET /api/anime/:id/relations
+// @access  Public
+const RELATIONS_CACHE_TTL_MS = 60 * 60 * 1000;
+const getAnimeRelations = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const cacheKey = `relations:${id}`;
+    const cached = getCachedFeed(cacheKey, RELATIONS_CACHE_TTL_MS);
+    if (cached) return res.json(cached);
+
+    const relations = await aniListApi.getAnimeRelations(id);
+    const payload = { success: true, data: relations };
+    setCachedFeed(cacheKey, payload);
+    res.json(payload);
+  } catch (error) {
+    console.error(`❌ Error fetching relations for anime ${req.params.id}:`, error.message);
+    res.json({
+      success: true,
+      data: [],
+      message: 'Relations temporarily unavailable'
+    });
+  }
+};
+
 // @desc    Get anime recommendations
 // @route   GET /api/anime/:id/recommendations
 // @access  Public
@@ -875,6 +900,7 @@ module.exports = {
   getAnimeStaff,
   getAnimeEpisodes,
   getAnimeRecommendations,
+  getAnimeRelations,
   getAnimeReviews,
   getSeasonalAnime,
   getTopAnime,
