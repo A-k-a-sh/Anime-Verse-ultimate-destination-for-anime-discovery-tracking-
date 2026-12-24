@@ -266,6 +266,9 @@ const AnimeDetails = () => {
   };
 
   // Determine watch progress & target episode for "Watch Now" / "Continue"
+  const isUpcoming = ['upcoming', 'not yet aired', 'not_yet_released'].includes(
+    (anime?.status || '').toLowerCase()
+  );
   const isMovie = anime?.type === 'Movie' || anime?.episodes === 1;
   const lastWatchedLocal = watchStorage.getLastWatched(id);
   const epFromWatchlist = watchlistEntry?.episodesWatched || 0;
@@ -342,13 +345,24 @@ const AnimeDetails = () => {
 
               {/* Action Buttons */}
               <div className="flex flex-wrap gap-3">
-                <Link
-                  to={`/watch/${id}/${targetEpisode}`}
-                  className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg font-semibold transition-all duration-300 hover:scale-105 shadow-lg shadow-primary/30"
-                >
-                  <PlayIcon className="w-5 h-5 text-white" />
-                  <span>{watchButtonLabel}</span>
-                </Link>
+                {isUpcoming ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="flex items-center gap-2 bg-dark-300/90 text-gray-300 border border-white/10 px-6 py-2.5 rounded-lg font-semibold cursor-not-allowed opacity-85"
+                    title="This anime hasn't aired yet"
+                  >
+                    <span>{anime.year ? `Coming ${anime.year}` : 'Not Yet Aired'}</span>
+                  </button>
+                ) : (
+                  <Link
+                    to={`/watch/${id}/${targetEpisode}`}
+                    className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg font-semibold transition-all duration-300 hover:scale-105 shadow-lg shadow-primary/30"
+                  >
+                    <PlayIcon className="w-5 h-5 text-white" />
+                    <span>{watchButtonLabel}</span>
+                  </Link>
+                )}
 
                 <button 
                   onClick={handleAddToList}

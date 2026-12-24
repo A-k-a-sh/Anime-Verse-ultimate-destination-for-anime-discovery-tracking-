@@ -83,20 +83,32 @@ const MangaDetails = () => {
             setLoadingRelations(false);
           });
 
-        // Fetch chapters list in background with loading state
-        mangaService.getChapters(id, mangaData.data?.title)
-          .then(res => {
-            if (!isMounted) return;
-            setChapters(res?.data?.chapters || []);
-          })
-          .catch(() => {
-            if (!isMounted) return;
-            setChapters([]);
-          })
-          .finally(() => {
-            if (!isMounted) return;
-            setLoadingChapters(false);
-          });
+        // Skip chapter fetch for unreleased manga
+        const mangaStatus = (mangaData.data?.status || '').toLowerCase();
+        const isMangaUpcoming =
+          mangaStatus === 'upcoming' ||
+          mangaStatus === 'not yet published' ||
+          mangaStatus === 'not_yet_released';
+
+        if (isMangaUpcoming) {
+          setChapters([]);
+          setLoadingChapters(false);
+        } else {
+          // Fetch chapters list in background with loading state
+          mangaService.getChapters(id, mangaData.data?.title)
+            .then(res => {
+              if (!isMounted) return;
+              setChapters(res?.data?.chapters || []);
+            })
+            .catch(() => {
+              if (!isMounted) return;
+              setChapters([]);
+            })
+            .finally(() => {
+              if (!isMounted) return;
+              setLoadingChapters(false);
+            });
+        }
 
         // Helper function to add delay between requests
         const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
@@ -204,6 +216,10 @@ const MangaDetails = () => {
   const synopsis = manga.synopsis || 'No synopsis available.';
   const shouldTruncateSynopsis = synopsis.length > 300;
 
+  const isUpcoming = ['upcoming', 'not yet published', 'not_yet_released'].includes(
+    (manga?.status || '').toLowerCase()
+  );
+
   // Chapter Reading State
   const lastRead = readStorage.getLastReadChapter(id);
   const readList = readStorage.getReadChapters(id);
@@ -274,13 +290,25 @@ const MangaDetails = () => {
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-3">
               {/* Primary Read CTA Button */}
-              <Link
-                to={`/read/${id}/${resumeChapter}`}
-                className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-white transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,107,107,0.3)] active:scale-95"
-              >
-                <BookOpenIcon className="w-5 h-5" />
-                <span>{hasReadAny ? `Continue Ch ${resumeChapter}` : 'Read Chapter 1'}</span>
-              </Link>
+              {isUpcoming ? (
+                <button
+                  type="button"
+                  disabled
+                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold bg-dark-300/90 text-gray-300 border border-white/10 cursor-not-allowed opacity-85"
+                  title="This manga hasn't been published yet"
+                >
+                  <BookOpenIcon className="w-5 h-5 text-gray-400" />
+                  <span>Not Yet Published</span>
+                </button>
+              ) : (
+                <Link
+                  to={`/read/${id}/${resumeChapter}`}
+                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-white transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,107,107,0.3)] active:scale-95"
+                >
+                  <BookOpenIcon className="w-5 h-5" />
+                  <span>{hasReadAny ? `Continue Ch ${resumeChapter}` : 'Read Chapter 1'}</span>
+                </Link>
+              )}
 
               <button 
                 onClick={handleAddToList}
@@ -360,14 +388,23 @@ const MangaDetails = () => {
             </div>
 
             {/* Chapters Directory Shelf */}
-            <MangaChapterSelector
-              mangaId={id}
-              mangaTitle={manga.title}
-              mangaImage={imageUrl}
-              chapters={chapters}
-              resumeChapter={resumeChapter}
-              loading={loadingChapters}
-            />
+            {isUpcoming ? (
+              <div className="bg-dark-200 rounded-lg p-6 border border-white/5">
+                <h2 className="text-2xl font-bold text-white mb-2">Chapters</h2>
+                <p className="text-gray-400 text-sm">
+                  This manga hasn&apos;t been published yet. Chapters will appear here once it releases.
+                </p>
+              </div>
+            ) : (
+              <MangaChapterSelector
+                mangaId={id}
+                mangaTitle={manga.title}
+                mangaImage={imageUrl}
+                chapters={chapters}
+                resumeChapter={resumeChapter}
+                loading={loadingChapters}
+              />
+            )}
 
             {/* Pictures */}
             {pictures.length > 0 && (
