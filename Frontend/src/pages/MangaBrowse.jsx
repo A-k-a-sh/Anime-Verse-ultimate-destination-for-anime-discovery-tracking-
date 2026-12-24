@@ -116,7 +116,7 @@ const MangaBrowse = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Filters Sidebar */}
           <div className={`lg:block ${showFilters ? 'block' : 'hidden'}`}>
-            <div className="bg-dark-200 rounded-lg p-6 sticky top-24 space-y-6">
+            <div className="bg-dark-200 rounded-lg p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
               <div className="flex items-center justify-between">
                 <h2 className="text-xl font-bold text-white">Filters</h2>
                 <button onClick={resetFilters} className="text-sm text-primary hover:text-primary/80">
