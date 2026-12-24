@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PulseVoting from './PulseVoting';
 import {
@@ -10,9 +11,10 @@ import {
 } from '@heroicons/react/24/outline';
 
 const PulseHeroSpotlight = ({ pulse }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   if (!pulse) return null;
 
-  const coverUrl = pulse.coverImage?.url;
+  const coverUrl = !imgFailed ? pulse.coverImage?.url : null;
   const primaryMedia = pulse.relatedMedia?.[0];
 
   return (
@@ -23,6 +25,7 @@ const PulseHeroSpotlight = ({ pulse }) => {
           <img
             src={coverUrl}
             alt={pulse.title}
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 opacity-35 filter blur-[2px]"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/80 to-dark-100/40" />

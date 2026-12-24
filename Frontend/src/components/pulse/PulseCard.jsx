@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import PulseVoting from './PulseVoting';
 import {
@@ -21,9 +22,10 @@ const formatTimeAgo = (dateString) => {
 };
 
 const PulseCard = ({ pulse, onVoteChange }) => {
+  const [imgFailed, setImgFailed] = useState(false);
   if (!pulse) return null;
 
-  const coverUrl = pulse.coverImage?.url;
+  const coverUrl = !imgFailed ? pulse.coverImage?.url : null;
   const primaryMedia = pulse.relatedMedia?.[0];
 
   return (
@@ -36,6 +38,7 @@ const PulseCard = ({ pulse, onVoteChange }) => {
               src={coverUrl}
               alt={pulse.title}
               loading="lazy"
+              onError={() => setImgFailed(true)}
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
           ) : (
