@@ -411,7 +411,7 @@ const MangaDetails = () => {
 
           {/* Info Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-dark-200 rounded-lg p-6 sticky top-24">
+            <div className="bg-dark-200 rounded-lg p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
               <h3 className="text-xl font-bold text-white mb-4">Information</h3>
               <dl className="space-y-3">
                 <div><dt className="text-sm text-gray-400">Type</dt><dd className="text-white font-medium">{manga.type}</dd></div>

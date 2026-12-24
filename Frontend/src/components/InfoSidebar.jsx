@@ -46,7 +46,7 @@ const InfoSidebar = ({ anime }) => {
   const validLicensors = (anime.licensors || []).map(getName).filter(name => name && name !== 'None found');
 
   return (
-    <div className="bg-dark-200 rounded-lg p-6 sticky top-24">
+    <div className="bg-dark-200 rounded-lg p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
       <h3 className="text-xl font-bold text-white mb-4">Information</h3>
       
       <dl className="space-y-1">
