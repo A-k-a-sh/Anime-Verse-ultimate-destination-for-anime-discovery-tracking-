@@ -312,20 +312,25 @@ const searchAnime = async (searchQuery, filters = {}) => {
     : [];
   const mappedStatus = mapAnimeStatusParam(filters.status);
   const mappedFormat = mapAnimeFormatParam(filters.type);
-  const isAdult = filters.isAdult !== undefined
-    ? Boolean(filters.isAdult)
-    : Boolean(filters.rating && (filters.rating.toLowerCase() === 'rx' || filters.rating.toLowerCase().includes('hentai')));
+  // null omits isAdult on AniList (searches both safe + adult); true/false filters strictly
+  const isAdult = filters.isAdult === null
+    ? undefined
+    : (filters.isAdult !== undefined
+      ? Boolean(filters.isAdult)
+      : Boolean(filters.rating && (filters.rating.toLowerCase() === 'rx' || filters.rating.toLowerCase().includes('hentai'))));
 
-  const data = await queryAniList(query, {
+  const variables = {
     search: trimmedSearch,
     page,
     perPage,
     sort,
     genres: genreList.length > 0 ? genreList : undefined,
     status: mappedStatus,
-    format: mappedFormat,
-    isAdult
-  });
+    format: mappedFormat
+  };
+  if (isAdult !== undefined) variables.isAdult = isAdult;
+
+  const data = await queryAniList(query, variables);
 
   const mediaList = data?.Page?.media || [];
 

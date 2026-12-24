@@ -168,6 +168,9 @@ const searchAnime = async (req, res, next) => {
     const isHentaiGenre = Boolean(resolvedGenreParam && resolvedGenreParam.toLowerCase().split(',').some((g) => g.trim() === 'hentai'));
     const isAdultRequested = isRxRating || isHentaiGenre;
     const isLegacyAgeRating = Boolean(rating && !isRxRating);
+    // On explicit text searches without a rating/Hentai filter, omit isAdult (null) so 18+ titles can be found by name.
+    // On browse (empty q), default to isAdult: false so feeds stay safe unless Hentai/Rx is explicitly selected.
+    const isAdultFilter = isAdultRequested ? true : (trimmedQ && !rating ? null : false);
 
     const filters = {
       page: parsedPage,
@@ -175,7 +178,7 @@ const searchAnime = async (req, res, next) => {
       type,
       status,
       rating,
-      isAdult: isAdultRequested,
+      isAdult: isAdultFilter,
       genre: resolvedGenreParam,
       order_by,
       sort

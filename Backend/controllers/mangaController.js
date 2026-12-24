@@ -41,7 +41,10 @@ const searchManga = async (req, res, next) => {
     const isHentaiGenre = Boolean(genreParam && (genreParam.toLowerCase().includes('hentai') || genreParam.trim() === '12'));
     const isAdultRequested = Boolean(adult === 'only_adult' || isHentaiGenre);
     // null tells aniListApi.searchManga to omit isAdult (return both safe + 18+ content)
-    const isAdultFilter = adult === 'all' ? null : isAdultRequested;
+    // On explicit text searches without an adult filter, omit isAdult so 18+ manga can be found by name.
+    const isAdultFilter = adult === 'all'
+      ? null
+      : (isAdultRequested ? true : (trimmedQ && !adult ? null : false));
     const resolvedGenreParam = genreParam
       ? genreParam.split(',').map(resolveGenreName).filter(Boolean).join(',')
       : '';
