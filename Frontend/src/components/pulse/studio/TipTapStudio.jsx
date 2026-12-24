@@ -18,6 +18,7 @@ const TipTapStudio = ({
   placeholder = 'Feel the Fandom. Write your theory, review, or lore breakdown... (Type / for quick insert)'
 }) => {
   const hiddenFileInputRef = useRef(null);
+  const lastSyncedContentRef = useRef(content || '');
 
   const editor = useEditor({
     extensions: [
@@ -61,15 +62,22 @@ const TipTapStudio = ({
     },
     onUpdate: ({ editor }) => {
       if (onChange) {
-        onChange(editor.getHTML());
+        const html = editor.getHTML();
+        lastSyncedContentRef.current = html;
+        onChange(html);
       }
     }
   });
 
   // Sync external content update (e.g. when loading draft or existing pulse in edit mode)
   useEffect(() => {
-    if (editor && content && content !== editor.getHTML()) {
-      editor.commands.setContent(content, false);
+    if (!editor || !content) return;
+    if (content === lastSyncedContentRef.current) return;
+    if (content !== editor.getHTML()) {
+      editor.commands.setContent(content, { emitUpdate: false });
+      lastSyncedContentRef.current = editor.getHTML();
+    } else {
+      lastSyncedContentRef.current = content;
     }
   }, [content, editor]);
 
