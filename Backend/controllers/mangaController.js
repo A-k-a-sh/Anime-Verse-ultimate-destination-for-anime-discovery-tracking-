@@ -235,11 +235,29 @@ const getMangaById = async (req, res, next) => {
     // 1. Check MongoDB cache first (< 10ms)
     const manga = await Manga.findOne({ malId });
     if (manga) {
-      return res.json({
+      res.json({
         success: true,
         data: manga,
         cached: true
       });
+
+      // Background revalidation (SWR): refresh publishing or upcoming manga older than 24h
+      const statusLower = (manga.status || '').toLowerCase();
+      const shouldRevalidate =
+        statusLower === 'publishing' ||
+        statusLower === 'releasing' ||
+        statusLower === 'upcoming' ||
+        statusLower === 'not yet published' ||
+        statusLower === 'not_yet_released';
+      const lastUpdatedTime = manga.lastUpdated ? new Date(manga.lastUpdated).getTime() : 0;
+      const isStale = (Date.now() - lastUpdatedTime) > 24 * 60 * 60 * 1000;
+
+      if (shouldRevalidate && isStale) {
+        aniListApi.fetchMangaById(malId).catch(err => {
+          console.warn(`Background revalidation failed for manga ${malId}:`, err.message);
+        });
+      }
+      return;
     }
 
     // 2. Fetch from AniList API and persist in MongoDB
@@ -519,6 +537,29 @@ const getMangaChapters = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { title } = req.query;
+    const malId = parseInt(id);
+
+    // Avoid scraping wrong chapters (e.g. title collisions) for unreleased manga
+    if (!isNaN(malId)) {
+      const cachedManga = await Manga.findOne({ malId }).select('status');
+      const statusLower = (cachedManga?.status || '').toLowerCase();
+      if (
+        statusLower === 'upcoming' ||
+        statusLower === 'not yet published' ||
+        statusLower === 'not_yet_released'
+      ) {
+        return res.json({
+          success: true,
+          data: {
+            malId,
+            provider: 'none',
+            totalChapters: 0,
+            chapters: [],
+            upcoming: true
+          }
+        });
+      }
+    }
 
     const chaptersData = await mangaContentService.getChapters(id, title);
 

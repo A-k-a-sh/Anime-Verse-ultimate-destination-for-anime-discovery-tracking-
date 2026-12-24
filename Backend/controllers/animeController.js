@@ -396,12 +396,18 @@ const getAnimeById = async (req, res, next) => {
       res.json({ success: true, data: anime, cached: true });
 
       // 2. Background revalidation (Non-blocking Stale-While-Revalidate)
-      // Only revalidate if it's currently airing AND older than 24h
-      const isAiring = anime.status === 'Airing' || anime.status === 'Currently Airing';
+      // Revalidate airing OR upcoming anime older than 24h so newly aired titles flip automatically
+      const statusLower = (anime.status || '').toLowerCase();
+      const shouldRevalidate =
+        statusLower === 'airing' ||
+        statusLower === 'currently airing' ||
+        statusLower === 'upcoming' ||
+        statusLower === 'not yet aired' ||
+        statusLower === 'not_yet_released';
       const lastUpdatedTime = anime.lastUpdated ? new Date(anime.lastUpdated).getTime() : 0;
       const isStale = (Date.now() - lastUpdatedTime) > 24 * 60 * 60 * 1000;
 
-      if (isAiring && isStale) {
+      if (shouldRevalidate && isStale) {
         aniListApi.fetchAnimeById(malId, true).catch(err => {
           console.warn(`Background revalidation failed for ${malId}:`, err.message);
         });
