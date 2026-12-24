@@ -33,6 +33,8 @@ const MangaDetails = () => {
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(true);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
@@ -40,11 +42,25 @@ const MangaDetails = () => {
     const fetchMangaDetails = async () => {
       try {
         setLoading(true);
+        setError(null);
+        setManga(null);
         setChapters([]);
         setLoadingChapters(true);
 
         // Fetch main manga data first
-        const mangaData = await mangaService.getById(id);
+        let mangaData;
+        try {
+          mangaData = await mangaService.getById(id);
+        } catch (err) {
+          if (isMounted) {
+            setError({
+              status: err?.response?.status || null,
+              message: err?.response?.data?.message || err?.message || 'Unable to load manga details.',
+            });
+            setLoadingChapters(false);
+          }
+          return;
+        }
         if (!isMounted) return;
         setManga(mangaData.data);
 
@@ -93,7 +109,7 @@ const MangaDetails = () => {
     return () => {
       isMounted = false;
     };
-  }, [id]);
+  }, [id, retryCount]);
 
   // Separate useEffect for watchlist status check
   useEffect(() => {
@@ -125,15 +141,40 @@ const MangaDetails = () => {
   if (loading) return <Loader fullScreen />;
 
   if (!manga) {
+    const isNotFound = !error || error.status === 404;
+    const isRateLimited = error?.status === 429;
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4">😢</div>
-          <h2 className="text-2xl font-bold text-white mb-2">Manga Not Found</h2>
-          <p className="text-gray-400 mb-6">The manga you're looking for doesn't exist.</p>
-          <Link to="/manga" className="text-primary hover:text-primary/80">
-            Browse Manga →
-          </Link>
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
+          <h2 className="text-2xl font-bold text-white mb-2">
+            {isRateLimited
+              ? 'Too Many Requests'
+              : isNotFound
+              ? 'Manga Not Found'
+              : 'Failed to Load Manga'}
+          </h2>
+          <p className="text-gray-400 mb-6">
+            {isRateLimited
+              ? "You've hit the request rate limit. Please wait a moment and try again."
+              : isNotFound
+              ? "The manga you're looking for doesn't exist."
+              : error.message || "We couldn't load this page right now. Please try again."}
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            {!isNotFound && (
+              <button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold transition-colors cursor-pointer"
+              >
+                Retry
+              </button>
+            )}
+            <Link to="/manga" className="text-primary hover:text-primary/80 font-medium">
+              Browse Manga →
+            </Link>
+          </div>
         </div>
       </div>
     );

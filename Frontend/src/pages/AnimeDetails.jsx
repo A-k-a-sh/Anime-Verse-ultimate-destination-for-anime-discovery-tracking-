@@ -42,15 +42,29 @@ const AnimeDetails = () => {
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [checkingWatchlist, setCheckingWatchlist] = useState(false);
+  const [error, setError] = useState(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     console.log('[AnimeDetails useEffect] Running with:', { id, isAuthenticated, authLoading });
     const fetchAnimeDetails = async () => {
       try {
         setLoading(true);
+        setError(null);
+        setAnime(null);
 
         // Fetch main anime data first
-        const animeData = await animeService.getById(id);
+        let animeData;
+        try {
+          animeData = await animeService.getById(id);
+        } catch (err) {
+          setError({
+            status: err?.response?.status || null,
+            message: err?.response?.data?.message || err?.message || 'Unable to load anime details.',
+          });
+          setLoading(false);
+          return;
+        }
         setAnime(animeData.data);
         // Main content is loaded, render page immediately
         setLoading(false);
@@ -120,7 +134,7 @@ const AnimeDetails = () => {
     };
 
     fetchAnimeDetails();
-  }, [id]);
+  }, [id, retryCount]);
 
   // Separate useEffect for watchlist status check
   useEffect(() => {
@@ -178,15 +192,40 @@ const AnimeDetails = () => {
   }
 
   if (!anime) {
+    const isNotFound = !error || error.status === 404;
+    const isRateLimited = error?.status === 429;
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-6xl mb-4">😢</div>
-          <h2 className="text-2xl font-bold text-white mb-2">Anime Not Found</h2>
-          <p className="text-gray-400 mb-6">The anime you're looking for doesn't exist.</p>
-          <Link to="/browse" className="text-primary hover:text-primary/80">
-            Browse Anime →
-          </Link>
+      <div className="min-h-screen flex items-center justify-center px-4">
+        <div className="text-center max-w-md">
+          <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
+          <h2 className="text-2xl font-bold text-white mb-2">
+            {isRateLimited
+              ? 'Too Many Requests'
+              : isNotFound
+              ? 'Anime Not Found'
+              : 'Failed to Load Anime'}
+          </h2>
+          <p className="text-gray-400 mb-6">
+            {isRateLimited
+              ? "You've hit the request rate limit. Please wait a moment and try again."
+              : isNotFound
+              ? "The anime you're looking for doesn't exist."
+              : error.message || "We couldn't load this page right now. Please try again."}
+          </p>
+          <div className="flex items-center justify-center gap-4">
+            {!isNotFound && (
+              <button
+                type="button"
+                onClick={() => setRetryCount((c) => c + 1)}
+                className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold transition-colors cursor-pointer"
+              >
+                Retry
+              </button>
+            )}
+            <Link to="/browse" className="text-primary hover:text-primary/80 font-medium">
+              Browse Anime →
+            </Link>
+          </div>
         </div>
       </div>
     );
