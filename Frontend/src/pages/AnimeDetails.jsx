@@ -306,8 +306,11 @@ const AnimeDetails = () => {
               <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">
                 {anime.title}
               </h1>
-              {anime.title_japanese && anime.title_japanese !== anime.title && (
-                <p className="text-lg text-gray-300 mb-4">{anime.title_japanese}</p>
+              {anime.titleRomaji && anime.titleRomaji.toLowerCase() !== (anime.title || '').toLowerCase() && (
+                <p className="text-base md:text-lg text-gray-300/90 italic mb-1">{anime.titleRomaji}</p>
+              )}
+              {(anime.titleJapanese || anime.title_japanese) && (anime.titleJapanese || anime.title_japanese) !== anime.title && (
+                <p className="text-sm text-gray-400 mb-4">{anime.titleJapanese || anime.title_japanese}</p>
               )}
 
               {/* Quick Stats Row */}

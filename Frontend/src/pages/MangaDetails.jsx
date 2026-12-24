@@ -228,7 +228,10 @@ const MangaDetails = () => {
             <img src={imageUrl} alt={manga.title} className="hidden md:block w-48 rounded-lg shadow-2xl" />
             <div className="flex-1">
               <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">{manga.title}</h1>
-              {manga.titleJapanese && <p className="text-xl text-gray-300 mb-4">{manga.titleJapanese}</p>}
+              {manga.titleRomaji && manga.titleRomaji.toLowerCase() !== (manga.title || '').toLowerCase() && (
+                <p className="text-base md:text-lg text-gray-300/90 italic mb-1">{manga.titleRomaji}</p>
+              )}
+              {manga.titleJapanese && <p className="text-sm text-gray-400 mb-4">{manga.titleJapanese}</p>}
               <div className="flex flex-wrap items-center gap-4">
                 {manga.score && (
                   <div className="flex items-center gap-2 bg-yellow-500/20 backdrop-blur-sm px-3 py-1 rounded-full border border-yellow-500/30">

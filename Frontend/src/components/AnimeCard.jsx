@@ -92,9 +92,15 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
 
         {/* Info Section */}
         <div className="p-4">
-          <h3 className="text-white font-semibold text-sm line-clamp-2 mb-2 group-hover:text-primary transition-colors duration-200">
+          <h3 className="text-white font-semibold text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors duration-200">
             {anime.title || anime.titleEnglish}
           </h3>
+          {anime.titleRomaji &&
+            anime.titleRomaji.toLowerCase() !== (anime.title || anime.titleEnglish || '').toLowerCase() && (
+              <p className="text-[11px] text-gray-400 italic truncate mb-2" title={anime.titleRomaji}>
+                {anime.titleRomaji}
+              </p>
+            )}
           
           <div className="flex items-center justify-between text-xs text-gray-400">
             <span>{anime.type || (isManga ? 'Manga' : 'TV')}</span>
