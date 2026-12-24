@@ -556,40 +556,56 @@ const getAnimeReviews = async (req, res, next) => {
   }
 };
 
-// @desc    Get seasonal anime
+// @desc    Get seasonal anime (AniList-first with 15m cache & DB fallback)
 // @route   GET /api/anime/seasonal/:year/:season
 // @access  Public
 const getSeasonalAnime = async (req, res, next) => {
   try {
     const { year, season } = req.params;
+    const { page = 1, limit = 25, refresh } = req.query;
+    const parsedYear = parseInt(year);
+    const parsedPage = Math.max(parseInt(page) || 1, 1);
+    const parsedLimit = Math.min(Math.max(parseInt(limit) || 25, 1), 50);
+    const skip = (parsedPage - 1) * parsedLimit;
     const s = (season || 'winter').toLowerCase();
-    
-    // Check MongoDB cache first for this season (matching lowercase season in DB)
-    const cached = await Anime.find({
-      year: parseInt(year),
-      season: s
-    }).sort({ score: -1, popularity: -1 }).limit(25);
-    
-    if (cached.length > 0) {
+    const cacheKey = `seasonal:${parsedYear}:${s}:${parsedPage}:${parsedLimit}`;
+
+    if (!refresh) {
+      const cachedPayload = getCachedFeed(cacheKey, FEED_CACHE_TTL_MS);
+      if (cachedPayload) {
+        return res.json(cachedPayload);
+      }
+    }
+
+    try {
+      const result = await aniListApi.getSeasonalAnime(parsedYear, s, parsedPage, parsedLimit);
+      const payload = {
+        success: true,
+        data: result.data,
+        pagination: result.pagination,
+        cached: false
+      };
+      setCachedFeed(cacheKey, payload);
+      return res.json(payload);
+    } catch (apiError) {
+      console.error(`AniList seasonal fetch failed for ${parsedYear}/${s}, falling back to MongoDB:`, apiError.message);
+      const cached = await Anime.find({
+        year: parsedYear,
+        season: s
+      }).sort({ popularity: -1, score: -1 }).skip(skip).limit(parsedLimit);
+
       return res.json({
         success: true,
         data: cached,
         pagination: {
-          has_next_page: false,
-          current_page: 1,
+          has_next_page: cached.length === parsedLimit,
+          current_page: parsedPage,
           total_items: cached.length
-        }
+        },
+        cached: true,
+        message: 'Showing cached results due to API unavailability'
       });
     }
-    
-    // Fallback to AniList API if not in cache
-    const result = await aniListApi.getSeasonalAnime(year, s);
-
-    res.json({
-      success: true,
-      data: result.data,
-      pagination: result.pagination
-    });
   } catch (error) {
     console.error('Error fetching seasonal anime:', error.message);
     res.json({
