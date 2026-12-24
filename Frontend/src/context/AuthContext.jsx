@@ -35,9 +35,16 @@ export const AuthProvider = ({ children }) => {
               localStorage.setItem('user', JSON.stringify(response.data));
             }
           } catch (error) {
-            // Keep user logged in even if verification fails
-            // This prevents random logouts when server is slow or has errors
-            console.warn('Could not verify token, keeping user logged in:', error.message);
+            if (error?.response?.status === 401) {
+              // Token is invalid or expired — clear stale auth state so UI matches server
+              console.warn('Session token expired or invalid (401), logging out.');
+              authService.logout();
+              setUser(null);
+              setIsAuthenticated(false);
+            } else {
+              // Keep user logged in on transient network / 5xx errors
+              console.warn('Could not verify token, keeping user logged in:', error.message);
+            }
           }
         }
       } catch (error) {
