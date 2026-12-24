@@ -164,31 +164,36 @@ const searchAnime = async (req, res, next) => {
       ? genreParam.split(',').map(resolveGenreName).filter(Boolean).join(',')
       : '';
 
+    const isRxRating = Boolean(rating && (rating.toLowerCase() === 'rx' || rating.toLowerCase().includes('hentai')));
+    const isLegacyAgeRating = Boolean(rating && !isRxRating);
+
     const filters = {
       page: parsedPage,
       limit: parsedLimit,
       type,
       status,
       rating,
+      isAdult: isRxRating,
       genre: resolvedGenreParam,
       order_by,
       sort
     };
 
-    // For text searches, query AniList first (with write-through upsert into MongoDB)
-    // so partial local cache hits (e.g. only Season 2 cached) never hide other seasons/entries.
-    // Falls back to local MongoDB regex search if AniList is unavailable.
-    if (trimmedQ) {
+    // Query AniList first (with 5-min in-memory cache + write-through upsert into MongoDB)
+    // so both text searches and /browse filters (status=airing, type=movie, sort=popularity, etc.)
+    // return complete, up-to-date data. Falls back to MongoDB on API error.
+    // Legacy MAL age ratings (g/pg/pg13/r17/r) have no AniList equivalent, so those stay on MongoDB.
+    if (!isLegacyAgeRating) {
       const cacheKey = JSON.stringify({
         q: trimmedQ.toLowerCase(),
         page: parsedPage,
         limit: parsedLimit,
-        type: type || '',
-        status: status || '',
-        rating: rating || '',
+        type: (type || '').toLowerCase(),
+        status: (status || '').toLowerCase(),
+        rating: (rating || '').toLowerCase(),
         genre: resolvedGenreParam.toLowerCase(),
         order_by: order_by || '',
-        sort: sort || ''
+        sort: (sort || '').toLowerCase()
       });
 
       const cachedPayload = getCachedSearch(cacheKey);
@@ -211,7 +216,7 @@ const searchAnime = async (req, res, next) => {
         setCachedSearch(cacheKey, payload);
         return res.json(payload);
       } catch (apiError) {
-        console.warn(`AniList text search failed for "${trimmedQ}", falling back to MongoDB:`, apiError.message);
+        console.warn(`AniList search failed (q="${trimmedQ}", status="${status || ''}", type="${type || ''}"), falling back to MongoDB:`, apiError.message);
       }
     }
 
@@ -246,14 +251,19 @@ const searchAnime = async (req, res, next) => {
       }
     }
 
+    if (type) {
+      // Note: AniList transformAnimeData stores media.format (TV, MOVIE, OVA, etc.) in rating
+      query.rating = new RegExp(`^${type.trim()}$`, 'i');
+    }
+
     if (rating) {
-      if (rating.toLowerCase() === 'rx' || rating.toLowerCase().includes('hentai')) {
+      if (isRxRating) {
         query.$or = [
           { rating: { $regex: 'rx', $options: 'i' } },
           { genres: { $regex: 'hentai', $options: 'i' } }
         ];
       } else {
-        query.rating = { $regex: rating, $options: 'i' };
+        query.rating = { $regex: `^${rating.trim()}\\b`, $options: 'i' };
       }
     }
 
@@ -262,13 +272,15 @@ const searchAnime = async (req, res, next) => {
     const sortDirection = (sort && sort.toLowerCase() === 'asc') ? 1 : -1;
 
     if (order_by === 'popularity') {
-      sortOption = { popularity: 1, score: -1 };
+      sortOption = { popularity: sortDirection, score: -1 };
     } else if (order_by === 'score') {
       sortOption = { score: sortDirection, scoredBy: -1 };
     } else if (order_by === 'title') {
       sortOption = { title: sortDirection };
     } else if (order_by === 'start_date' || order_by === 'year') {
       sortOption = { 'aired.from': sortDirection, year: sortDirection, score: -1 };
+    } else if (order_by === 'end_date') {
+      sortOption = { 'aired.to': sortDirection, year: sortDirection, score: -1 };
     } else {
       sortOption = { score: -1, scoredBy: -1 };
     }
@@ -315,9 +327,8 @@ const searchAnime = async (req, res, next) => {
       }
     }
 
-    // Option A Fallback: query AniList for browse when DB page results are exhausted
-    // (Text searches already attempted AniList first above.)
-    if (!trimmedQ) {
+    // Avoid double-calling AniList when we already tried AniList-first above
+    if (isLegacyAgeRating) {
       try {
         const result = await aniListApi.searchAnime('', filters);
         return res.json({
@@ -557,7 +568,7 @@ const getSeasonalAnime = async (req, res, next) => {
     const cached = await Anime.find({
       year: parseInt(year),
       season: s
-    }).sort({ score: -1, popularity: 1 }).limit(25);
+    }).sort({ score: -1, popularity: -1 }).limit(25);
     
     if (cached.length > 0) {
       return res.json({
@@ -707,7 +718,7 @@ const getTrendingAnime = async (req, res, next) => {
     } catch (apiError) {
       console.error('API error in getTrendingAnime, falling back to MongoDB:', apiError.message);
       const cached = await Anime.find({ score: { $gt: 0 } })
-        .sort({ popularity: 1, score: -1 })
+        .sort({ popularity: -1, score: -1 })
         .skip(skip)
         .limit(parsedLimit);
 
@@ -765,7 +776,7 @@ const getAiringAnime = async (req, res, next) => {
     } catch (apiError) {
       console.error('API error in getAiringAnime, falling back to MongoDB:', apiError.message);
       const cached = await Anime.find({ status: { $in: ['Airing', 'Currently Airing'] } })
-        .sort({ popularity: 1, score: -1 })
+        .sort({ popularity: -1, score: -1 })
         .skip(skip)
         .limit(parsedLimit);
 

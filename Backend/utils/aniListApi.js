@@ -239,19 +239,40 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
   return anime;
 };
 
+const mapAnimeStatusParam = (status) => {
+  if (!status) return undefined;
+  const s = status.toLowerCase();
+  if (s === 'airing' || s === 'currently airing' || s === 'releasing') return 'RELEASING';
+  if (s === 'complete' || s === 'completed' || s === 'finished' || s === 'finished airing') return 'FINISHED';
+  if (s === 'upcoming' || s === 'not yet aired' || s === 'not_yet_released') return 'NOT_YET_RELEASED';
+  return undefined;
+};
+
+const mapAnimeFormatParam = (type) => {
+  if (!type) return undefined;
+  const t = type.toLowerCase();
+  if (t === 'tv') return 'TV';
+  if (t === 'movie') return 'MOVIE';
+  if (t === 'ova') return 'OVA';
+  if (t === 'special') return 'SPECIAL';
+  if (t === 'ona') return 'ONA';
+  if (t === 'music') return 'MUSIC';
+  return undefined;
+};
+
 const searchAnime = async (searchQuery, filters = {}) => {
   const page = Math.max(parseInt(filters.page) || 1, 1);
   const perPage = Math.min(Math.max(parseInt(filters.limit) || 25, 1), 50);
 
   const query = `
-    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String) {
+    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $status: MediaStatus, $format: MediaFormat, $isAdult: Boolean) {
       Page(page: $page, perPage: $perPage) {
         pageInfo {
           currentPage
           hasNextPage
           lastPage
         }
-        media(search: $search, type: ANIME, sort: $sort, genre: $genre) {
+        media(search: $search, type: ANIME, sort: $sort, genre: $genre, status: $status, format: $format, isAdult: $isAdult) {
           id
           idMal
           title { romaji english native }
@@ -263,6 +284,7 @@ const searchAnime = async (searchQuery, filters = {}) => {
           status
           format
           startDate { year month day }
+          endDate { year month day }
           season
           seasonYear
           averageScore
@@ -276,22 +298,32 @@ const searchAnime = async (searchQuery, filters = {}) => {
 
   // Determine sort (prefer SEARCH_MATCH when a text query is provided)
   const trimmedSearch = searchQuery && searchQuery.trim() ? searchQuery.trim() : undefined;
+  const isAsc = filters.sort && filters.sort.toLowerCase() === 'asc';
   let sort = trimmedSearch ? ['SEARCH_MATCH', 'POPULARITY_DESC'] : ['POPULARITY_DESC'];
-  if (filters.order_by === 'score') sort = ['SCORE_DESC'];
-  if (filters.order_by === 'title') sort = ['TITLE_ROMAJI'];
-  if (filters.order_by === 'start_date' || filters.order_by === 'year') sort = ['START_DATE_DESC'];
-  if (filters.order_by === 'popularity') sort = ['POPULARITY_DESC'];
+  if (filters.order_by === 'score') sort = [isAsc ? 'SCORE' : 'SCORE_DESC'];
+  if (filters.order_by === 'title') sort = [isAsc ? 'TITLE_ROMAJI' : 'TITLE_ROMAJI_DESC'];
+  if (filters.order_by === 'start_date' || filters.order_by === 'year') sort = [isAsc ? 'START_DATE' : 'START_DATE_DESC'];
+  if (filters.order_by === 'end_date') sort = [isAsc ? 'END_DATE' : 'END_DATE_DESC'];
+  if (filters.order_by === 'popularity') sort = [isAsc ? 'POPULARITY' : 'POPULARITY_DESC'];
 
   const genreParam = filters.genre || filters.genres;
   const rawGenre = genreParam ? genreParam.split(',')[0].trim() : undefined;
   const resolvedGenre = rawGenre ? resolveGenreName(rawGenre) : undefined;
+  const mappedStatus = mapAnimeStatusParam(filters.status);
+  const mappedFormat = mapAnimeFormatParam(filters.type);
+  const isAdult = filters.isAdult !== undefined
+    ? Boolean(filters.isAdult)
+    : Boolean(filters.rating && (filters.rating.toLowerCase() === 'rx' || filters.rating.toLowerCase().includes('hentai')));
 
   const data = await queryAniList(query, {
     search: trimmedSearch,
     page,
     perPage,
     sort,
-    genre: resolvedGenre || undefined
+    genre: resolvedGenre || undefined,
+    status: mappedStatus,
+    format: mappedFormat,
+    isAdult
   });
 
   const mediaList = data?.Page?.media || [];
