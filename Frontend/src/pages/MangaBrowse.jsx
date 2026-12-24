@@ -29,6 +29,23 @@ const MangaBrowse = () => {
   useDocumentTitle(mangaBrowseTitle);
 
   useEffect(() => {
+    const nextFilters = {
+      type: searchParams.get('type') || '',
+      status: searchParams.get('status') || '',
+      adult: searchParams.get('adult') || '',
+      order_by: searchParams.get('sort') || searchParams.get('order_by') || 'popularity',
+      genre: searchParams.get('genre') || '',
+    };
+    setFilters((prev) => {
+      const changed = Object.keys(nextFilters).some((k) => prev[k] !== nextFilters[k]);
+      if (!changed) return prev;
+      setPage(1);
+      setManga([]);
+      return nextFilters;
+    });
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchManga();
   }, [filters, page]);
 
@@ -59,8 +76,10 @@ const MangaBrowse = () => {
     setPage(1);
     setManga([]);
     
+    const paramKey = key === 'order_by' ? 'sort' : key;
     const newParams = new URLSearchParams(searchParams);
-    value ? newParams.set(key, value) : newParams.delete(key);
+    if (key === 'order_by') newParams.delete('order_by');
+    value ? newParams.set(paramKey, value) : newParams.delete(paramKey);
     setSearchParams(newParams);
   };
 
