@@ -17,15 +17,24 @@ const StickyToolbar = ({ editor, onImageUpload, isUploadingImage = false }) => {
 
   const fileInputRef = useRef(null);
 
-  // Re-render toolbar synchronously on every transaction / mark toggle / selection change
+  // Re-render toolbar on real content/selection/mark changes (ignore internal plugin meta transactions)
   useEffect(() => {
     if (!editor) return;
-    const update = () => setTick(t => t + 1);
-    editor.on('transaction', update);
-    editor.on('selectionUpdate', update);
+    const onTransaction = ({ transaction }) => {
+      if (
+        transaction?.docChanged ||
+        transaction?.selectionSet ||
+        transaction?.storedMarksSet
+      ) {
+        setTick(t => t + 1);
+      }
+    };
+    const onSelectionUpdate = () => setTick(t => t + 1);
+    editor.on('transaction', onTransaction);
+    editor.on('selectionUpdate', onSelectionUpdate);
     return () => {
-      editor.off('transaction', update);
-      editor.off('selectionUpdate', update);
+      editor.off('transaction', onTransaction);
+      editor.off('selectionUpdate', onSelectionUpdate);
     };
   }, [editor]);
 

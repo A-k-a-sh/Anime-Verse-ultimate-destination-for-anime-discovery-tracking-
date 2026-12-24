@@ -12,12 +12,21 @@ const EditorBubbleMenu = ({ editor }) => {
 
   useEffect(() => {
     if (!editor) return;
-    const update = () => setTick(t => t + 1);
-    editor.on('transaction', update);
-    editor.on('selectionUpdate', update);
+    const onTransaction = ({ transaction }) => {
+      if (
+        transaction?.docChanged ||
+        transaction?.selectionSet ||
+        transaction?.storedMarksSet
+      ) {
+        setTick(t => t + 1);
+      }
+    };
+    const onSelectionUpdate = () => setTick(t => t + 1);
+    editor.on('transaction', onTransaction);
+    editor.on('selectionUpdate', onSelectionUpdate);
     return () => {
-      editor.off('transaction', update);
-      editor.off('selectionUpdate', update);
+      editor.off('transaction', onTransaction);
+      editor.off('selectionUpdate', onSelectionUpdate);
     };
   }, [editor]);
 
