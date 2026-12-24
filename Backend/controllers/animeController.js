@@ -247,7 +247,7 @@ const searchAnime = async (req, res, next) => {
     if (genreParam) {
       const genreList = genreParam.split(',').map(resolveGenreName).filter(Boolean);
       if (genreList.length > 0) {
-        query.genres = { $in: genreList.map(g => new RegExp(`^${g}$`, 'i')) };
+        query.genres = { $all: genreList.map(g => new RegExp(`^${g}$`, 'i')) };
       }
     }
 

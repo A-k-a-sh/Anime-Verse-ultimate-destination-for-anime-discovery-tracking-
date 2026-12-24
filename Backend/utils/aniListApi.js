@@ -265,14 +265,14 @@ const searchAnime = async (searchQuery, filters = {}) => {
   const perPage = Math.min(Math.max(parseInt(filters.limit) || 25, 1), 50);
 
   const query = `
-    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $status: MediaStatus, $format: MediaFormat, $isAdult: Boolean) {
+    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genres: [String], $status: MediaStatus, $format: MediaFormat, $isAdult: Boolean) {
       Page(page: $page, perPage: $perPage) {
         pageInfo {
           currentPage
           hasNextPage
           lastPage
         }
-        media(search: $search, type: ANIME, sort: $sort, genre: $genre, status: $status, format: $format, isAdult: $isAdult) {
+        media(search: $search, type: ANIME, sort: $sort, genre_in: $genres, status: $status, format: $format, isAdult: $isAdult) {
           id
           idMal
           title { romaji english native }
@@ -307,8 +307,9 @@ const searchAnime = async (searchQuery, filters = {}) => {
   if (filters.order_by === 'popularity') sort = [isAsc ? 'POPULARITY' : 'POPULARITY_DESC'];
 
   const genreParam = filters.genre || filters.genres;
-  const rawGenre = genreParam ? genreParam.split(',')[0].trim() : undefined;
-  const resolvedGenre = rawGenre ? resolveGenreName(rawGenre) : undefined;
+  const genreList = genreParam
+    ? genreParam.split(',').map((g) => resolveGenreName(g.trim())).filter(Boolean)
+    : [];
   const mappedStatus = mapAnimeStatusParam(filters.status);
   const mappedFormat = mapAnimeFormatParam(filters.type);
   const isAdult = filters.isAdult !== undefined
@@ -320,7 +321,7 @@ const searchAnime = async (searchQuery, filters = {}) => {
     page,
     perPage,
     sort,
-    genre: resolvedGenre || undefined,
+    genres: genreList.length > 0 ? genreList : undefined,
     status: mappedStatus,
     format: mappedFormat,
     isAdult
@@ -1271,14 +1272,14 @@ const searchManga = async (searchQuery, filters = {}) => {
   const isAdult = filters.isAdult === null ? undefined : (filters.isAdult !== undefined ? Boolean(filters.isAdult) : false);
 
   const query = `
-    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $status: MediaStatus, $format: MediaFormat, $countryOfOrigin: CountryCode, $isAdult: Boolean) {
+    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genres: [String], $status: MediaStatus, $format: MediaFormat, $countryOfOrigin: CountryCode, $isAdult: Boolean) {
       Page(page: $page, perPage: $perPage) {
         pageInfo {
           currentPage
           hasNextPage
           lastPage
         }
-        media(search: $search, type: MANGA, sort: $sort, genre: $genre, status: $status, format: $format, countryOfOrigin: $countryOfOrigin, isAdult: $isAdult) {
+        media(search: $search, type: MANGA, sort: $sort, genre_in: $genres, status: $status, format: $format, countryOfOrigin: $countryOfOrigin, isAdult: $isAdult) {
           id
           idMal
           title { romaji english native }
@@ -1313,8 +1314,9 @@ const searchManga = async (searchQuery, filters = {}) => {
   if (filters.order_by === 'popularity') sort = [isAsc ? 'POPULARITY' : 'POPULARITY_DESC'];
 
   const genreParam = filters.genre || filters.genres;
-  const rawGenre = genreParam ? genreParam.split(',')[0].trim() : undefined;
-  const resolvedGenre = rawGenre ? resolveGenreName(rawGenre) : undefined;
+  const genreList = genreParam
+    ? genreParam.split(',').map((g) => resolveGenreName(g.trim())).filter(Boolean)
+    : [];
   const mappedStatus = mapMangaStatusParam(filters.status);
   const { format: mappedFormat, countryOfOrigin } = mapMangaTypeParam(filters.type);
 
@@ -1323,7 +1325,7 @@ const searchManga = async (searchQuery, filters = {}) => {
     page,
     perPage,
     sort,
-    genre: resolvedGenre || undefined,
+    genres: genreList.length > 0 ? genreList : undefined,
     status: mappedStatus,
     format: mappedFormat,
     countryOfOrigin
