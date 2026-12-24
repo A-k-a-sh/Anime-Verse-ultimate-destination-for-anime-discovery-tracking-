@@ -53,7 +53,9 @@ const ALLOWED_STREAM_HOSTS = [
   'dramahot.top',
   'drama1.cfd',
   'animeembed.com',
-  'nexabloom.top'
+  'nexabloom.top',
+  'hentaidoge.org',
+  'hentaimama.io'
 ];
 
 function isHostAllowed(hostname) {
@@ -146,6 +148,12 @@ const proxyStream = async (req, res) => {
     if (parsedUrl.hostname.includes('animeembed.com')) {
       upstreamOrigin = 'https://animeembed.com';
       upstreamReferer = 'https://animeembed.com/';
+    } else if (
+      parsedUrl.hostname.includes('hentaidoge.org') ||
+      parsedUrl.hostname.includes('hentaimama.io')
+    ) {
+      upstreamOrigin = 'https://hentaimama.io';
+      upstreamReferer = 'https://hentaimama.io/';
     }
 
     const upstreamHeaders = {

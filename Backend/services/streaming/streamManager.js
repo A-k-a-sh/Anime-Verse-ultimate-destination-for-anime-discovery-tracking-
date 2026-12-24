@@ -1,12 +1,23 @@
 /**
  * Stream Manager & Fallback Engine
- * Orchestrates Cache -> ZokoExtractor (Tier 1) -> AnimeEmbedExtractor (Tier 2)
+ * Orchestrates Cache -> ZokoExtractor (Tier 1) -> AnimeEmbedExtractor (Tier 2) -> HentaiMama (Adult/Tier 3)
  */
 const AnimeStreamCache = require('../../models/AnimeStreamCache');
 const Anime = require('../../models/Anime');
 const { extractZokoStream } = require('./zokoExtractor');
 const { extractAnimeEmbedStream } = require('./animeEmbedExtractor');
+const { extractHentaiMamaStream } = require('./hentaiMamaExtractor');
 const { fetchSkipTimes } = require('./aniSkipService');
+
+function isAdultDoc(animeDoc) {
+  if (!animeDoc) return false;
+  if (animeDoc.isAdult === true) return true;
+  if (typeof animeDoc.rating === 'string' && /rx|hentai/i.test(animeDoc.rating)) return true;
+  if (Array.isArray(animeDoc.genres)) {
+    return animeDoc.genres.some((g) => /hentai|erotica/i.test(typeof g === 'string' ? g : g?.name || ''));
+  }
+  return false;
+}
 
 async function enrichSkipTimes(malId, episode, streamData) {
   if (streamData.intro && streamData.outro) {
@@ -55,6 +66,49 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
     console.warn(`[StreamManager] Cache lookup warning: ${cacheErr.message}`);
   }
 
+  // Look up anime metadata once for routing & fallback providers
+  let animeDoc = null;
+  try {
+    animeDoc = await Anime.findOne(
+      { malId: numMalId },
+      'anilistId title titleEnglish rating genres isAdult'
+    ).lean();
+  } catch (docErr) {
+    console.warn(`[StreamManager] Anime lookup warning: ${docErr.message}`);
+  }
+
+  const adultTitle = isAdultDoc(animeDoc);
+  const candidateTitles = [animeDoc?.title, animeDoc?.titleEnglish].filter(Boolean);
+
+  // Fast path for adult/hentai titles: try HentaiMama first to avoid waiting on Zoko/AnimeEmbed timeouts
+  if (adultTitle && candidateTitles.length > 0) {
+    try {
+      console.log(`[StreamManager] Attempting HentaiMama (adult fast-path) for MAL ${numMalId} Ep ${numEpisode}...`);
+      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles);
+      if (hmResult && hmResult.streamUrl) {
+        const enriched = { ...hmResult, skipChecked: true };
+        AnimeStreamCache.findOneAndUpdate(
+          { malId: numMalId, episode: numEpisode, track },
+          {
+            malId: numMalId,
+            episode: numEpisode,
+            track,
+            provider: 'hentaimama',
+            data: enriched
+          },
+          { upsert: true, new: true }
+        ).catch(err => console.warn(`[StreamManager] Failed to cache HentaiMama stream: ${err.message}`));
+
+        return {
+          ...enriched,
+          cached: false
+        };
+      }
+    } catch (hmErr) {
+      console.warn(`[StreamManager] HentaiMama fast-path failed for MAL ${numMalId} Ep ${numEpisode}: ${hmErr.message}`);
+    }
+  }
+
   // 2. Tier 1: ZokoAnime Extractor
   try {
     const zokoResult = await extractZokoStream(numMalId, numEpisode, track);
@@ -88,11 +142,7 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
 
   // 3. Tier 2: AnimeEmbed Extractor (AniList ID needed)
   try {
-    let aniId = explicitAnilistId;
-    if (!aniId) {
-      const animeDoc = await Anime.findOne({ malId: numMalId }, 'anilistId').lean();
-      aniId = animeDoc?.anilistId;
-    }
+    const aniId = explicitAnilistId || animeDoc?.anilistId;
 
     if (aniId) {
       console.log(`[StreamManager] Attempting Tier 2 (AnimeEmbed) with AniList ID ${aniId}...`);
@@ -125,6 +175,34 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
     }
   } catch (embedErr) {
     console.warn(`[StreamManager] Tier 2 (AnimeEmbed) failed: ${embedErr.message}`);
+  }
+
+  // 4. Tier 3: HentaiMama fallback (if not already tried via adult fast-path)
+  if (!adultTitle && candidateTitles.length > 0) {
+    try {
+      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles);
+      if (hmResult && hmResult.streamUrl) {
+        const enriched = { ...hmResult, skipChecked: true };
+        AnimeStreamCache.findOneAndUpdate(
+          { malId: numMalId, episode: numEpisode, track },
+          {
+            malId: numMalId,
+            episode: numEpisode,
+            track,
+            provider: 'hentaimama',
+            data: enriched
+          },
+          { upsert: true, new: true }
+        ).catch(err => console.warn(`[StreamManager] Failed to cache HentaiMama stream: ${err.message}`));
+
+        return {
+          ...enriched,
+          cached: false
+        };
+      }
+    } catch (hmErr) {
+      console.warn(`[StreamManager] Tier 3 (HentaiMama) failed: ${hmErr.message}`);
+    }
   }
 
   throw new Error(`Failed to extract native stream for MAL ID ${numMalId} Ep ${numEpisode}`);
