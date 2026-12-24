@@ -114,6 +114,15 @@ export const mangaService = {
     });
   },
 
+  // Get manga relations (same-type prequels, sequels, side stories, spin-offs)
+  getRelations: async (id) => {
+    const cacheKey = `relations:${id}`;
+    return cachedFetch(cacheKey, async () => {
+      const response = await api.get(`/manga/${id}/relations`);
+      return response.data;
+    });
+  },
+
   // Get top manga
   getTop: async (params = {}) => {
     const cacheKey = `top:${JSON.stringify(params)}`;

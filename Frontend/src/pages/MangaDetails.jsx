@@ -13,6 +13,7 @@ import { StarIcon, BookOpenIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { readStorage } from '../utils/readStorage';
 import MangaChapterSelector from '../components/MangaChapterSelector';
+import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
 
 const MangaDetails = () => {
   const { id } = useParams();
@@ -26,6 +27,8 @@ const MangaDetails = () => {
   const [characters, setCharacters] = useState([]);
   const [pictures, setPictures] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
+  const [relations, setRelations] = useState([]);
+  const [loadingRelations, setLoadingRelations] = useState(true);
   const [loading, setLoading] = useState(true);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -63,6 +66,22 @@ const MangaDetails = () => {
         }
         if (!isMounted) return;
         setManga(mangaData.data);
+
+        // Fetch same-type relations in background
+        setLoadingRelations(true);
+        mangaService.getRelations(id)
+          .then(res => {
+            if (!isMounted) return;
+            setRelations(res?.data || []);
+          })
+          .catch(() => {
+            if (!isMounted) return;
+            setRelations([]);
+          })
+          .finally(() => {
+            if (!isMounted) return;
+            setLoadingRelations(false);
+          });
 
         // Fetch chapters list in background with loading state
         mangaService.getChapters(id, mangaData.data?.title)
@@ -379,6 +398,9 @@ const MangaDetails = () => {
               mediaTitle={manga.titleEnglish || manga.title}
               mediaImage={manga.imageUrl}
             />
+
+            {/* Seasons & Related */}
+            <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />
 
             {/* Recommendations */}
             <div className="bg-dark-200 rounded-lg p-6">

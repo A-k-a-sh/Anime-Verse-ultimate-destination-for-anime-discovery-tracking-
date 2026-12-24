@@ -154,6 +154,15 @@ export const animeService = {
     });
   },
 
+  // Get anime relations (same-type seasons, prequels, sequels, side stories)
+  getRelations: async (id) => {
+    const cacheKey = `relations:${id}`;
+    return cachedFetch(cacheKey, async () => {
+      const response = await api.get(`/anime/${id}/relations`);
+      return response.data;
+    });
+  },
+
   // Get anime reviews (MAL)
   getReviews: async (id) => {
     const cacheKey = `reviews:${id}`;

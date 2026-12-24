@@ -5,6 +5,7 @@ import { watchlistService } from '../services/watchlistService';
 import { useAuth } from '../context/AuthContext';
 import { watchStorage } from '../utils/watchStorage';
 import InfoSidebar from '../components/InfoSidebar';
+import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
 import ImageGallery from '../components/ImageGallery';
 import CharacterCard from '../components/CharacterCard';
 import Carousel from '../components/Carousel';
@@ -30,6 +31,8 @@ const AnimeDetails = () => {
   const [staff, setStaff] = useState([]);
   const [pictures, setPictures] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
+  const [relations, setRelations] = useState([]);
+  const [loadingRelations, setLoadingRelations] = useState(true);
   const [reviews, setReviews] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingCharacters, setLoadingCharacters] = useState(true);
@@ -85,6 +88,13 @@ const AnimeDetails = () => {
         animeService.getPictures(id)
           .then(res => setPictures(res.data || []))
           .catch(err => { console.error('Error fetching pictures:', err); setPictures([]); });
+
+        // Fetch relations (same-type seasons / prequels / sequels)
+        setLoadingRelations(true);
+        animeService.getRelations(id)
+          .then(res => setRelations(res.data || []))
+          .catch(err => { console.error('Error fetching relations:', err); setRelations([]); })
+          .finally(() => setLoadingRelations(false));
 
         // Load recommendations and reviews in background with retry logic
         fetchRecommendationsWithRetry(id);
@@ -603,6 +613,9 @@ const AnimeDetails = () => {
               mediaTitle={anime.titleEnglish || anime.title}
               mediaImage={anime.imageUrl}
             />
+
+            {/* Seasons & Related Section */}
+            <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
 
             {/* Recommendations Section */}
             <section className="bg-dark-200 rounded-lg p-6">
