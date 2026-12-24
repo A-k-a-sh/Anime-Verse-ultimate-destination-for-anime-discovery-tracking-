@@ -1244,20 +1244,41 @@ const fetchMangaById = async (malId) => {
   }
 };
 
+const mapMangaStatusParam = (status) => {
+  if (!status) return undefined;
+  const s = status.toLowerCase();
+  if (s === 'publishing' || s === 'releasing') return 'RELEASING';
+  if (s === 'complete' || s === 'completed' || s === 'finished') return 'FINISHED';
+  if (s === 'upcoming' || s === 'not yet published' || s === 'not_yet_released') return 'NOT_YET_RELEASED';
+  return undefined;
+};
+
+const mapMangaTypeParam = (type) => {
+  if (!type) return {};
+  const t = type.toLowerCase();
+  if (t === 'manga') return { format: 'MANGA', countryOfOrigin: 'JP' };
+  if (t === 'novel' || t === 'light novel') return { format: 'NOVEL' };
+  if (t === 'oneshot' || t === 'one-shot' || t === 'one_shot') return { format: 'ONE_SHOT' };
+  if (t === 'manhwa') return { format: 'MANGA', countryOfOrigin: 'KR' };
+  if (t === 'manhua') return { format: 'MANGA', countryOfOrigin: 'CN' };
+  return {};
+};
+
 const searchManga = async (searchQuery, filters = {}) => {
   const page = Math.max(parseInt(filters.page) || 1, 1);
   const perPage = Math.min(Math.max(parseInt(filters.limit) || 25, 1), 50);
-  const isAdult = filters.isAdult !== undefined ? Boolean(filters.isAdult) : false;
+  // undefined omits the filter on AniList (returns both safe + adult); true/false filters strictly
+  const isAdult = filters.isAdult === null ? undefined : (filters.isAdult !== undefined ? Boolean(filters.isAdult) : false);
 
   const query = `
-    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $isAdult: Boolean) {
+    query ($search: String, $page: Int, $perPage: Int, $sort: [MediaSort], $genre: String, $status: MediaStatus, $format: MediaFormat, $countryOfOrigin: CountryCode, $isAdult: Boolean) {
       Page(page: $page, perPage: $perPage) {
         pageInfo {
           currentPage
           hasNextPage
           lastPage
         }
-        media(search: $search, type: MANGA, sort: $sort, genre: $genre, isAdult: $isAdult) {
+        media(search: $search, type: MANGA, sort: $sort, genre: $genre, status: $status, format: $format, countryOfOrigin: $countryOfOrigin, isAdult: $isAdult) {
           id
           idMal
           title { romaji english native }
@@ -1284,24 +1305,32 @@ const searchManga = async (searchQuery, filters = {}) => {
   `;
 
   const trimmedSearch = searchQuery && searchQuery.trim() ? searchQuery.trim() : undefined;
+  const isAsc = filters.sort && filters.sort.toLowerCase() === 'asc';
   let sort = trimmedSearch ? ['SEARCH_MATCH', 'POPULARITY_DESC'] : ['POPULARITY_DESC'];
-  if (filters.order_by === 'score') sort = ['SCORE_DESC'];
-  if (filters.order_by === 'title') sort = ['TITLE_ROMAJI'];
-  if (filters.order_by === 'start_date' || filters.order_by === 'year') sort = ['START_DATE_DESC'];
-  if (filters.order_by === 'popularity') sort = ['POPULARITY_DESC'];
+  if (filters.order_by === 'score') sort = [isAsc ? 'SCORE' : 'SCORE_DESC'];
+  if (filters.order_by === 'title') sort = [isAsc ? 'TITLE_ROMAJI' : 'TITLE_ROMAJI_DESC'];
+  if (filters.order_by === 'start_date' || filters.order_by === 'year') sort = [isAsc ? 'START_DATE' : 'START_DATE_DESC'];
+  if (filters.order_by === 'popularity') sort = [isAsc ? 'POPULARITY' : 'POPULARITY_DESC'];
 
   const genreParam = filters.genre || filters.genres;
   const rawGenre = genreParam ? genreParam.split(',')[0].trim() : undefined;
   const resolvedGenre = rawGenre ? resolveGenreName(rawGenre) : undefined;
+  const mappedStatus = mapMangaStatusParam(filters.status);
+  const { format: mappedFormat, countryOfOrigin } = mapMangaTypeParam(filters.type);
 
-  const data = await queryAniList(query, {
+  const variables = {
     search: trimmedSearch,
     page,
     perPage,
     sort,
     genre: resolvedGenre || undefined,
-    isAdult
-  });
+    status: mappedStatus,
+    format: mappedFormat,
+    countryOfOrigin
+  };
+  if (isAdult !== undefined) variables.isAdult = isAdult;
+
+  const data = await queryAniList(query, variables);
 
   const mediaList = data?.Page?.media || [];
 

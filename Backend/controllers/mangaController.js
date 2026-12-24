@@ -38,7 +38,10 @@ const searchManga = async (req, res, next) => {
     const skip = (parsedPage - 1) * parsedLimit;
     const trimmedQ = q && q.trim() ? q.trim() : '';
     const genreParam = genre || genres;
-    const isAdultRequested = Boolean((adult && adult !== '') || (genreParam && (genreParam.toLowerCase().includes('hentai') || genreParam.trim() === '12')));
+    const isHentaiGenre = Boolean(genreParam && (genreParam.toLowerCase().includes('hentai') || genreParam.trim() === '12'));
+    const isAdultRequested = Boolean(adult === 'only_adult' || isHentaiGenre);
+    // null tells aniListApi.searchManga to omit isAdult (return both safe + 18+ content)
+    const isAdultFilter = adult === 'all' ? null : isAdultRequested;
     const resolvedGenreParam = genreParam
       ? genreParam.split(',').map(resolveGenreName).filter(Boolean).join(',')
       : '';
@@ -51,47 +54,45 @@ const searchManga = async (req, res, next) => {
       order_by,
       sort,
       genre: resolvedGenreParam,
-      isAdult: isAdultRequested
+      isAdult: isAdultFilter
     };
 
-    // For text searches, query AniList first (with write-through upsert into MongoDB)
-    // so partial local cache hits never hide related entries/spin-offs/sequels.
-    // Falls back to local MongoDB regex search if AniList is unavailable.
-    if (trimmedQ) {
-      const cacheKey = JSON.stringify({
-        q: trimmedQ.toLowerCase(),
-        page: parsedPage,
-        limit: parsedLimit,
-        type: type || '',
-        status: status || '',
-        genre: resolvedGenreParam.toLowerCase(),
-        order_by: order_by || '',
-        sort: sort || '',
-        isAdult: isAdultRequested
-      });
+    // Query AniList first (with 5-min in-memory cache + write-through upsert into MongoDB)
+    // for both text searches and /manga browse filters so results match live AniList data.
+    // Falls back to local MongoDB if AniList is unavailable.
+    const cacheKey = JSON.stringify({
+      q: trimmedQ.toLowerCase(),
+      page: parsedPage,
+      limit: parsedLimit,
+      type: (type || '').toLowerCase(),
+      status: (status || '').toLowerCase(),
+      genre: resolvedGenreParam.toLowerCase(),
+      order_by: order_by || '',
+      sort: (sort || '').toLowerCase(),
+      adult: adult || ''
+    });
 
-      const cachedPayload = getCachedSearch(cacheKey);
-      if (cachedPayload) {
-        return res.json(cachedPayload);
-      }
+    const cachedPayload = getCachedSearch(cacheKey);
+    if (cachedPayload) {
+      return res.json(cachedPayload);
+    }
 
-      try {
-        const result = await aniListApi.searchManga(trimmedQ, filters);
-        const payload = {
-          success: true,
-          data: result.data || [],
-          pagination: result.pagination || {
-            last_visible_page: parsedPage,
-            has_next_page: false,
-            current_page: parsedPage,
-            total_items: (result.data || []).length
-          }
-        };
-        setCachedSearch(cacheKey, payload);
-        return res.json(payload);
-      } catch (apiError) {
-        console.warn(`AniList manga text search failed for "${trimmedQ}", falling back to MongoDB:`, apiError.message);
-      }
+    try {
+      const result = await aniListApi.searchManga(trimmedQ, filters);
+      const payload = {
+        success: true,
+        data: result.data || [],
+        pagination: result.pagination || {
+          last_visible_page: parsedPage,
+          has_next_page: false,
+          current_page: parsedPage,
+          total_items: (result.data || []).length
+        }
+      };
+      setCachedSearch(cacheKey, payload);
+      return res.json(payload);
+    } catch (apiError) {
+      console.warn(`AniList manga search failed (q="${trimmedQ}", status="${status || ''}", type="${type || ''}"), falling back to MongoDB:`, apiError.message);
     }
 
     const query = {};
@@ -190,26 +191,7 @@ const searchManga = async (req, res, next) => {
       }
     }
 
-    // 2. Option A Fallback to AniList API for browse on cache miss or page exhaustion
-    // (Text searches already attempted AniList first above.)
-    if (!trimmedQ) {
-      try {
-        const result = await aniListApi.searchManga('', filters);
-        return res.json({
-          success: true,
-          data: result.data || [],
-          pagination: result.pagination || {
-            last_visible_page: parsedPage,
-            has_next_page: false,
-            current_page: parsedPage,
-            total_items: 0
-          }
-        });
-      } catch (apiError) {
-        console.error('AniList Manga browse fallback error:', apiError.message);
-      }
-    }
-
+    // Fallback to MongoDB only — AniList was already attempted above.
     return res.json({
       success: true,
       data: [],
