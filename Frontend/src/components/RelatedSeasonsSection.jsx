@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 
 const RELATION_META = {
-  PREQUEL: { label: 'Prequel', className: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
-  SEQUEL: { label: 'Sequel', className: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-  PARENT: { label: 'Parent Story', className: 'bg-purple-500/20 text-purple-300 border-purple-500/30' },
-  SIDE_STORY: { label: 'Side Story', className: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-  SPIN_OFF: { label: 'Spin-off', className: 'bg-pink-500/20 text-pink-300 border-pink-500/30' },
-  ALTERNATIVE: { label: 'Alternative', className: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
-  SUMMARY: { label: 'Summary', className: 'bg-gray-500/20 text-gray-300 border-gray-500/30' },
-  COMPILATION: { label: 'Compilation', className: 'bg-gray-500/20 text-gray-300 border-gray-500/30' },
+  PREQUEL: { label: 'Prequel', className: 'bg-blue-600/95 text-white border-blue-400/50' },
+  SEQUEL: { label: 'Sequel', className: 'bg-emerald-600/95 text-white border-emerald-400/50' },
+  PARENT: { label: 'Parent Story', className: 'bg-purple-600/95 text-white border-purple-400/50' },
+  SIDE_STORY: { label: 'Side Story', className: 'bg-amber-600/95 text-white border-amber-400/50' },
+  SPIN_OFF: { label: 'Spin-off', className: 'bg-pink-600/95 text-white border-pink-400/50' },
+  ALTERNATIVE: { label: 'Alternative', className: 'bg-cyan-600/95 text-white border-cyan-400/50' },
+  SUMMARY: { label: 'Summary', className: 'bg-gray-800/95 text-white border-gray-500/60' },
+  COMPILATION: { label: 'Compilation', className: 'bg-gray-800/95 text-white border-gray-500/60' },
 };
 
 const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false }) => {
@@ -42,7 +42,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
         {relations.map((item) => {
           const meta = RELATION_META[item.relationType] || {
             label: item.relationType?.replace(/_/g, ' ') || 'Related',
-            className: 'bg-white/10 text-gray-300 border-white/20',
+            className: 'bg-gray-900/95 text-white border-gray-500/60',
           };
           const displayTitle = item.title || item.titleEnglish || item.titleRomaji || 'Unknown Title';
           const showRomaji =
@@ -69,7 +69,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
                   </div>
                 )}
                 <span
-                  className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border backdrop-blur-sm ${meta.className}`}
+                  className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shadow-lg backdrop-blur-sm ${meta.className}`}
                 >
                   {meta.label}
                 </span>
