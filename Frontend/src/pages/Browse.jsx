@@ -32,6 +32,23 @@ const Browse = () => {
   useDocumentTitle(browseTitle);
 
   useEffect(() => {
+    const nextFilters = {
+      type: searchParams.get('type') || '',
+      status: searchParams.get('status') || '',
+      rating: searchParams.get('rating') || '',
+      order_by: searchParams.get('sort') || searchParams.get('order_by') || 'popularity',
+      genre: searchParams.get('genre') || '',
+    };
+    setFilters((prev) => {
+      const changed = Object.keys(nextFilters).some((k) => prev[k] !== nextFilters[k]);
+      if (!changed) return prev;
+      setPage(1);
+      setAnime([]);
+      return nextFilters;
+    });
+  }, [searchParams]);
+
+  useEffect(() => {
     fetchAnime();
   }, [filters, page]);
 
@@ -71,12 +88,14 @@ const Browse = () => {
     setPage(1);
     setAnime([]);
     
-    // Update URL params
+    // Update URL params (use ?sort= consistently for order_by)
+    const paramKey = key === 'order_by' ? 'sort' : key;
     const newParams = new URLSearchParams(searchParams);
+    if (key === 'order_by') newParams.delete('order_by');
     if (value) {
-      newParams.set(key, value);
+      newParams.set(paramKey, value);
     } else {
-      newParams.delete(key);
+      newParams.delete(paramKey);
     }
     setSearchParams(newParams);
   };
@@ -205,6 +224,9 @@ const Browse = () => {
                   <option value="r">R+ - Mild Nudity</option>
                   <option value="rx">Rx - Hentai</option>
                 </select>
+                <p className="text-[11px] text-gray-500 mt-1.5">
+                  Live AniList filtering supports 18+ (Rx). Other age ratings match legacy cached entries only.
+                </p>
               </div>
 
               {/* Collapsible Genre Filter */}
