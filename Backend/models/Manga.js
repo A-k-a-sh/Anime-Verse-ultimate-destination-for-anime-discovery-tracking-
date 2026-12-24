@@ -12,6 +12,7 @@ const mangaSchema = new mongoose.Schema({
     required: true
   },
   titleEnglish: String,
+  titleRomaji: String,
   titleJapanese: String,
   synopsis: String,
   imageUrl: String,

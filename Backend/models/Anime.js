@@ -16,6 +16,7 @@ const animeSchema = new mongoose.Schema({
     required: true
   },
   titleEnglish: String,
+  titleRomaji: String,
   titleJapanese: String,
   synopsis: String,
   background: String,

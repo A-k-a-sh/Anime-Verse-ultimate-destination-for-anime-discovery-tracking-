@@ -104,6 +104,7 @@ const searchManga = async (req, res, next) => {
       query.$or = [
         { title: { $regex: trimmedQ, $options: 'i' } },
         { titleEnglish: { $regex: trimmedQ, $options: 'i' } },
+        { titleRomaji: { $regex: trimmedQ, $options: 'i' } },
         { titleJapanese: { $regex: trimmedQ, $options: 'i' } }
       ];
     }
