@@ -25,7 +25,7 @@ const Browse = () => {
 
   // Dynamic Browser Tab Title based on active genre or filters
   const browseTitle = filters.genre
-    ? `${filters.genre} Anime`
+    ? `${filters.genre.split(',').join(', ')} Anime`
     : filters.status === 'airing'
     ? 'Airing Anime'
     : 'Browse Anime Catalog';

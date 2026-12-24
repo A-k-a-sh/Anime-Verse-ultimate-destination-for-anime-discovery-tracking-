@@ -24,7 +24,7 @@ const MangaBrowse = () => {
 
   // Dynamic Browser Tab Title based on active genre or filters
   const mangaBrowseTitle = filters.genre
-    ? `${filters.genre} Manga`
+    ? `${filters.genre.split(',').join(', ')} Manga`
     : 'Browse Manga & Webtoons';
   useDocumentTitle(mangaBrowseTitle);
 

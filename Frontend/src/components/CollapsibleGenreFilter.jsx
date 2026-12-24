@@ -1,58 +1,91 @@
 import { useState, useMemo, useEffect } from 'react';
-import { ChevronDownIcon, ChevronUpIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, ChevronUpIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { ALL_GENRES, POPULAR_GENRES } from '../constants/genres';
 
+const parseSelectedGenres = (value) => {
+  if (!value) return [];
+  return String(value)
+    .split(',')
+    .map((g) => g.trim())
+    .filter(Boolean);
+};
+
 const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
-  const isSelectedOutsidePopular = useMemo(() => {
-    if (!selectedGenre) return false;
-    return !POPULAR_GENRES.some((g) => g.toLowerCase() === selectedGenre.toLowerCase());
-  }, [selectedGenre]);
+  const selectedGenres = useMemo(() => parseSelectedGenres(selectedGenre), [selectedGenre]);
 
-  const [isExpanded, setIsExpanded] = useState(isSelectedOutsidePopular);
+  const hasNonPopularSelected = useMemo(() => {
+    return selectedGenres.some(
+      (sel) => !POPULAR_GENRES.some((g) => g.toLowerCase() === sel.toLowerCase())
+    );
+  }, [selectedGenres]);
 
-  // If selected genre changes to one outside popular list, ensure it's visible
+  const [isExpanded, setIsExpanded] = useState(hasNonPopularSelected);
+
   useEffect(() => {
-    if (isSelectedOutsidePopular && !isExpanded) {
+    if (hasNonPopularSelected && !isExpanded) {
       setIsExpanded(true);
     }
-  }, [isSelectedOutsidePopular]);
+  }, [hasNonPopularSelected]);
+
+  const isGenreSelected = (genre) =>
+    selectedGenres.some((sel) => sel.toLowerCase() === genre.toLowerCase());
+
+  const handleToggleGenre = (genre) => {
+    const exists = isGenreSelected(genre);
+    const next = exists
+      ? selectedGenres.filter((sel) => sel.toLowerCase() !== genre.toLowerCase())
+      : [...selectedGenres, genre];
+    onSelectGenre(next.join(','));
+  };
 
   const displayedGenres = isExpanded ? ALL_GENRES : POPULAR_GENRES;
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <label className="block text-sm font-medium text-gray-300">
-          Genres {selectedGenre && <span className="text-primary font-bold">({selectedGenre})</span>}
-        </label>
-        {selectedGenre && (
+    <div className="space-y-3 pt-1 border-t border-white/10">
+      <div className="flex items-center justify-between pt-2">
+        <div className="flex items-center gap-2">
+          <label className="text-sm font-semibold text-gray-200">Genres</label>
+          {selectedGenres.length > 0 && (
+            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary/20 border border-primary/40 text-[11px] font-bold text-primary">
+              {selectedGenres.length}
+            </span>
+          )}
+        </div>
+        {selectedGenres.length > 0 && (
           <button
             type="button"
             onClick={() => onSelectGenre('')}
-            className="text-xs text-primary hover:text-primary/80 flex items-center gap-0.5 cursor-pointer"
+            className="text-xs font-medium text-gray-400 hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
           >
-            <XMarkIcon className="w-3 h-3" />
+            <XMarkIcon className="w-3.5 h-3.5" />
             <span>Clear</span>
           </button>
         )}
       </div>
 
+      {/* Selected Summary Hint */}
+      {selectedGenres.length === 0 && (
+        <p className="text-[11px] text-gray-500 -mt-1">Select one or more genres</p>
+      )}
+
       {/* Genre Pills */}
-      <div className="flex flex-wrap gap-1.5 max-h-[320px] overflow-y-auto scrollbar-thin pr-1">
+      <div className="flex flex-wrap gap-2">
         {displayedGenres.map((genre) => {
-          const isSelected = selectedGenre?.toLowerCase() === genre.toLowerCase();
+          const active = isGenreSelected(genre);
           return (
             <button
               key={genre}
               type="button"
-              onClick={() => onSelectGenre(isSelected ? '' : genre)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-primary text-white shadow-md font-bold'
-                  : 'bg-dark-100 text-gray-300 hover:bg-dark-300 hover:text-white border border-white/5'
+              onClick={() => handleToggleGenre(genre)}
+              aria-pressed={active}
+              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer border ${
+                active
+                  ? 'bg-primary text-white border-primary shadow-md shadow-primary/25 font-semibold'
+                  : 'bg-dark-100/80 text-gray-300 border-white/10 hover:border-primary/50 hover:text-white hover:bg-dark-300/80'
               }`}
             >
-              {genre}
+              {active && <CheckIcon className="w-3 h-3 stroke-[2.5]" />}
+              <span>{genre}</span>
             </button>
           );
         })}
@@ -62,13 +95,13 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-center gap-1.5 pt-1.5 text-xs text-primary hover:text-primary/80 font-semibold transition-colors cursor-pointer"
+        className="w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-dark-100/50 hover:bg-dark-300/60 border border-white/5 text-xs text-gray-300 hover:text-white font-medium transition-colors cursor-pointer"
       >
-        <span>{isExpanded ? 'Show Fewer Genres' : `Show All ${ALL_GENRES.length} Genres`}</span>
+        <span>{isExpanded ? 'Show Fewer' : `Show All ${ALL_GENRES.length} Genres`}</span>
         {isExpanded ? (
-          <ChevronUpIcon className="w-3.5 h-3.5" />
+          <ChevronUpIcon className="w-3.5 h-3.5 text-primary" />
         ) : (
-          <ChevronDownIcon className="w-3.5 h-3.5" />
+          <ChevronDownIcon className="w-3.5 h-3.5 text-primary" />
         )}
       </button>
     </div>
