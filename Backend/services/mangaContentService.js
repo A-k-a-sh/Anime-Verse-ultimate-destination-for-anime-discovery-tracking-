@@ -83,6 +83,33 @@ function parseChapterNumber(chStr) {
   return match ? parseFloat(match[0]) : 0;
 }
 
+// Normalize title for strict similarity comparisons
+const normalizeTitle = (str) =>
+  String(str || '')
+    .toLowerCase()
+    .replace(/[^\w\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+// Prevent loose single-word collisions (e.g. "NARUTO: SHADOW RISING" matching "Naruto")
+const isStrongTitleMatch = (targetTitle, candidateTitle) => {
+  const normTarget = normalizeTitle(targetTitle);
+  const normCand = normalizeTitle(candidateTitle);
+  if (!normTarget || !normCand) return false;
+  if (normTarget === normCand) return true;
+
+  const targetWords = normTarget.split(' ').filter(Boolean);
+  const candWords = normCand.split(' ').filter(Boolean);
+  if (targetWords.length === 1) {
+    return normCand === normTarget;
+  }
+
+  const candSet = new Set(candWords);
+  const overlap = targetWords.filter((w) => candSet.has(w)).length;
+  const ratio = overlap / Math.max(targetWords.length, candWords.length);
+  return ratio >= 0.7;
+};
+
 // =========================================================================
 // PROVIDER 1: MANGADEX ADAPTER
 // =========================================================================
@@ -112,10 +139,20 @@ async function fetchFromMangaDex(malId, mangaTitle) {
     }
     if (!mangaList.length) return null;
 
-    // Match by MAL link or first item
+    // Match by MAL link first; otherwise require a strong title match
     let match = mangaList.find(m => m.attributes?.links?.mal === String(malId));
     if (!match) {
-      match = mangaList[0];
+      match = mangaList.find((m) => {
+        const titles = [
+          ...Object.values(m.attributes?.title || {}),
+          ...(m.attributes?.altTitles || []).flatMap((t) => Object.values(t || {}))
+        ];
+        return titles.some((t) => isStrongTitleMatch(cleanTitle, t));
+      });
+    }
+    if (!match) {
+      console.log(`[MangaDex] No confident title match found for "${cleanTitle}" (MAL ${malId})`);
+      return null;
     }
     const mangaDexId = match.id;
 
@@ -265,7 +302,13 @@ async function fetchFromMangaPill(mangaTitle) {
     };
 
     candidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
-    const mangaPath = candidates[0].path;
+    const best = candidates[0];
+    const bestSlug = best.path.split('/').pop().replace(/-/g, ' ');
+    if (!isStrongTitleMatch(cleanTitle, best.text) && !isStrongTitleMatch(cleanTitle, bestSlug)) {
+      console.log(`[MangaPill] Rejecting weak match "${best.text}" for "${cleanTitle}"`);
+      return null;
+    }
+    const mangaPath = best.path;
     const detailUrl = `${MANGAPILL_BASE}${mangaPath}`;
     const detailHtml = await fetchHtml(detailUrl, { timeout: 10000 });
 
