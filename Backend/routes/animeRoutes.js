@@ -10,6 +10,7 @@ const {
   getAnimeEpisodes,
   getAnimeRecommendations,
   getAnimeRelations,
+  getAnimeExtras,
   getAnimeReviews,
   getSeasonalAnime,
   getTopAnime,
@@ -41,6 +42,7 @@ router.get('/:id/episodes', getAnimeEpisodes);
 router.get('/:id/stream/:episode', getAnimeStreamSource);
 router.get('/:id/recommendations', getAnimeRecommendations);
 router.get('/:id/relations', getAnimeRelations);
+router.get('/:id/extras', getAnimeExtras);
 router.get('/:id/reviews', getAnimeReviews);
 router.get('/:id', getAnimeById);
 router.get('/', getAllAnime);

@@ -1,4 +1,5 @@
 const Manga = require('../models/Manga');
+const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
 const mangaContentService = require('../services/mangaContentService');
@@ -316,6 +317,56 @@ const getMangaCharacters = async (req, res, next) => {
     });
   } catch (error) {
     next(error);
+  }
+};
+
+const ACTIVE_EXTRAS_TTL_MS = 24 * 60 * 60 * 1000; // 24h for publishing/upcoming
+const COMPLETED_EXTRAS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d for completed
+
+// @desc    Get batched manga extras (characters, pictures, recommendations, relations)
+//          from MongoDB cache with SWR refresh & 1 single AniList GraphQL query on miss/stale
+// @route   GET /api/manga/:id/extras
+// @access  Public
+const getMangaExtras = async (req, res, next) => {
+  try {
+    const malId = parseInt(req.params.id);
+    if (isNaN(malId)) {
+      return res.status(400).json({ success: false, message: 'Invalid manga ID' });
+    }
+
+    const cached = await MediaExtrasCache.findOne({ mediaType: 'manga', malId }).lean();
+    if (cached) {
+      res.json({ success: true, data: cached, cached: true });
+
+      const manga = await Manga.findOne({ malId }).select('status').lean();
+      const s = (manga?.status || '').toLowerCase();
+      const isActive = s === 'publishing' || s === 'releasing' || s === 'upcoming' || s === 'not yet published';
+      const ttl = isActive ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
+      const age = Date.now() - new Date(cached.updatedAt || 0).getTime();
+
+      if (age > ttl) {
+        aniListApi.fetchMangaExtras(malId).catch((err) => {
+          console.warn(`Background extras refresh failed for manga ${malId}:`, err.message);
+        });
+      }
+      return;
+    }
+
+    const fresh = await aniListApi.fetchMangaExtras(malId);
+    if (!fresh) {
+      return res.status(404).json({ success: false, message: 'Manga extras not found' });
+    }
+    return res.json({ success: true, data: fresh, cached: false });
+  } catch (error) {
+    const status = error.statusCode === 429 ? 429 : 502;
+    console.error(`Error fetching extras for manga ${req.params.id}:`, error.message);
+    return res.status(status).json({
+      success: false,
+      code: status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_ERROR',
+      message: status === 429
+        ? 'AniList rate limit reached. Please retry in a moment.'
+        : 'Unable to load manga extras right now.'
+    });
   }
 };
 
@@ -771,6 +822,7 @@ module.exports = {
   getMangaCharacters,
   getMangaRecommendations,
   getMangaRelations,
+  getMangaExtras,
   getTopManga,
   getTrendingManga,
   getRandomManga,

@@ -1,4 +1,5 @@
 const Anime = require('../models/Anime');
+const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
 
@@ -520,6 +521,56 @@ const getAnimeEpisodes = async (req, res, next) => {
   }
 };
 
+const ACTIVE_EXTRAS_TTL_MS = 24 * 60 * 60 * 1000; // 24h for airing/upcoming
+const COMPLETED_EXTRAS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d for completed
+
+// @desc    Get batched anime extras (characters, staff, pictures, reviews, recommendations, relations)
+//          from MongoDB cache with SWR refresh & 1 single AniList GraphQL query on miss/stale
+// @route   GET /api/anime/:id/extras
+// @access  Public
+const getAnimeExtras = async (req, res, next) => {
+  try {
+    const malId = parseInt(req.params.id);
+    if (isNaN(malId)) {
+      return res.status(400).json({ success: false, message: 'Invalid anime ID' });
+    }
+
+    const cached = await MediaExtrasCache.findOne({ mediaType: 'anime', malId }).lean();
+    if (cached) {
+      res.json({ success: true, data: cached, cached: true });
+
+      const anime = await Anime.findOne({ malId }).select('status').lean();
+      const s = (anime?.status || '').toLowerCase();
+      const isActive = s === 'airing' || s === 'currently airing' || s === 'upcoming' || s === 'not yet aired';
+      const ttl = isActive ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
+      const age = Date.now() - new Date(cached.updatedAt || 0).getTime();
+
+      if (age > ttl) {
+        aniListApi.fetchAnimeExtras(malId).catch((err) => {
+          console.warn(`Background extras refresh failed for anime ${malId}:`, err.message);
+        });
+      }
+      return;
+    }
+
+    const fresh = await aniListApi.fetchAnimeExtras(malId);
+    if (!fresh) {
+      return res.status(404).json({ success: false, message: 'Anime extras not found' });
+    }
+    return res.json({ success: true, data: fresh, cached: false });
+  } catch (error) {
+    const status = error.statusCode === 429 ? 429 : 502;
+    console.error(`Error fetching extras for anime ${req.params.id}:`, error.message);
+    return res.status(status).json({
+      success: false,
+      code: status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_ERROR',
+      message: status === 429
+        ? 'AniList rate limit reached. Please retry in a moment.'
+        : 'Unable to load anime extras right now.'
+    });
+  }
+};
+
 // @desc    Get anime relations (same-type seasons, prequels, sequels, side stories)
 // @route   GET /api/anime/:id/relations
 // @access  Public
@@ -907,6 +958,7 @@ module.exports = {
   getAnimeEpisodes,
   getAnimeRecommendations,
   getAnimeRelations,
+  getAnimeExtras,
   getAnimeReviews,
   getSeasonalAnime,
   getTopAnime,

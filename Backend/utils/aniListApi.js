@@ -2,6 +2,7 @@ const axios = require('axios');
 const Anime = require('../models/Anime');
 const Manga = require('../models/Manga');
 const Character = require('../models/Character');
+const MediaExtrasCache = require('../models/MediaExtrasCache');
 const { resolveGenreName } = require('./genreMap');
 
 const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
@@ -1237,6 +1238,349 @@ const fetchMediaRelations = async (malId, mediaType) => {
     });
 };
 
+const mapRelationEdges = (edges, mediaType, numericId) => {
+  const seen = new Set();
+  return (edges || [])
+    .filter((edge) => {
+      const node = edge?.node;
+      if (!node || !node.idMal) return false;
+      if (node.type !== mediaType) return false;
+      if (!RELATION_ORDER[edge.relationType]) return false;
+      if (node.idMal === numericId || seen.has(node.idMal)) return false;
+      seen.add(node.idMal);
+      return true;
+    })
+    .map((edge) => {
+      const n = edge.node;
+      return {
+        malId: n.idMal,
+        anilistId: n.id,
+        type: n.type,
+        format: n.format || n.type,
+        relationType: edge.relationType,
+        title: n.title?.english || n.title?.romaji || 'Unknown Title',
+        titleEnglish: n.title?.english || null,
+        titleRomaji: n.title?.romaji || null,
+        imageUrl: n.coverImage?.extraLarge || n.coverImage?.large || null,
+        episodes: n.episodes || null,
+        chapters: n.chapters || null,
+        status: mapAnimeStatus(n.status),
+        year: n.seasonYear || n.startDate?.year || null,
+        score: n.averageScore ? n.averageScore / 10 : null
+      };
+    })
+    .sort((a, b) => {
+      const orderDiff = (RELATION_ORDER[a.relationType] || 99) - (RELATION_ORDER[b.relationType] || 99);
+      if (orderDiff !== 0) return orderDiff;
+      return (a.year || 9999) - (b.year || 9999);
+    });
+};
+
+const fetchAnimeExtras = async (malId) => {
+  const numericId = parseInt(malId);
+  if (isNaN(numericId)) return null;
+
+  const query = `
+    query ($idMal: Int) {
+      Media(idMal: $idMal, type: ANIME) {
+        bannerImage
+        coverImage { extraLarge large }
+        characters(sort: ROLE, perPage: 16) {
+          edges {
+            role
+            node {
+              id
+              name { full native }
+              image { large }
+            }
+            voiceActors(language: JAPANESE, sort: RELEVANCE) {
+              id
+              name { full }
+              image { large }
+            }
+          }
+        }
+        staff(perPage: 12) {
+          edges {
+            role
+            node {
+              id
+              name { full }
+              image { large }
+            }
+          }
+        }
+        reviews(perPage: 6, sort: RATING_DESC) {
+          nodes {
+            id
+            summary
+            body
+            score
+            createdAt
+            user {
+              name
+              avatar { large }
+            }
+          }
+        }
+        recommendations(perPage: 10, sort: RATING_DESC) {
+          nodes {
+            mediaRecommendation {
+              id
+              idMal
+              title { english romaji }
+              coverImage { large }
+              averageScore
+            }
+          }
+        }
+        relations {
+          edges {
+            relationType(version: 2)
+            node {
+              id
+              idMal
+              type
+              format
+              status
+              episodes
+              chapters
+              seasonYear
+              startDate { year }
+              averageScore
+              title { english romaji }
+              coverImage { large extraLarge }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { idMal: numericId });
+  const media = data?.Media;
+  if (!media) return null;
+
+  const characters = (media.characters?.edges || []).map((edge) => ({
+    role: edge.role === 'MAIN' ? 'Main' : 'Supporting',
+    character: {
+      mal_id: edge.node?.id,
+      name: edge.node?.name?.full || edge.node?.name?.native,
+      images: { jpg: { image_url: edge.node?.image?.large } }
+    },
+    voice_actors: (edge.voiceActors || []).map((va) => ({
+      person: {
+        name: va.name?.full,
+        images: { jpg: { image_url: va.image?.large } }
+      },
+      language: 'Japanese'
+    }))
+  }));
+
+  const staff = (media.staff?.edges || []).map((edge) => ({
+    person: {
+      name: edge.node?.name?.full,
+      images: { jpg: { image_url: edge.node?.image?.large } }
+    },
+    positions: [edge.role]
+  }));
+
+  const pictures = [];
+  if (media.bannerImage) {
+    pictures.push({ jpg: { large_image_url: media.bannerImage, image_url: media.bannerImage } });
+  }
+  const cover = media.coverImage?.extraLarge || media.coverImage?.large;
+  if (cover) {
+    pictures.push({ jpg: { large_image_url: cover, image_url: cover } });
+  }
+
+  const reviews = (media.reviews?.nodes || []).map((r) => ({
+    user: {
+      username: r.user?.name || 'AnimeFan',
+      images: { jpg: { image_url: r.user?.avatar?.large || 'https://via.placeholder.com/40' } }
+    },
+    date: new Date(r.createdAt * 1000).toISOString(),
+    score: Math.round((r.score || 0) / 10),
+    review: r.summary || (r.body ? r.body.slice(0, 300) : '')
+  }));
+
+  let recommendations = (media.recommendations?.nodes || [])
+    .filter((n) => n.mediaRecommendation && n.mediaRecommendation.idMal)
+    .map((n) => ({
+      entry: {
+        malId: n.mediaRecommendation.idMal,
+        mal_id: n.mediaRecommendation.idMal,
+        title: n.mediaRecommendation.title?.english || n.mediaRecommendation.title?.romaji,
+        imageUrl: n.mediaRecommendation.coverImage?.large,
+        score: n.mediaRecommendation.averageScore ? n.mediaRecommendation.averageScore / 10 : null
+      }
+    }));
+
+  if (recommendations.length === 0) {
+    const currentAnime = await Anime.findOne({ malId: numericId }).select('genres');
+    if (currentAnime?.genres?.length > 0) {
+      const localRecs = await Anime.find({
+        genres: { $in: currentAnime.genres },
+        malId: { $ne: numericId }
+      }).sort({ score: -1 }).limit(10);
+      recommendations = localRecs.map((a) => ({
+        entry: {
+          malId: a.malId,
+          mal_id: a.malId,
+          title: a.title,
+          imageUrl: a.imageUrl,
+          score: a.score
+        }
+      }));
+    }
+  }
+
+  const relations = mapRelationEdges(media.relations?.edges, 'ANIME', numericId);
+
+  const payload = {
+    mediaType: 'anime',
+    malId: numericId,
+    characters,
+    staff,
+    pictures,
+    reviews,
+    recommendations,
+    relations,
+    updatedAt: new Date()
+  };
+
+  await MediaExtrasCache.findOneAndUpdate(
+    { mediaType: 'anime', malId: numericId },
+    payload,
+    { upsert: true, new: true }
+  );
+
+  return payload;
+};
+
+const fetchMangaExtras = async (malId) => {
+  const numericId = parseInt(malId);
+  if (isNaN(numericId)) return null;
+
+  const query = `
+    query ($idMal: Int) {
+      Media(idMal: $idMal, type: MANGA) {
+        bannerImage
+        coverImage { extraLarge large }
+        characters(sort: ROLE, perPage: 12) {
+          edges {
+            role
+            node {
+              id
+              name { full native }
+              image { large }
+            }
+          }
+        }
+        recommendations(perPage: 10, sort: RATING_DESC) {
+          nodes {
+            mediaRecommendation {
+              id
+              idMal
+              title { english romaji }
+              coverImage { large }
+              averageScore
+            }
+          }
+        }
+        relations {
+          edges {
+            relationType(version: 2)
+            node {
+              id
+              idMal
+              type
+              format
+              status
+              episodes
+              chapters
+              seasonYear
+              startDate { year }
+              averageScore
+              title { english romaji }
+              coverImage { large extraLarge }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await queryAniList(query, { idMal: numericId });
+  const media = data?.Media;
+  if (!media) return null;
+
+  const characters = (media.characters?.edges || []).map((edge) => ({
+    role: edge.role === 'MAIN' ? 'Main' : 'Supporting',
+    character: {
+      mal_id: edge.node?.id,
+      name: edge.node?.name?.full || edge.node?.name?.native,
+      images: { jpg: { image_url: edge.node?.image?.large } }
+    },
+    voice_actors: []
+  }));
+
+  const pictures = [];
+  if (media.bannerImage) {
+    pictures.push({ jpg: { large_image_url: media.bannerImage, image_url: media.bannerImage } });
+  }
+  const cover = media.coverImage?.extraLarge || media.coverImage?.large;
+  if (cover) {
+    pictures.push({ jpg: { large_image_url: cover, image_url: cover } });
+  }
+
+  let recommendations = (media.recommendations?.nodes || [])
+    .filter((n) => n.mediaRecommendation && n.mediaRecommendation.idMal)
+    .map((n) => {
+      const m = n.mediaRecommendation;
+      return {
+        malId: m.idMal,
+        title: m.title?.english || m.title?.romaji || 'Unknown Title',
+        titleEnglish: m.title?.english || null,
+        titleRomaji: m.title?.romaji || null,
+        imageUrl: m.coverImage?.large || null,
+        score: m.averageScore ? m.averageScore / 10 : null
+      };
+    });
+
+  if (recommendations.length === 0) {
+    const current = await Manga.findOne({ malId: numericId }).select('genres');
+    if (current?.genres?.length > 0) {
+      recommendations = await Manga.find({
+        genres: { $in: current.genres },
+        malId: { $ne: numericId }
+      }).sort({ score: -1 }).limit(10).lean();
+    }
+  }
+
+  const relations = mapRelationEdges(media.relations?.edges, 'MANGA', numericId);
+
+  const payload = {
+    mediaType: 'manga',
+    malId: numericId,
+    characters,
+    staff: [],
+    pictures,
+    reviews: [],
+    recommendations,
+    relations,
+    updatedAt: new Date()
+  };
+
+  await MediaExtrasCache.findOneAndUpdate(
+    { mediaType: 'manga', malId: numericId },
+    payload,
+    { upsert: true, new: true }
+  );
+
+  return payload;
+};
+
 const getAnimeRelations = async (malId) => fetchMediaRelations(malId, 'ANIME');
 const getMangaRelations = async (malId) => fetchMediaRelations(malId, 'MANGA');
 
@@ -1967,6 +2311,7 @@ module.exports = {
   getAnimeEpisodes,
   getAnimeRecommendations,
   getAnimeRelations,
+  fetchAnimeExtras,
   getAnimeReviews,
   getHentaiAnime,
   syncCurrentlyAiring,
@@ -1981,6 +2326,7 @@ module.exports = {
   getMangaCharacters,
   getMangaRecommendations,
   getMangaRelations,
+  fetchMangaExtras,
   getHentaiManga,
 
   // Character
