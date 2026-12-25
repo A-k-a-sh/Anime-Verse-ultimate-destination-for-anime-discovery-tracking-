@@ -86,7 +86,7 @@ const AdultStreamNotice = ({ anime }) => {
       {isOpen && (
         <div className="mt-3 pt-3 border-t border-white/5 space-y-3">
           <p className="text-gray-400 leading-relaxed text-xs">
-            Standard video servers (Server 1 & Server 2) frequently restrict or do not host explicit 18+ (Rx) content. If this video returns a 404 error or does not play, you may find full streams on dedicated adult networks:
+            AnimeVerse Native supports many 18+ (Rx) titles automatically, while fallback embed servers (Server 1–3) usually restrict explicit content. If this episode isn&apos;t available or fails to load, you can also check dedicated adult networks:
           </p>
 
           {/* Platform External Links */}
