@@ -14,6 +14,7 @@ import PlayerControls from '../components/watch/PlayerControls';
 import EpisodeSelector from '../components/watch/EpisodeSelector';
 import CinemaOverlay from '../components/watch/CinemaOverlay';
 import RelatedAnimeList from '../components/watch/RelatedAnimeList';
+import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
 import AdultStreamNotice from '../components/watch/AdultStreamNotice';
 
 // Icons
@@ -34,9 +35,11 @@ const Watch = () => {
   // Core Data States
   const [anime, setAnime] = useState(null);
   const [recommendations, setRecommendations] = useState([]);
+  const [relations, setRelations] = useState([]);
   const [episodeList, setEpisodeList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingRecs, setLoadingRecs] = useState(false);
+  const [loadingRelations, setLoadingRelations] = useState(false);
   const [error, setError] = useState(null);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
 
@@ -120,14 +123,17 @@ const Watch = () => {
     const fetchRecs = async () => {
       try {
         setLoadingRecs(true);
-        const res = await animeService.getRecommendations(id);
+        setLoadingRelations(true);
+        const res = await animeService.getExtras(id);
         if (res.success && res.data) {
-          setRecommendations(res.data);
+          setRecommendations(res.data.recommendations || []);
+          setRelations(res.data.relations || []);
         }
       } catch (err) {
-        console.warn('Could not load recommendations:', err);
+        console.warn('Could not load anime extras:', err);
       } finally {
         setLoadingRecs(false);
+        setLoadingRelations(false);
       }
     };
 
@@ -621,6 +627,13 @@ const Watch = () => {
                   <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/5" />
                 </div>
 
+                {/* Seasons & Related */}
+                <RelatedSeasonsSection
+                  relations={relations}
+                  type="anime"
+                  loading={loadingRelations}
+                />
+
                 {/* Recommendations */}
                 <RelatedAnimeList
                   recommendations={recommendations}
@@ -819,6 +832,13 @@ const Watch = () => {
                 {/* Disqus Thread Placeholder */}
                 <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/5" />
               </div>
+
+              {/* Seasons & Related */}
+              <RelatedSeasonsSection
+                relations={relations}
+                type="anime"
+                loading={loadingRelations}
+              />
 
               {/* Related / Recommendations */}
               <RelatedAnimeList
