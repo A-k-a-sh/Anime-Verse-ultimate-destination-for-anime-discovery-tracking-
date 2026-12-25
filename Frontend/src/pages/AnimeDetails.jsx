@@ -228,7 +228,8 @@ const AnimeDetails = () => {
     );
   }
 
-  const backdropUrl = anime.bannerImage || anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
+  const posterUrl = anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
+  const backdropUrl = anime.bannerImage || posterUrl;
   const trailerUrl = anime.trailerUrl || anime.trailer?.embed_url;
   const synopsis = anime.synopsis || 'No synopsis available.';
   const shouldTruncateSynopsis = synopsis.length > 300;
@@ -296,7 +297,7 @@ const AnimeDetails = () => {
           <div className="flex items-end gap-6">
             {/* Poster Thumbnail */}
             <img
-              src={backdropUrl}
+              src={posterUrl}
               alt={anime.title}
               className="hidden md:block w-48 h-72 object-cover rounded-lg shadow-2xl border-4 border-white/10"
             />
