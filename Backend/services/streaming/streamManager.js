@@ -9,6 +9,13 @@ const { extractAnimeEmbedStream } = require('./animeEmbedExtractor');
 const { extractHentaiMamaStream } = require('./hentaiMamaExtractor');
 const { fetchSkipTimes } = require('./aniSkipService');
 
+const EXPIRY_BUFFER_MS = 5 * 60 * 1000; // Re-extract if signed URL expires within 5 minutes
+
+function isStreamExpired(streamData) {
+  if (!streamData || !streamData.expiresAt) return false;
+  return Number(streamData.expiresAt) - Date.now() < EXPIRY_BUFFER_MS;
+}
+
 function isAdultDoc(animeDoc) {
   if (!animeDoc) return false;
   if (animeDoc.isAdult === true) return true;
@@ -44,7 +51,7 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
       track
     }).lean();
 
-    if (cached && cached.data && cached.data.streamUrl) {
+    if (cached && cached.data && cached.data.streamUrl && !isStreamExpired(cached.data)) {
       let result = cached.data;
       // Backfill AniSkip timestamps once for older cache entries lacking intro/outro
       if (!result.skipChecked && (!result.intro || !result.outro)) {
@@ -71,7 +78,7 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
   try {
     animeDoc = await Anime.findOne(
       { malId: numMalId },
-      'anilistId title titleEnglish rating genres isAdult'
+      'anilistId title titleEnglish rating genres isAdult year episodes'
     ).lean();
   } catch (docErr) {
     console.warn(`[StreamManager] Anime lookup warning: ${docErr.message}`);
@@ -79,12 +86,13 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
 
   const adultTitle = isAdultDoc(animeDoc);
   const candidateTitles = [animeDoc?.title, animeDoc?.titleEnglish].filter(Boolean);
+  const matchMeta = { year: animeDoc?.year || null, episodes: animeDoc?.episodes || null };
 
   // Fast path for adult/hentai titles: try HentaiMama first to avoid waiting on Zoko/AnimeEmbed timeouts
   if (adultTitle && candidateTitles.length > 0) {
     try {
       console.log(`[StreamManager] Attempting HentaiMama (adult fast-path) for MAL ${numMalId} Ep ${numEpisode}...`);
-      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles);
+      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles, matchMeta);
       if (hmResult && hmResult.streamUrl) {
         const enriched = { ...hmResult, skipChecked: true };
         AnimeStreamCache.findOneAndUpdate(
@@ -180,7 +188,7 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
   // 4. Tier 3: HentaiMama fallback (if not already tried via adult fast-path)
   if (!adultTitle && candidateTitles.length > 0) {
     try {
-      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles);
+      const hmResult = await extractHentaiMamaStream(numMalId, numEpisode, candidateTitles, matchMeta);
       if (hmResult && hmResult.streamUrl) {
         const enriched = { ...hmResult, skipChecked: true };
         AnimeStreamCache.findOneAndUpdate(
