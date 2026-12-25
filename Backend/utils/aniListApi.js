@@ -6,11 +6,69 @@ const { resolveGenreName } = require('./genreMap');
 
 const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
 const REQUEST_TIMEOUT = 8000;
+const ANILIST_MAX_CONCURRENT = 4;
+const ANILIST_MAX_RETRY_WAIT_MS = 6000;
 
-/**
- * Execute GraphQL Query against AniList
- */
-const queryAniList = async (query, variables = {}) => {
+// Lightweight header-aware rate-limit queue for AniList GraphQL
+const aniListQueue = [];
+let activeAniListRequests = 0;
+let aniListRemaining = 90;
+let aniListPauseUntil = 0;
+let queueTimer = null;
+
+const scheduleQueue = (delayMs = 0) => {
+  if (queueTimer) return;
+  queueTimer = setTimeout(() => {
+    queueTimer = null;
+    drainAniListQueue();
+  }, Math.max(0, delayMs));
+};
+
+const drainAniListQueue = () => {
+  if (aniListQueue.length === 0) return;
+
+  const now = Date.now();
+  if (now < aniListPauseUntil) {
+    scheduleQueue(aniListPauseUntil - now);
+    return;
+  }
+
+  while (activeAniListRequests < ANILIST_MAX_CONCURRENT && aniListQueue.length > 0) {
+    // Pace slightly when approaching AniList's rate limit
+    if (aniListRemaining <= 10 && activeAniListRequests > 0) {
+      scheduleQueue(300);
+      return;
+    }
+
+    const task = aniListQueue.shift();
+    activeAniListRequests++;
+    task()
+      .finally(() => {
+        activeAniListRequests--;
+        const paceDelay = aniListRemaining <= 10 ? 300 : 0;
+        if (paceDelay > 0) {
+          scheduleQueue(paceDelay);
+        } else {
+          drainAniListQueue();
+        }
+      });
+  }
+};
+
+const enqueueAniListRequest = (fn) =>
+  new Promise((resolve, reject) => {
+    aniListQueue.push(() => fn().then(resolve, reject));
+    drainAniListQueue();
+  });
+
+const updateRateLimitState = (headers = {}) => {
+  const rem = parseInt(headers['x-ratelimit-remaining'], 10);
+  if (!isNaN(rem)) {
+    aniListRemaining = rem;
+  }
+};
+
+const executeAniListAttempt = async (query, variables, attempt) => {
   try {
     const response = await axios.post(
       ANILIST_URL,
@@ -24,13 +82,36 @@ const queryAniList = async (query, variables = {}) => {
         timeout: REQUEST_TIMEOUT
       }
     );
+    updateRateLimitState(response.headers);
     return response.data.data;
   } catch (error) {
+    updateRateLimitState(error.response?.headers);
+    const status = error.response?.status;
+
+    if (status === 429 && attempt < 1) {
+      const retryAfterSec = parseInt(error.response?.headers?.['retry-after'], 10);
+      const rawWaitMs = !isNaN(retryAfterSec) ? retryAfterSec * 1000 : 2000;
+      const waitMs = Math.min(Math.max(rawWaitMs, 1000), ANILIST_MAX_RETRY_WAIT_MS);
+      aniListRemaining = 0;
+      aniListPauseUntil = Date.now() + waitMs;
+      console.warn(`AniList 429 rate limited — pausing queue for ${waitMs}ms and retrying once.`);
+      await new Promise((r) => setTimeout(r, waitMs));
+      return executeAniListAttempt(query, variables, attempt + 1);
+    }
+
     const errMsg = error.response?.data?.errors?.[0]?.message || error.message;
-    console.error(`AniList API Error: ${errMsg}`);
-    throw new Error(errMsg);
+    console.error(`AniList API Error (${status || 'network'}): ${errMsg}`);
+    const wrapped = new Error(errMsg);
+    wrapped.statusCode = status || 502;
+    throw wrapped;
   }
 };
+
+/**
+ * Execute GraphQL Query against AniList with header-aware pacing & bounded 429 retry
+ */
+const queryAniList = (query, variables = {}) =>
+  enqueueAniListRequest(() => executeAniListAttempt(query, variables, 0));
 
 // Map AniList anime status to AnimeVerse Mongoose status enum
 const mapAnimeStatus = (status) => {
