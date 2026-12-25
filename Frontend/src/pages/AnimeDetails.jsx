@@ -70,6 +70,8 @@ const AnimeDetails = () => {
     } catch (err) {
       if (!isActiveCheck()) return;
       const status = err?.response?.status;
+      // 404 simply means AniList has no extras record for this title yet
+      if (status === 404) return;
       setExtrasError({
         status,
         message: status === 429

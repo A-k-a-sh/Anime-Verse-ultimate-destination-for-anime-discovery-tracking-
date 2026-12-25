@@ -1276,13 +1276,29 @@ const mapRelationEdges = (edges, mediaType, numericId) => {
     });
 };
 
+// Helper: try AniList query by MAL id first, then fall back to AniList id (for upcoming/unmapped titles where idMal is null)
+const queryMediaWithIdFallback = async (buildQuery, mediaType, numericId) => {
+  try {
+    const data = await queryAniList(buildQuery('idMal'), { id: numericId });
+    if (data?.Media) return data;
+  } catch (err) {
+    if (err.statusCode !== 404) throw err;
+  }
+  try {
+    return await queryAniList(buildQuery('id'), { id: numericId });
+  } catch (err) {
+    if (err.statusCode === 404) return null;
+    throw err;
+  }
+};
+
 const fetchAnimeExtras = async (malId) => {
   const numericId = parseInt(malId);
   if (isNaN(numericId)) return null;
 
-  const query = `
-    query ($idMal: Int) {
-      Media(idMal: $idMal, type: ANIME) {
+  const buildQuery = (idField) => `
+    query ($id: Int) {
+      Media(${idField}: $id, type: ANIME) {
         bannerImage
         coverImage { extraLarge large }
         characters(sort: ROLE, perPage: 16) {
@@ -1357,7 +1373,7 @@ const fetchAnimeExtras = async (malId) => {
     }
   `;
 
-  const data = await queryAniList(query, { idMal: numericId });
+  const data = await queryMediaWithIdFallback(buildQuery, 'ANIME', numericId);
   const media = data?.Media;
   if (!media) return null;
 
@@ -1462,9 +1478,9 @@ const fetchMangaExtras = async (malId) => {
   const numericId = parseInt(malId);
   if (isNaN(numericId)) return null;
 
-  const query = `
-    query ($idMal: Int) {
-      Media(idMal: $idMal, type: MANGA) {
+  const buildQuery = (idField) => `
+    query ($id: Int) {
+      Media(${idField}: $id, type: MANGA) {
         bannerImage
         coverImage { extraLarge large }
         characters(sort: ROLE, perPage: 12) {
@@ -1511,7 +1527,7 @@ const fetchMangaExtras = async (malId) => {
     }
   `;
 
-  const data = await queryAniList(query, { idMal: numericId });
+  const data = await queryMediaWithIdFallback(buildQuery, 'MANGA', numericId);
   const media = data?.Media;
   if (!media) return null;
 
