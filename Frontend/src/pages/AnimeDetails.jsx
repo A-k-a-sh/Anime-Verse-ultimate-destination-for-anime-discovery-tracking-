@@ -46,21 +46,68 @@ const AnimeDetails = () => {
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [checkingWatchlist, setCheckingWatchlist] = useState(false);
   const [error, setError] = useState(null);
+  const [extrasError, setExtrasError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
 
+  const loadAnimeExtras = async (animeId, isActiveCheck = () => true) => {
+    setExtrasError(null);
+    setLoadingCharacters(true);
+    setLoadingStaff(true);
+    setLoadingRelations(true);
+    setLoadingRecommendations(true);
+    setLoadingReviews(true);
+
+    try {
+      const res = await animeService.getExtras(animeId);
+      if (!isActiveCheck()) return;
+      const extras = res?.data || {};
+      setCharacters(extras.characters || []);
+      setStaff(extras.staff || []);
+      setPictures(extras.pictures || []);
+      setRelations(extras.relations || []);
+      setRecommendations((extras.recommendations || []).slice(0, 10));
+      setReviews((extras.reviews || []).slice(0, 5));
+    } catch (err) {
+      if (!isActiveCheck()) return;
+      const status = err?.response?.status;
+      setExtrasError({
+        status,
+        message: status === 429
+          ? 'Extra details are temporarily rate-limited. Please wait a moment and retry.'
+          : 'Could not load characters, staff, and reviews right now.'
+      });
+    } finally {
+      if (isActiveCheck()) {
+        setLoadingCharacters(false);
+        setLoadingStaff(false);
+        setLoadingRelations(false);
+        setLoadingRecommendations(false);
+        setLoadingReviews(false);
+      }
+    }
+  };
+
   useEffect(() => {
-    console.log('[AnimeDetails useEffect] Running with:', { id, isAuthenticated, authLoading });
+    let isMounted = true;
     const fetchAnimeDetails = async () => {
       try {
         setLoading(true);
         setError(null);
+        setExtrasError(null);
         setAnime(null);
+        setCharacters([]);
+        setStaff([]);
+        setPictures([]);
+        setRelations([]);
+        setRecommendations([]);
+        setReviews([]);
 
         // Fetch main anime data first
         let animeData;
         try {
           animeData = await animeService.getById(id);
         } catch (err) {
+          if (!isMounted) return;
           setError({
             status: err?.response?.status || null,
             message: err?.response?.data?.message || err?.message || 'Unable to load anime details.',
@@ -68,82 +115,22 @@ const AnimeDetails = () => {
           setLoading(false);
           return;
         }
+        if (!isMounted) return;
         setAnime(animeData.data);
-        // Main content is loaded, render page immediately
         setLoading(false);
 
-        // Fetch sub-resources in parallel non-blocking
-        setLoadingCharacters(true);
-        animeService.getCharacters(id)
-          .then(res => setCharacters(res.data || []))
-          .catch(err => { console.error('Error fetching characters:', err); setCharacters([]); })
-          .finally(() => setLoadingCharacters(false));
-
-        setLoadingStaff(true);
-        animeService.getStaff(id)
-          .then(res => setStaff(res.data || []))
-          .catch(err => { console.error('Error fetching staff:', err); setStaff([]); })
-          .finally(() => setLoadingStaff(false));
-
-        animeService.getPictures(id)
-          .then(res => setPictures(res.data || []))
-          .catch(err => { console.error('Error fetching pictures:', err); setPictures([]); });
-
-        // Fetch relations (same-type seasons / prequels / sequels)
-        setLoadingRelations(true);
-        animeService.getRelations(id)
-          .then(res => setRelations(res.data || []))
-          .catch(err => { console.error('Error fetching relations:', err); setRelations([]); })
-          .finally(() => setLoadingRelations(false));
-
-        // Load recommendations and reviews in background with retry logic
-        fetchRecommendationsWithRetry(id);
-        fetchReviewsWithRetry(id);
+        // Fetch all sub-resources in 1 batched request (MongoDB SWR + 1 AniList query on miss)
+        loadAnimeExtras(id, () => isMounted);
       } catch (error) {
         console.error('Error fetching anime details:', error);
-        setLoading(false);
-      }
-    };
-
-    const fetchRecommendationsWithRetry = async (animeId, retries = 2) => {
-      setLoadingRecommendations(true);
-      try {
-        await new Promise(resolve => setTimeout(resolve, 500)); // Non-blocking stagger
-        const recsData = await animeService.getRecommendations(animeId);
-        console.log('[AnimeDetails] Recommendations data:', recsData);
-        setRecommendations(recsData.data?.slice(0, 10) || []);
-      } catch (error) {
-        console.error('Error fetching recommendations:', error);
-        if (retries > 0) {
-          console.log(`Retrying recommendations... (${retries} attempts left)`);
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          return fetchRecommendationsWithRetry(animeId, retries - 1);
-        }
-      } finally {
-        setLoadingRecommendations(false);
-      }
-    };
-
-    const fetchReviewsWithRetry = async (animeId, retries = 2) => {
-      setLoadingReviews(true);
-      try {
-        await new Promise(resolve => setTimeout(resolve, 800)); // Non-blocking stagger
-        const reviewsData = await animeService.getReviews(animeId);
-        console.log('[AnimeDetails] Reviews data:', reviewsData);
-        setReviews(reviewsData.data?.slice(0, 5) || []);
-      } catch (error) {
-        console.error('Error fetching reviews:', error);
-        if (retries > 0) {
-          console.log(`Retrying reviews... (${retries} attempts left)`);
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          return fetchReviewsWithRetry(animeId, retries - 1);
-        }
-      } finally {
-        setLoadingReviews(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchAnimeDetails();
+    return () => {
+      isMounted = false;
+    };
   }, [id, retryCount]);
 
   // Separate useEffect for watchlist status check
@@ -438,6 +425,18 @@ const AnimeDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-8">
+            {extrasError && (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-200">
+                <span>{extrasError.message}</span>
+                <button
+                  type="button"
+                  onClick={() => loadAnimeExtras(id)}
+                  className="px-3 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             {/* Synopsis Card */}
             <section className="bg-dark-200 rounded-lg p-6">
               <h2 className="text-2xl font-bold text-white mb-4">Synopsis</h2>

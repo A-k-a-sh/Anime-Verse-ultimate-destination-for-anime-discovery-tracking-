@@ -37,7 +37,33 @@ const MangaDetails = () => {
   const [chapters, setChapters] = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(true);
   const [error, setError] = useState(null);
+  const [extrasError, setExtrasError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+
+  const loadMangaExtras = async (mangaId, isActiveCheck = () => true) => {
+    setExtrasError(null);
+    setLoadingRelations(true);
+    try {
+      const res = await mangaService.getExtras(mangaId);
+      if (!isActiveCheck()) return;
+      const extras = res?.data || {};
+      setCharacters(extras.characters || []);
+      setPictures(extras.pictures || []);
+      setRecommendations((extras.recommendations || []).slice(0, 10));
+      setRelations(extras.relations || []);
+    } catch (err) {
+      if (!isActiveCheck()) return;
+      const status = err?.response?.status;
+      setExtrasError({
+        status,
+        message: status === 429
+          ? 'Extra details are temporarily rate-limited. Please wait a moment and retry.'
+          : 'Could not load characters, pictures, and related manga right now.'
+      });
+    } finally {
+      if (isActiveCheck()) setLoadingRelations(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -66,22 +92,10 @@ const MangaDetails = () => {
         }
         if (!isMounted) return;
         setManga(mangaData.data);
+        setLoading(false);
 
-        // Fetch same-type relations in background
-        setLoadingRelations(true);
-        mangaService.getRelations(id)
-          .then(res => {
-            if (!isMounted) return;
-            setRelations(res?.data || []);
-          })
-          .catch(() => {
-            if (!isMounted) return;
-            setRelations([]);
-          })
-          .finally(() => {
-            if (!isMounted) return;
-            setLoadingRelations(false);
-          });
+        // Fetch characters, pictures, recommendations, and relations in 1 batched request
+        loadMangaExtras(id, () => isMounted);
 
         // Skip chapter fetch for unreleased manga
         const mangaStatus = (mangaData.data?.status || '').toLowerCase();
@@ -109,24 +123,6 @@ const MangaDetails = () => {
               setLoadingChapters(false);
             });
         }
-
-        // Helper function to add delay between requests
-        const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-        // Fetch remaining data sequentially with delays to avoid rate limiting
-        await delay(400);
-        const charactersData = await mangaService.getCharacters(id);
-        setCharacters(charactersData.data || []);
-
-        await delay(400);
-        const picturesData = await mangaService.getPictures(id);
-        console.log('[MangaDetails] Pictures data:', picturesData);
-        setPictures(picturesData.data || []);
-
-        await delay(400);
-        const recsData = await mangaService.getRecommendations(id);
-        console.log('[MangaDetails] Recommendations data:', recsData);
-        setRecommendations(recsData.data?.slice(0, 10) || []);
       } catch (error) {
         console.error('Error fetching manga details:', error);
         if (isMounted) setLoadingChapters(false);
@@ -287,6 +283,18 @@ const MangaDetails = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-8">
+            {extrasError && (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-200">
+                <span>{extrasError.message}</span>
+                <button
+                  type="button"
+                  onClick={() => loadMangaExtras(id)}
+                  className="px-3 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-3">
               {/* Primary Read CTA Button */}

@@ -123,6 +123,15 @@ export const mangaService = {
     });
   },
 
+  // Get batched manga extras (characters, pictures, recommendations, relations)
+  getExtras: async (id) => {
+    const cacheKey = `extras:${id}`;
+    return cachedFetch(cacheKey, async () => {
+      const response = await api.get(`/manga/${id}/extras`);
+      return response.data;
+    });
+  },
+
   // Get top manga
   getTop: async (params = {}) => {
     const cacheKey = `top:${JSON.stringify(params)}`;

@@ -163,6 +163,15 @@ export const animeService = {
     });
   },
 
+  // Get batched anime extras (characters, staff, pictures, reviews, recommendations, relations)
+  getExtras: async (id) => {
+    const cacheKey = `extras:${id}`;
+    return cachedFetch(cacheKey, async () => {
+      const response = await api.get(`/anime/${id}/extras`);
+      return response.data;
+    });
+  },
+
   // Get anime reviews (MAL)
   getReviews: async (id) => {
     const cacheKey = `reviews:${id}`;
