@@ -11,6 +11,13 @@ const USER_AGENT =
 
 const MATCH_THRESHOLD = 0.78;
 const NEGATIVE_CACHE_MS = 6 * 60 * 60 * 1000; // 6 hours
+const RETRY_DELAY_MS = 400;
+
+function createExtractorError(code, message) {
+  const err = new Error(message);
+  err.code = code;
+  return err;
+}
 
 function normalizeTitle(str) {
   if (!str) return '';
@@ -144,17 +151,29 @@ function parseSearchCandidates(html) {
   return [...byUrl.values()];
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 8000) {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url, { ...options, signal: controller.signal });
-    clearTimeout(timeoutId);
-    return res;
-  } catch (err) {
-    clearTimeout(timeoutId);
-    throw err;
+async function fetchWithTimeout(url, options = {}, timeoutMs = 8000, retries = 1) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { ...options, signal: controller.signal });
+      clearTimeout(timeoutId);
+      if ((res.status === 429 || res.status >= 500) && attempt < retries) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      clearTimeout(timeoutId);
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+        continue;
+      }
+    }
   }
+  throw createExtractorError('UPSTREAM_ERROR', `HentaiMama request failed: ${lastErr?.message || 'unknown error'}`);
 }
 
 async function saveMapping(malId, update) {
@@ -227,7 +246,8 @@ async function searchSeries(malId, titles, meta = {}) {
       confidence: Number(bestScore.toFixed(2)),
       negativeExpiresAt: new Date(Date.now() + NEGATIVE_CACHE_MS)
     });
-    throw new Error(`HentaiMama match not found for MAL ${malId} (best score: ${bestScore.toFixed(2)})`);
+    const code = best ? 'MATCH_LOW_CONFIDENCE' : 'NOT_FOUND';
+    throw createExtractorError(code, `HentaiMama match not found for MAL ${malId} (best score: ${bestScore.toFixed(2)})`);
   }
 
   await saveMapping(malId, {
@@ -261,7 +281,7 @@ async function resolvePostId(malId, seriesUrl, numEpisode) {
   const epRegex = new RegExp(`(?:episode-|ep-|[-/])${numEpisode}/?$`, 'i');
   const episodeUrl = epLinks.find((u) => epRegex.test(u));
   if (!episodeUrl) {
-    throw new Error(`Episode ${numEpisode} not found on HentaiMama (${epLinks.length} available)`);
+    throw createExtractorError('NOT_FOUND', `Episode ${numEpisode} not found on HentaiMama (${epLinks.length} available)`);
   }
 
   const epRes = await fetchWithTimeout(episodeUrl, {
@@ -271,12 +291,12 @@ async function resolvePostId(malId, seriesUrl, numEpisode) {
     }
   });
   if (!epRes.ok) {
-    throw new Error(`HentaiMama episode HTTP ${epRes.status}`);
+    throw createExtractorError('UPSTREAM_ERROR', `HentaiMama episode HTTP ${epRes.status}`);
   }
   const epHtml = await epRes.text();
   const postMatch = epHtml.match(/data-post=["'](\d+)["']/i);
   if (!postMatch) {
-    throw new Error('data-post ID not found on HentaiMama episode page');
+    throw createExtractorError('EMBED_MISSING', 'data-post ID not found on HentaiMama episode page');
   }
 
   const postId = postMatch[1];
@@ -306,56 +326,68 @@ async function fetchStreamFromPostId(postId, refererUrl) {
 
   const iframes = await ajaxRes.json();
   if (!Array.isArray(iframes) || iframes.length === 0) {
-    throw new Error('No player iframes returned by HentaiMama');
+    throw createExtractorError('EMBED_MISSING', 'No player iframes returned by HentaiMama');
   }
 
-  let hlsEmbedUrl = null;
+  // Collect HLS embeds in priority order: native HLS first, then hls-mp4 fallback
+  const hlsCandidates = [];
+  const hlsMp4Candidates = [];
   for (const frameHtml of iframes) {
     const srcMatch = frameHtml.match(/src=["']([^"']+)["']/i);
     if (!srcMatch) continue;
     const src = decodeHtmlEntities(srcMatch[1].replace(/\\\//g, '/'));
-    if (src.includes('dt_embed=hls&') || src.includes('dt_embed=hls-mp4')) {
-      if (src.includes('dt_embed=hls&')) {
-        hlsEmbedUrl = src;
-        break;
+    if (src.includes('dt_embed=hls&')) {
+      hlsCandidates.push(src);
+    } else if (src.includes('dt_embed=hls-mp4')) {
+      hlsMp4Candidates.push(src);
+    }
+  }
+
+  const embedCandidates = [...hlsCandidates, ...hlsMp4Candidates];
+  if (embedCandidates.length === 0) {
+    throw createExtractorError('EMBED_MISSING', 'No HLS embed found in HentaiMama player list');
+  }
+
+  let lastEmbedErr = null;
+  for (const embedUrl of embedCandidates) {
+    try {
+      const embedRes = await fetchWithTimeout(embedUrl, {
+        headers: {
+          'User-Agent': USER_AGENT,
+          'Referer': refererUrl
+        }
+      });
+      if (!embedRes.ok) {
+        lastEmbedErr = createExtractorError('UPSTREAM_ERROR', `HentaiMama HLS embed HTTP ${embedRes.status}`);
+        continue;
       }
-      if (!hlsEmbedUrl) hlsEmbedUrl = src;
+      const embedHtml = await embedRes.text();
+      const m3u8Match = embedHtml.match(/["']file["']\s*:\s*["'](https?:\\?\/\\?\/[^"']+\.m3u8[^"']*)["']/i);
+      if (!m3u8Match) {
+        lastEmbedErr = createExtractorError('EMBED_MISSING', 'master.m3u8 not found in HentaiMama embed HTML');
+        continue;
+      }
+
+      const streamUrl = m3u8Match[1].replace(/\\\//g, '/');
+      const expiresAt = parseSignedExpiry(streamUrl);
+
+      return {
+        success: true,
+        provider: PROVIDER,
+        streamUrl,
+        format: 'hls',
+        qualities: ['1080p', '720p', '480p', 'Auto'],
+        subtitles: [],
+        intro: null,
+        outro: null,
+        expiresAt
+      };
+    } catch (err) {
+      lastEmbedErr = err;
     }
   }
 
-  if (!hlsEmbedUrl) {
-    throw new Error('No HLS embed found in HentaiMama player list');
-  }
-
-  const embedRes = await fetchWithTimeout(hlsEmbedUrl, {
-    headers: {
-      'User-Agent': USER_AGENT,
-      'Referer': refererUrl
-    }
-  });
-  if (!embedRes.ok) {
-    throw new Error(`HentaiMama HLS embed HTTP ${embedRes.status}`);
-  }
-  const embedHtml = await embedRes.text();
-  const m3u8Match = embedHtml.match(/["']file["']\s*:\s*["'](https?:\\?\/\\?\/[^"']+\.m3u8[^"']*)["']/i);
-  if (!m3u8Match) {
-    throw new Error('master.m3u8 not found in HentaiMama embed HTML');
-  }
-
-  const streamUrl = m3u8Match[1].replace(/\\\//g, '/');
-  const expiresAt = parseSignedExpiry(streamUrl);
-
-  return {
-    success: true,
-    provider: PROVIDER,
-    streamUrl,
-    format: 'hls',
-    qualities: ['1080p', '720p', '480p', 'Auto'],
-    subtitles: [],
-    intro: null,
-    outro: null,
-    expiresAt
-  };
+  throw lastEmbedErr || createExtractorError('EMBED_MISSING', 'All HentaiMama HLS embeds failed');
 }
 
 async function extractHentaiMamaStream(malId, episode, titles = [], meta = {}) {
@@ -373,7 +405,7 @@ async function extractHentaiMamaStream(malId, episode, titles = [], meta = {}) {
     mapping.negativeExpiresAt &&
     new Date(mapping.negativeExpiresAt).getTime() > Date.now()
   ) {
-    throw new Error(`HentaiMama negative cache hit for MAL ${numMalId}`);
+    throw createExtractorError('NEGATIVE_CACHE', `HentaiMama negative cache hit for MAL ${numMalId}`);
   }
 
   // Fast-path: use cached DooPlay postId directly (1 HTTP call + embed fetch)

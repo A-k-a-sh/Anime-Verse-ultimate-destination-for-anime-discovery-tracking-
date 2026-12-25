@@ -58,6 +58,24 @@ const ALLOWED_STREAM_HOSTS = [
   'hentaimama.io'
 ];
 
+const DEFAULT_UPSTREAM_ORIGIN = 'https://zokoanime.video';
+
+const UPSTREAM_HOST_HEADERS = {
+  'animeembed.com': 'https://animeembed.com',
+  'hentaidoge.org': 'https://hentaimama.io',
+  'hentaimama.io': 'https://hentaimama.io'
+};
+
+function getUpstreamOrigin(hostname) {
+  if (!hostname) return DEFAULT_UPSTREAM_ORIGIN;
+  for (const [domain, origin] of Object.entries(UPSTREAM_HOST_HEADERS)) {
+    if (hostname === domain || hostname.endsWith(`.${domain}`)) {
+      return origin;
+    }
+  }
+  return DEFAULT_UPSTREAM_ORIGIN;
+}
+
 function isHostAllowed(hostname) {
   if (!hostname) return false;
   return ALLOWED_STREAM_HOSTS.some(allowed => 
@@ -83,6 +101,16 @@ const getAnimeStreamSource = async (req, res) => {
     }
 
     const streamData = await streamManager.getStreamSource(id, episode, track, anilistId);
+
+    // Warn if upstream rotated to a CDN host not yet in ALLOWED_STREAM_HOSTS
+    try {
+      const streamHost = new URL(streamData.streamUrl).hostname;
+      if (!isHostAllowed(streamHost)) {
+        console.warn(`[StreamingController] Unwhitelisted CDN host from ${streamData.provider}: ${streamHost}`);
+      }
+    } catch {
+      // Ignore malformed URL here; proxy handles validation
+    }
 
     // Format URLs through local zero-storage proxy with dynamic cache-buster
     const now = Date.now();
@@ -141,20 +169,9 @@ const proxyStream = async (req, res) => {
       return res.status(403).send(`Host ${parsedUrl.hostname} is not allowed for stream proxy`);
     }
 
-    // Determine upstream origin & referer
-    let upstreamOrigin = 'https://zokoanime.video';
-    let upstreamReferer = 'https://zokoanime.video/';
-
-    if (parsedUrl.hostname.includes('animeembed.com')) {
-      upstreamOrigin = 'https://animeembed.com';
-      upstreamReferer = 'https://animeembed.com/';
-    } else if (
-      parsedUrl.hostname.includes('hentaidoge.org') ||
-      parsedUrl.hostname.includes('hentaimama.io')
-    ) {
-      upstreamOrigin = 'https://hentaimama.io';
-      upstreamReferer = 'https://hentaimama.io/';
-    }
+    // Determine upstream origin & referer from host map
+    const upstreamOrigin = getUpstreamOrigin(parsedUrl.hostname);
+    const upstreamReferer = `${upstreamOrigin}/`;
 
     const upstreamHeaders = {
       'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
