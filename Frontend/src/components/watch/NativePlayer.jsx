@@ -479,87 +479,101 @@ const NativePlayer = ({
       highlights.push({ time: streamInfo.outro.end, text: 'Outro End' });
     }
 
+    const isMp4 = streamInfo.format === 'mp4';
+    const mp4Sources = isMp4 && Array.isArray(streamInfo.sources) ? streamInfo.sources : [];
+    const defaultMp4Source = mp4Sources.find((s) => s.url === streamInfo.streamUrl) || mp4Sources[0] || null;
+    const mp4QualityOptions = mp4Sources.map((s) => ({
+      default: defaultMp4Source?.url === s.url,
+      html: s.label || 'HD',
+      url: s.url,
+    }));
+
     try {
       artInstance = new Artplayer({
         container: playerContainerRef.current,
         url: streamInfo.streamUrl,
-        type: 'm3u8',
-        customType: {
-          m3u8: function (video, url, art) {
-            if (Hls.isSupported()) {
-              if (art.hls) art.hls.destroy();
-              const hls = new Hls({
-                enableWorker: true,
-                lowLatencyMode: false,
-                backBufferLength: 90,
-                xhrSetup: (xhr, u) => {
-                  if (u.includes('.m3u8')) {
-                    xhr.setRequestHeader('Cache-Control', 'no-cache');
-                    xhr.setRequestHeader('Pragma', 'no-cache');
+        type: isMp4 ? 'mp4' : 'm3u8',
+        ...(mp4QualityOptions.length > 1 ? { quality: mp4QualityOptions } : {}),
+        ...(isMp4
+          ? {}
+          : {
+              customType: {
+                m3u8: function (video, url, art) {
+                  if (Hls.isSupported()) {
+                    if (art.hls) art.hls.destroy();
+                    const hls = new Hls({
+                      enableWorker: true,
+                      lowLatencyMode: false,
+                      backBufferLength: 90,
+                      xhrSetup: (xhr, u) => {
+                        if (u.includes('.m3u8')) {
+                          xhr.setRequestHeader('Cache-Control', 'no-cache');
+                          xhr.setRequestHeader('Pragma', 'no-cache');
+                        }
+                      },
+                    });
+
+                    hlsInstance = hls;
+                    hls.loadSource(url);
+                    hls.attachMedia(video);
+                    art.hls = hls;
+
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                      networkRetries = 0;
+                      updateQualitySettings(hls);
+                      updateAudioSettings(hls);
+                      const initHeight = hls.levels?.[hls.currentLevel]?.height || hls.levels?.[hls.loadLevel]?.height;
+                      updateQualityBadge(
+                        hls.autoLevelEnabled
+                          ? (initHeight ? `Auto · ${initHeight}p` : 'Auto')
+                          : (initHeight ? `${initHeight}p` : 'HD')
+                      );
+                    });
+
+                    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+                      updateAudioSettings(hls);
+                    });
+
+                    hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+                      const lvl = qualityLevelsCache[data.level];
+                      if (lvl?.height) {
+                        updateQualityBadge(hls.autoLevelEnabled ? `Auto · ${lvl.height}p` : `${lvl.height}p`);
+                      }
+                    });
+
+                    // Bounded HLS Error Recovery + Automated Failover
+                    hls.on(Hls.Events.ERROR, (_, data) => {
+                      if (!data.fatal || art.isDestroy) return;
+                      console.warn('[NativePlayer HLS Fatal]', data.type, data.details);
+
+                      if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < MAX_NETWORK_RETRIES) {
+                        networkRetries += 1;
+                        art.notice.show = `Reconnecting stream (${networkRetries}/${MAX_NETWORK_RETRIES})...`;
+                        hls.startLoad();
+                        return;
+                      }
+
+                      if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                        hls.recoverMediaError();
+                        return;
+                      }
+
+                      hls.destroy();
+                      setHasError(true);
+                      setErrorMessage('Stream error detected. Switching to fallback server...');
+                      if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
+                      failoverTimerRef.current = setTimeout(() => {
+                        onServerSwitchRef.current?.('server2');
+                      }, 2500);
+                    });
+                  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                    video.src = url;
+                  } else {
+                    art.notice.show = 'Unsupported video format';
                   }
                 },
-              });
-
-              hlsInstance = hls;
-              hls.loadSource(url);
-              hls.attachMedia(video);
-              art.hls = hls;
-
-              hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                networkRetries = 0;
-                updateQualitySettings(hls);
-                updateAudioSettings(hls);
-                const initHeight = hls.levels?.[hls.currentLevel]?.height || hls.levels?.[hls.loadLevel]?.height;
-                updateQualityBadge(
-                  hls.autoLevelEnabled
-                    ? (initHeight ? `Auto · ${initHeight}p` : 'Auto')
-                    : (initHeight ? `${initHeight}p` : 'HD')
-                );
-              });
-
-              hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
-                updateAudioSettings(hls);
-              });
-
-              hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
-                const lvl = qualityLevelsCache[data.level];
-                if (lvl?.height) {
-                  updateQualityBadge(hls.autoLevelEnabled ? `Auto · ${lvl.height}p` : `${lvl.height}p`);
-                }
-              });
-
-              // Bounded HLS Error Recovery + Automated Failover
-              hls.on(Hls.Events.ERROR, (_, data) => {
-                if (!data.fatal || art.isDestroy) return;
-                console.warn('[NativePlayer HLS Fatal]', data.type, data.details);
-
-                if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < MAX_NETWORK_RETRIES) {
-                  networkRetries += 1;
-                  art.notice.show = `Reconnecting stream (${networkRetries}/${MAX_NETWORK_RETRIES})...`;
-                  hls.startLoad();
-                  return;
-                }
-
-                if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-                  hls.recoverMediaError();
-                  return;
-                }
-
-                hls.destroy();
-                setHasError(true);
-                setErrorMessage('Stream error detected. Switching to fallback server...');
-                if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
-                failoverTimerRef.current = setTimeout(() => {
-                  onServerSwitchRef.current?.('server2');
-                }, 2500);
-              });
-            } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-              video.src = url;
-            } else {
-              art.notice.show = 'Unsupported video format';
-            }
-          },
-        },
+              },
+            }),
         theme: '#8B5CF6',
         volume: savedVolume,
         muted: savedMuted,
@@ -581,7 +595,7 @@ const NativePlayer = ({
             name: 'quality-badge',
             position: 'right',
             index: 10,
-            html: 'AUTO',
+            html: isMp4 ? (defaultMp4Source?.label || 'MP4') : 'AUTO',
             tooltip: 'Video Quality',
             style: {
               padding: '2px 8px',
@@ -623,6 +637,18 @@ const NativePlayer = ({
       artInstance.option.subtitle.escape = false;
       if (isSubInitiallyOff) {
         artInstance.subtitle.show = false;
+      }
+
+      if (isMp4) {
+        artInstance.on('video:error', () => {
+          if (artInstance.isDestroy) return;
+          setHasError(true);
+          setErrorMessage('Direct MP4 stream failed to load.');
+        });
+        artInstance.on('restart', () => {
+          const active = mp4Sources.find((s) => s.url === artInstance.url);
+          if (active?.label) updateQualityBadge(active.label);
+        });
       }
 
       // Custom hotkeys (non-conflicting with Watch.jsx N/P/S/T/L/F/Esc)

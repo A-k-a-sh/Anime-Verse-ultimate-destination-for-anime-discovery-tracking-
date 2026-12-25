@@ -55,7 +55,9 @@ const ALLOWED_STREAM_HOSTS = [
   'animeembed.com',
   'nexabloom.top',
   'hentaidoge.org',
-  'hentaimama.io'
+  'hentaimama.io',
+  'userfiles.net',
+  'watchhentai.net'
 ];
 
 const DEFAULT_UPSTREAM_ORIGIN = 'https://zokoanime.video';
@@ -63,7 +65,9 @@ const DEFAULT_UPSTREAM_ORIGIN = 'https://zokoanime.video';
 const UPSTREAM_HOST_HEADERS = {
   'animeembed.com': 'https://animeembed.com',
   'hentaidoge.org': 'https://hentaimama.io',
-  'hentaimama.io': 'https://hentaimama.io'
+  'hentaimama.io': 'https://hentaimama.io',
+  'userfiles.net': 'https://watchhentai.net',
+  'watchhentai.net': 'https://watchhentai.net'
 };
 
 function getUpstreamOrigin(hostname) {
@@ -115,6 +119,14 @@ const getAnimeStreamSource = async (req, res) => {
     // Format URLs through local zero-storage proxy with dynamic cache-buster
     const now = Date.now();
     const proxiedStreamUrl = `/api/anime/proxy-stream?url=${encodeURIComponent(streamData.streamUrl)}&_nocache=${now}`;
+    const proxiedSources = Array.isArray(streamData.sources)
+      ? streamData.sources
+          .filter((s) => s && s.url)
+          .map((s) => ({
+            label: s.label || 'HD',
+            url: `/api/anime/proxy-stream?url=${encodeURIComponent(s.url)}&_nocache=${now}`
+          }))
+      : [];
     const proxiedSubtitles = (streamData.subtitles || []).map(sub => ({
       ...sub,
       url: sub.url ? `/api/anime/proxy-stream?url=${encodeURIComponent(sub.url)}` : ''
@@ -128,6 +140,7 @@ const getAnimeStreamSource = async (req, res) => {
       rawStreamUrl: streamData.streamUrl,
       format: streamData.format || 'hls',
       qualities: streamData.qualities || ['1080p', '720p', '360p', 'Auto'],
+      ...(proxiedSources.length > 0 ? { sources: proxiedSources } : {}),
       subtitles: proxiedSubtitles,
       intro: streamData.intro,
       outro: streamData.outro
@@ -293,13 +306,19 @@ const proxyStream = async (req, res) => {
               return finish();
             }
 
-            // CASE 3: Video Chunks (.ts, .ts.jpg) -> Zero-Storage Stream Pipe
+            // CASE 3: Video Chunks (.ts, .ts.jpg) or Direct MP4 -> Zero-Storage Stream Pipe
+            const isMp4 = parsedUrl.pathname.endsWith('.mp4') || targetUrl.includes('.mp4');
             const responseHeaders = {
-              'Content-Type': upstreamRes.headers.get('content-type') || 'video/mp2t',
+              'Content-Type': upstreamRes.headers.get('content-type') || (isMp4 ? 'video/mp4' : 'video/mp2t'),
               'Cache-Control': 'public, max-age=604800, immutable',
               'Access-Control-Allow-Origin': '*'
             };
 
+            if (upstreamRes.headers.get('accept-ranges')) {
+              responseHeaders['Accept-Ranges'] = upstreamRes.headers.get('accept-ranges');
+            } else if (isMp4) {
+              responseHeaders['Accept-Ranges'] = 'bytes';
+            }
             if (upstreamRes.headers.get('content-range')) {
               responseHeaders['Content-Range'] = upstreamRes.headers.get('content-range');
             }
