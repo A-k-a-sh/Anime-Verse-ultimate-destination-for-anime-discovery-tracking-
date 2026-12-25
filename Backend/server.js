@@ -50,19 +50,36 @@ app.use((req, res, next) => {
   next();
 });
 
-// Rate limiting - separate limits for different routes
-const apiLimiter = rateLimit({
+// Rate limiting - separate limits for reads, writes, and auth
+const shouldSkipApiLimit = (req) => {
+  const path = req.path || '';
+  const orig = req.originalUrl || '';
+  return (
+    path.startsWith('/auth/') ||
+    path.startsWith('/manga/proxy-image') ||
+    path.startsWith('/anime/proxy-stream') ||
+    orig.startsWith('/api/auth/') ||
+    orig.startsWith('/api/manga/proxy-image') ||
+    orig.startsWith('/api/anime/proxy-stream')
+  );
+};
+
+const readApiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
-  max: 100, // 100 requests per minute per IP (more reasonable)
+  max: 500, // Generous limit for GET reads (MongoDB-cached pages, browsing, refreshes)
   message: 'Too many requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => {
-    // Express strips the '/api' mount prefix from req.path inside app.use('/api/', apiLimiter)
-    return req.path.startsWith('/auth/') ||
-           req.path.startsWith('/manga/proxy-image') ||
-           req.path.startsWith('/anime/proxy-stream');
-  }
+  skip: (req) => shouldSkipApiLimit(req) || (req.method !== 'GET' && req.method !== 'HEAD')
+});
+
+const writeApiLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 100, // Stricter limit for write/mutation requests
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => shouldSkipApiLimit(req) || req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS'
 });
 
 const authLimiter = rateLimit({
@@ -73,7 +90,8 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-app.use('/api/', apiLimiter);
+app.use('/api/', readApiLimiter);
+app.use('/api/', writeApiLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
