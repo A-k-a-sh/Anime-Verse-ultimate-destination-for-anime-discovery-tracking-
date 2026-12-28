@@ -2,6 +2,8 @@ const MangaChapterIndex = require('../models/MangaChapterIndex');
 const MangaChapterPages = require('../models/MangaChapterPages');
 const Manga = require('../models/Manga');
 const aniListApi = require('../utils/aniListApi');
+const { fetchFromWeebCentral, fetchWeebCentralPages } = require('./mangaProviders/weebCentralProvider');
+const { fetchFromMangaKatana, fetchMangaKatanaPages } = require('./mangaProviders/mangaKatanaProvider');
 
 const MANGADEX_BASE = 'https://api.mangadex.org';
 const MANGAPILL_BASE = 'https://mangapill.com';
@@ -620,23 +622,40 @@ const mangaContentService = {
 
     console.log(`[mangaContentService] Resolving chapters for "${mangaTitle}" (MAL: ${numMalId}, AL: ${anilistId || 'n/a'})...`);
 
-    // 2. Try Provider 1: MangaDex
+    const isResultSparse = (res) =>
+      !res ||
+      !res.chapters ||
+      res.chapters.length < 20 ||
+      (knownChapters && res.chapters.length < knownChapters * 0.8);
+
+    // 2. Provider 1: MangaDex (official JSON API, now with all contentRating[])
     const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
     let result = dexResult;
 
-    // 3. Also query Provider 2: MangaPill if MangaDex is missing or looks sparse/partial
-    //    (e.g. licensed Jump titles like One Piece only expose 1 promo chapter on MangaDex)
-    const dexLooksSparse =
-      !dexResult ||
-      !dexResult.chapters ||
-      dexResult.chapters.length < 20 ||
-      (knownChapters && dexResult.chapters.length < knownChapters * 0.8);
+    // 3. Provider 2: WeebCentral (fast HTML/HTMX, strong manhwa & manga coverage)
+    if (isResultSparse(result)) {
+      console.log(`[mangaContentService] Checking WeebCentral for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
+      const wcResult = await fetchFromWeebCentral(metaTitles);
+      if (wcResult?.chapters?.length > (result?.chapters?.length || 0)) {
+        result = wcResult;
+      }
+    }
 
-    if (dexLooksSparse) {
-      console.log(`[mangaContentService] Checking MangaPill for "${mangaTitle}" (MangaDex returned ${dexResult?.chapters?.length || 0} chapters)...`);
+    // 4. Provider 3: MangaPill (HTML scraper fallback for Jump / classic manga)
+    if (isResultSparse(result)) {
+      console.log(`[mangaContentService] Checking MangaPill for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
       const pillResult = await fetchFromMangaPill(metaTitles);
-      if (pillResult?.chapters?.length > (dexResult?.chapters?.length || 0)) {
+      if (pillResult?.chapters?.length > (result?.chapters?.length || 0)) {
         result = pillResult;
+      }
+    }
+
+    // 5. Provider 4: MangaKatana (final fallback for long-running manhwa/manga)
+    if (isResultSparse(result)) {
+      console.log(`[mangaContentService] Checking MangaKatana for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
+      const mkResult = await fetchFromMangaKatana(metaTitles);
+      if (mkResult?.chapters?.length > (result?.chapters?.length || 0)) {
+        result = mkResult;
       }
     }
 
@@ -763,8 +782,12 @@ const mangaContentService = {
 
     if (provider === 'mangadex') {
       pages = await fetchMangaDexPages(targetChapterItem.id);
+    } else if (provider === 'weebcentral') {
+      pages = await fetchWeebCentralPages(targetChapterItem.id);
     } else if (provider === 'mangapill') {
       pages = await fetchMangaPillPages(targetChapterItem.id);
+    } else if (provider === 'mangakatana') {
+      pages = await fetchMangaKatanaPages(targetChapterItem.id);
     } else {
       throw new Error(`Unsupported manga content provider: ${provider}`);
     }
