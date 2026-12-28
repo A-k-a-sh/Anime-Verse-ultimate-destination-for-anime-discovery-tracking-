@@ -3,6 +3,29 @@
 
 ---
 
+## 📑 Contents
+
+- [Executive Summary](#-executive-summary)
+- [Project Objectives](#-project-objectives)
+- [System Architecture](#-system-architecture)
+- [Database Design](#-database-design)
+- [API Endpoints](#-api-endpoints)
+- [Frontend Architecture](#-frontend-architecture)
+- [Key Features Implementation](#-key-features-implementation)
+- [UI/UX Design Principles](#-uiux-design-principles)
+- [Technical Challenges & Solutions](#-technical-challenges--solutions)
+- [Performance Metrics](#-performance-metrics)
+- [Testing Strategy](#-testing-strategy)
+- [Deployment Guide](#-deployment-guide)
+- [Future Enhancements](#-future-enhancements)
+- [Key Learnings](#-key-learnings)
+- [References & Resources](#-references--resources)
+- [Conclusion](#-conclusion)
+- [Developer Information](#-developer-information)
+- [Appendix](#-appendix)
+
+---
+
 ## 📋 Executive Summary
 
 **Project Name:** AnimeVerse - Ultimate Destination for Anime Discovery & Tracking  
@@ -19,7 +42,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 ## 🎯 Project Objectives
 
 ### Primary Goals
-1. **Content Discovery & Streaming:** Enable users to browse, search, and discover anime and manga content with embedded video streaming and native multi-mode manga reading
+1. **Content Discovery & Streaming:** Enable users to browse, search, and discover anime and manga content with an ad-free native HLS/MP4 video player (with triple-server iframe fallback) and native multi-mode manga reading
 2. **Community Expression & Discussions:** Provide a full-featured blogging and discussion platform (**Otaku Pulse ⚡**) with rich-text authoring, custom anime spoiler masks, and Reddit-style nested discussion trees
 3. **Personal Tracking:** Provide unified watchlist and reading list functionality with deliberate-choice progress synchronization
 4. **Rich Information:** Display comprehensive details including characters, voice actors, production staff, reviews, and catalog cross-links
@@ -44,7 +67,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │                        CLIENT LAYER                          │
-│  React.js 19 + Vite 7 + Tailwind CSS + TipTap Rich Text     │
+│  React.js 19 + Vite 7 + Tailwind + Artplayer/HLS.js + TipTap │
 │  (Frontend SPA running on port 5173)                        │
 └──────────────────┬──────────────────────────────────────────┘
                    │ HTTP/REST API
@@ -106,6 +129,12 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
 - **MangaPill Scraper** - High-resilience fallback content provider
   - Coverage: Comprehensive chapter indexes and image strips for licensed Shonen Jump & mainstream manga
 - **Kitsu API** - Episode title mapping provider (`kitsu.io/api/edge/mappings`)
+- **Video Streaming & Skip Providers (Hybrid Native Player)**
+  - **ZokoAnime (`zokoanime.video`)** - Tier 1 native HLS extractor (XOR deobfuscation) & Server 2 iframe fallback
+  - **AnimeEmbed (`animeembed.com`)** - Tier 2 native HLS extractor (`/internal/source` session flow) & Server 3 iframe fallback
+  - **MegaPlay (`megaplay.buzz`)** - Server 1 iframe fallback (Sub/Dub)
+  - **HentaiMama (`hentaimama.io`) & WatchHentai (`watchhentai.net`)** - 18+ (`Rx` / `Hentai`) native HLS & multi-quality MP4 extractors
+  - **AniSkip API (`api.aniskip.com`)** - OP/ED timestamps for seekbar highlights and auto-skip
 
 #### Development Tools
 - **Nodemon 3.1.11** - Auto-restart development server
