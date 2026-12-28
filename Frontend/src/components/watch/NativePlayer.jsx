@@ -220,7 +220,9 @@ const NativePlayer = ({
     let artInstance = null;
     let hlsInstance = null;
     let networkRetries = 0;
+    let mediaRetries = 0;
     const MAX_NETWORK_RETRIES = 2;
+    const MAX_MEDIA_RETRIES = 2;
     let qualityLevelsCache = [];
     let audioTracksCache = [];
     let hasAddedSkipRanges = false;
@@ -520,6 +522,7 @@ const NativePlayer = ({
 
                     hls.on(Hls.Events.MANIFEST_PARSED, () => {
                       networkRetries = 0;
+                      mediaRetries = 0;
                       updateQualitySettings(hls);
                       updateAudioSettings(hls);
                       const initHeight = hls.levels?.[hls.currentLevel]?.height || hls.levels?.[hls.loadLevel]?.height;
@@ -553,7 +556,9 @@ const NativePlayer = ({
                         return;
                       }
 
-                      if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRetries < MAX_MEDIA_RETRIES) {
+                        mediaRetries += 1;
+                        art.notice.show = `Recovering media playback (${mediaRetries}/${MAX_MEDIA_RETRIES})...`;
                         hls.recoverMediaError();
                         return;
                       }
