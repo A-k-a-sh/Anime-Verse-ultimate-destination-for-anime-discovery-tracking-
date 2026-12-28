@@ -211,7 +211,7 @@ const SlashCommandMenu = ({ editor, openImageUpload, openYoutubeModal }) => {
   return (
     <div
       ref={menuRef}
-      className="fixed z-50 bg-dark-200/95 backdrop-blur-2xl border border-white/15 rounded-2xl p-2 w-72 sm:w-80 shadow-[0_20px_50px_rgba(0,0,0,0.8)] max-h-80 overflow-y-auto animate-fade-in"
+      className="fixed z-50 bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-2 w-72 sm:w-80 shadow-[0_20px_50px_rgba(0,0,0,0.8)] max-h-80 overflow-y-auto animate-fade-in"
       style={{
         top: `${coords.top}px`,
         left: `${coords.left}px`

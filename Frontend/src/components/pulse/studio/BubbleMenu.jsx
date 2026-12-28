@@ -63,7 +63,7 @@ const EditorBubbleMenu = ({ editor }) => {
         // Only show if text is selected
         return from !== to && !state.selection.node;
       }}
-      className="bg-dark-200/95 backdrop-blur-xl border border-white/15 rounded-xl shadow-2xl p-1 flex items-center gap-1 text-white"
+      className="bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] p-1 flex items-center gap-1 text-white"
     >
       {showLinkInput ? (
         <form onSubmit={handleApplyLink} className="flex items-center gap-1 p-0.5">
@@ -73,7 +73,7 @@ const EditorBubbleMenu = ({ editor }) => {
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
             autoFocus
-            className="px-2 py-1 bg-dark-100 border border-white/15 rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-primary w-40"
+            className="px-2 py-1 bg-dark-100 border border-white/10 rounded-lg text-xs text-white placeholder-gray-500 focus:outline-none focus:border-primary w-40"
           />
           <button
             type="submit"

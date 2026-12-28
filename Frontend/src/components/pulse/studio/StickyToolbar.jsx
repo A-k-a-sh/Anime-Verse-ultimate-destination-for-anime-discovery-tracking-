@@ -263,7 +263,7 @@ const StickyToolbar = ({ editor, onImageUpload, isUploadingImage = false }) => {
       {/* Link Dialog Modal */}
       {showLinkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-dark-200 border border-white/15 rounded-2xl p-5 max-w-md w-full shadow-2xl">
+          <div className="bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-5 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
             <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
               <LinkIcon className="w-5 h-5 text-primary" />
               Add / Edit Hyperlink
@@ -300,7 +300,7 @@ const StickyToolbar = ({ editor, onImageUpload, isUploadingImage = false }) => {
       {/* YouTube Dialog Modal */}
       {showYoutubeModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-dark-200 border border-white/15 rounded-2xl p-5 max-w-md w-full shadow-2xl">
+          <div className="bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-2xl p-5 max-w-md w-full shadow-[0_20px_50px_rgba(0,0,0,0.8)]">
             <h3 className="text-lg font-bold text-white mb-2 flex items-center gap-2">
               <VideoCameraIcon className="w-5 h-5 text-rose-400" />
               Embed YouTube Anime OST or Trailer

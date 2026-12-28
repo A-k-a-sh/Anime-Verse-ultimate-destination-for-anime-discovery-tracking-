@@ -206,7 +206,7 @@ const MediaTagSelector = ({ value = [], onChange }) => {
 
         {/* Dropdown Results */}
         {isOpen && results.length > 0 && (
-          <div className="absolute top-full left-0 right-0 z-30 mt-1.5 bg-dark-200/95 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto">
+          <div className="absolute top-full left-0 right-0 z-30 mt-1.5 bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden max-h-64 overflow-y-auto">
             {results.map((item) => {
               const malId = item.malId || item.id || item._id;
               const title = item.titleEnglish || item.title || item.titleJapanese;
