@@ -9,6 +9,7 @@ const {
   updateWatchlistItem,
   removeFromWatchlist,
   exportWatchlist,
+  importFromMAL,
   getWatchlistStats
 } = require('../controllers/watchlistController');
 
@@ -61,6 +62,7 @@ router.use(protect);
 
 router.get('/stats', getWatchlistStats);
 router.get('/export', exportWatchlist);
+router.post('/import/mal', importFromMAL);
 router.get('/', getWatchlist);
 router.post('/', addToWatchlistValidation, validate, addToWatchlist);
 router.put('/:id', updateWatchlistValidation, validate, updateWatchlistItem);

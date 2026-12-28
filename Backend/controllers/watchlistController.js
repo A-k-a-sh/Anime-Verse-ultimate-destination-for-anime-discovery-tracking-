@@ -342,6 +342,190 @@ const exportWatchlist = async (req, res, next) => {
   }
 };
 
+const STATUS_MAP = {
+  watching: 'watching',
+  reading: 'watching',
+  completed: 'completed',
+  'plan to watch': 'plan-to-watch',
+  'plan to read': 'plan-to-watch',
+  'plan-to-watch': 'plan-to-watch',
+  dropped: 'dropped',
+  'on-hold': 'watching',
+  'on hold': 'watching'
+};
+
+const extractXmlTag = (block, tagName) => {
+  const match = block.match(new RegExp(`<${tagName}>([\\s\\S]*?)<\\/${tagName}>`, 'i'));
+  if (!match) return '';
+  let value = match[1].trim();
+  const cdata = value.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
+  if (cdata) {
+    value = cdata[1].trim();
+  }
+  return value
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'");
+};
+
+const parseMalXml = (xml) => {
+  const parsed = [];
+  const blockRegex = /<(anime|manga)>([\s\S]*?)<\/\1>/gi;
+  let match;
+  while ((match = blockRegex.exec(xml)) !== null) {
+    const isManga = match[1].toLowerCase() === 'manga';
+    const block = match[2];
+    const idRaw = isManga
+      ? (extractXmlTag(block, 'manga_mangadb_id') || extractXmlTag(block, 'series_animedb_id'))
+      : extractXmlTag(block, 'series_animedb_id');
+    const title = isManga
+      ? (extractXmlTag(block, 'manga_title') || extractXmlTag(block, 'series_title'))
+      : extractXmlTag(block, 'series_title');
+    const episodesTotalRaw = isManga
+      ? extractXmlTag(block, 'manga_chapters')
+      : extractXmlTag(block, 'series_episodes');
+    const watchedRaw = isManga
+      ? extractXmlTag(block, 'my_read_chapters')
+      : extractXmlTag(block, 'my_watched_episodes');
+    const scoreRaw = extractXmlTag(block, 'my_score');
+    const statusRaw = extractXmlTag(block, 'my_status');
+
+    parsed.push({
+      malId: parseInt(idRaw, 10),
+      title,
+      isManga,
+      status: statusRaw,
+      episodesWatched: parseInt(watchedRaw, 10) || 0,
+      episodes: parseInt(episodesTotalRaw, 10) || 0,
+      userRating: parseFloat(scoreRaw) || null
+    });
+  }
+  return parsed;
+};
+
+// @desc    Import watchlist entries from MyAnimeList XML or JSON array
+// @route   POST /api/watchlist/import/mal
+// @access  Private
+const importFromMAL = async (req, res, next) => {
+  try {
+    const { entries, xml } = req.body || {};
+
+    let rawEntries = [];
+    if (typeof xml === 'string' && xml.trim().length > 0) {
+      rawEntries = parseMalXml(xml);
+    } else if (Array.isArray(entries)) {
+      rawEntries = entries;
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: 'Provide either an "entries" array or a raw "xml" string.'
+      });
+    }
+
+    const capped = rawEntries.slice(0, 500);
+    let skipped = Math.max(0, rawEntries.length - capped.length);
+    const ops = [];
+    const seenKeys = new Set();
+
+    for (const entry of capped) {
+      if (!entry || typeof entry !== 'object') {
+        skipped += 1;
+        continue;
+      }
+
+      const malId = parseInt(entry.malId ?? entry.mal_id ?? entry.series_animedb_id ?? entry.manga_mangadb_id, 10);
+      if (!Number.isFinite(malId) || malId <= 0) {
+        skipped += 1;
+        continue;
+      }
+
+      const isManga = Boolean(
+        entry.isManga === true ||
+        String(entry.type || '').toLowerCase() === 'manga'
+      );
+
+      const dedupeKey = `${malId}:${isManga}`;
+      if (seenKeys.has(dedupeKey)) {
+        skipped += 1;
+        continue;
+      }
+      seenKeys.add(dedupeKey);
+
+      const rawStatus = String(entry.status || entry.my_status || 'plan-to-watch').trim().toLowerCase();
+      const mappedStatus = STATUS_MAP[rawStatus] || 'plan-to-watch';
+
+      const episodesWatched = Math.max(
+        0,
+        parseInt(entry.episodesWatched ?? entry.my_watched_episodes ?? entry.my_read_chapters ?? 0, 10) || 0
+      );
+      const totalEpisodes = Math.max(
+        0,
+        parseInt(entry.totalEpisodes ?? entry.episodes ?? entry.chapters ?? 0, 10) || 0
+      );
+
+      const rawRating = entry.userRating ?? entry.my_score ?? entry.score;
+      let userRating = null;
+      if (rawRating !== undefined && rawRating !== null && rawRating !== '') {
+        const parsedRating = parseFloat(rawRating);
+        if (Number.isFinite(parsedRating) && parsedRating > 0 && parsedRating <= 10) {
+          userRating = parsedRating;
+        }
+      }
+
+      const title = String(entry.title || entry.series_title || entry.manga_title || `${isManga ? 'Manga' : 'Anime'} #${malId}`).trim();
+      const imageUrl = entry.imageUrl || null;
+      const isFavorite = Boolean(entry.isFavorite);
+
+      const setFields = {
+        status: mappedStatus,
+        episodesWatched,
+        userRating,
+        isFavorite,
+        'animeData.title': title,
+        'animeData.episodes': totalEpisodes
+      };
+      if (imageUrl) {
+        setFields['animeData.imageUrl'] = imageUrl;
+      }
+
+      ops.push({
+        updateOne: {
+          filter: { userId: req.user._id, malId, isManga },
+          update: {
+            $set: setFields,
+            $setOnInsert: {
+              userId: req.user._id,
+              malId,
+              isManga
+            }
+          },
+          upsert: true
+        }
+      });
+    }
+
+    if (ops.length === 0) {
+      return res.json({
+        success: true,
+        data: { imported: 0, updated: 0, skipped }
+      });
+    }
+
+    const result = await Watchlist.bulkWrite(ops, { ordered: false });
+    const imported = result.upsertedCount || 0;
+    const updated = result.modifiedCount || 0;
+
+    return res.json({
+      success: true,
+      data: { imported, updated, skipped }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get user's watchlist stats
 // @route   GET /api/watchlist/stats
 // @access  Private
@@ -383,5 +567,6 @@ module.exports = {
   updateWatchlistItem,
   removeFromWatchlist,
   exportWatchlist,
+  importFromMAL,
   getWatchlistStats
 };
