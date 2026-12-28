@@ -121,7 +121,7 @@ const Settings = () => {
 
           {/* Segmented Pill Tabs */}
           <div className="mb-8">
-            <div className="inline-flex p-1 rounded-xl bg-dark-200/80 backdrop-blur-xl border border-white/10 gap-1 shadow-lg">
+            <div className="inline-flex p-1 rounded-xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] gap-1 shadow-lg">
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -159,7 +159,8 @@ const Settings = () => {
 
           {/* Profile Tab */}
           {activeTab === 'profile' && (
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
+            <div className="relative overflow-hidden bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/[0.08] shadow-2xl">
+              <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
               <form onSubmit={handleProfileUpdate} className="space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -171,7 +172,7 @@ const Settings = () => {
                       type="text"
                       value={profileData.username}
                       onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Your username"
                       required
                     />
@@ -188,7 +189,7 @@ const Settings = () => {
                       type="email"
                       value={profileData.email}
                       onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="your.email@example.com"
                       required
                     />
@@ -205,7 +206,7 @@ const Settings = () => {
                       type="url"
                       value={profileData.avatar}
                       onChange={(e) => setProfileData({ ...profileData, avatar: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="https://example.com/avatar.jpg"
                     />
                   </div>
@@ -238,7 +239,8 @@ const Settings = () => {
 
           {/* Password Tab */}
           {activeTab === 'password' && (
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
+            <div className="relative overflow-hidden bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/[0.08] shadow-2xl">
+              <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
               <form onSubmit={handlePasswordChange} className="space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -250,7 +252,7 @@ const Settings = () => {
                       type="password"
                       value={passwordData.currentPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Enter current password"
                       required
                     />
@@ -267,7 +269,7 @@ const Settings = () => {
                       type="password"
                       value={passwordData.newPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Enter new password (min 6 characters)"
                       required
                     />
@@ -284,7 +286,7 @@ const Settings = () => {
                       type="password"
                       value={passwordData.confirmPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                      className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Confirm new password"
                       required
                     />

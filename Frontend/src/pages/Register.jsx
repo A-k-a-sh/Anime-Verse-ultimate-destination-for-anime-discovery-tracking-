@@ -81,7 +81,8 @@ const Register = () => {
           </p>
         </div>
 
-        <div className="bg-dark-200/80 backdrop-blur-2xl rounded-3xl p-8 shadow-2xl border border-white/10">
+        <div className="relative overflow-hidden bg-[#0B0C15]/85 backdrop-blur-2xl rounded-3xl p-8 shadow-2xl border border-white/[0.08]">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
               <motion.div
@@ -107,7 +108,7 @@ const Register = () => {
                   value={formData.username}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Choose a username"
                 />
               </div>
@@ -126,7 +127,7 @@ const Register = () => {
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Enter your email"
                 />
               </div>
@@ -145,7 +146,7 @@ const Register = () => {
                   value={formData.password}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Create a password"
                 />
               </div>
@@ -164,7 +165,7 @@ const Register = () => {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Confirm your password"
                 />
               </div>

@@ -72,7 +72,8 @@ const Dashboard = () => {
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Welcome Header */}
-        <div className="mb-10 bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+        <div className="mb-10 bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
@@ -92,19 +93,19 @@ const Dashboard = () => {
 
         {/* Stats Overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/15 to-transparent border border-white/10 hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/15 to-transparent border border-white/[0.08] hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
             <div className="text-3xl font-display font-black text-emerald-400 mb-1">{stats?.completed || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Completed</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-primary/15 to-transparent border border-white/10 hover:border-primary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-primary/15 to-transparent border border-white/[0.08] hover:border-primary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
             <div className="text-3xl font-display font-black text-primary mb-1">{stats?.watching || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Watching</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-secondary/15 to-transparent border border-white/10 hover:border-secondary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-secondary/15 to-transparent border border-white/[0.08] hover:border-secondary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
             <div className="text-3xl font-display font-black text-secondary mb-1">{stats?.planToWatch || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Plan to Watch</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/15 to-transparent border border-white/10 hover:border-amber-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/15 to-transparent border border-white/[0.08] hover:border-amber-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
             <div className="text-3xl font-display font-black text-amber-400 mb-1">
               {stats?.averageRating > 0 ? stats.averageRating : 'N/A'}
             </div>
@@ -130,7 +131,7 @@ const Dashboard = () => {
                     anime={item.anime}
                     type={isMangaItem ? 'manga' : 'anime'}
                   />
-                  <div className="mt-2.5 bg-dark-200/60 backdrop-blur-sm border border-white/5 rounded-xl p-2.5">
+                  <div className="mt-2.5 bg-white/[0.04] backdrop-blur-sm border border-white/[0.08] rounded-xl p-2.5">
                     <div className="flex items-center justify-between text-[11px] font-medium text-gray-400 mb-1.5">
                       <span>{isMangaItem ? 'Chapter' : 'Episode'} {item.episodesWatched || 0}</span>
                       <span className="text-gray-300">{item.anime?.episodes || '?'}</span>
@@ -183,7 +184,7 @@ const Dashboard = () => {
 
         {/* Empty State */}
         {continueWatching.length === 0 && recentlyWatched.length === 0 && (
-          <div className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-3xl text-center py-16 px-6 mb-12 shadow-xl">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-3xl text-center py-16 px-6 mb-12 shadow-xl">
             <div className="text-6xl mb-4">🍿</div>
             <h3 className="text-2xl font-display font-bold text-white mb-2">Your Dashboard is Empty</h3>
             <p className="text-gray-400 text-sm mb-6 max-w-md mx-auto">Start watching anime to see your activity, progress, and stats here</p>

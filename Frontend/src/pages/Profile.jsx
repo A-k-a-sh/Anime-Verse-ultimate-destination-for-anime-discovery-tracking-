@@ -81,7 +81,8 @@ const Profile = () => {
 
       <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Profile Header */}
-        <div className="relative bg-dark-200/80 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 mb-8 border border-white/10 shadow-2xl overflow-hidden">
+        <div className="relative bg-[#0B0C15]/85 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 mb-8 border border-white/[0.08] shadow-2xl overflow-hidden">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
           <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-6">
             <div className="relative shrink-0">
@@ -100,7 +101,7 @@ const Profile = () => {
                 to="/settings"
                 title="Change avatar in Settings"
                 aria-label="Change avatar in Settings"
-                className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full shadow-lg border-2 border-dark-200 transition-all hover:scale-110"
+                className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full shadow-lg border-2 border-[#0B0C15] transition-all hover:scale-110"
               >
                 <CameraIcon className="w-4 h-4" />
               </Link>
@@ -123,14 +124,14 @@ const Profile = () => {
                     type="text"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                    className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                     placeholder="Username"
                   />
                   <input
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                    className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                     placeholder="Email"
                   />
                   <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
@@ -171,26 +172,26 @@ const Profile = () => {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-emerald-500/30 shadow-xl transition-all">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/10 to-transparent rounded-2xl p-6 text-center border border-white/[0.08] hover:border-emerald-500/30 shadow-xl transition-all">
             <div className="text-3xl font-display font-black text-emerald-400 mb-1">{stats?.completed || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Completed</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-primary/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-primary/30 shadow-xl transition-all">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-primary/10 to-transparent rounded-2xl p-6 text-center border border-white/[0.08] hover:border-primary/30 shadow-xl transition-all">
             <div className="text-3xl font-display font-black text-primary mb-1">{stats?.watching || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Watching</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-secondary/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-secondary/30 shadow-xl transition-all">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-secondary/10 to-transparent rounded-2xl p-6 text-center border border-white/[0.08] hover:border-secondary/30 shadow-xl transition-all">
             <div className="text-3xl font-display font-black text-secondary mb-1">{stats?.planToWatch || 0}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Plan to Watch</p>
           </div>
-          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-amber-500/30 shadow-xl transition-all">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/10 to-transparent rounded-2xl p-6 text-center border border-white/[0.08] hover:border-amber-500/30 shadow-xl transition-all">
             <div className="text-3xl font-display font-black text-amber-400 mb-1">{stats?.averageRating ? parseFloat(stats.averageRating).toFixed(1) : 'N/A'}</div>
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
           </div>
         </div>
 
         {/* Preferences */}
-        <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
+        <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.08] shadow-xl">
           <h2 className="text-xl font-display font-bold text-white mb-4">Preferences</h2>
           <div className="space-y-4">
             <div>
