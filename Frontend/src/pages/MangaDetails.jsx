@@ -192,34 +192,38 @@ const MangaDetails = () => {
     const isNotFound = !error || error.status === 404;
     const isRateLimited = error?.status === 429;
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
+      <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+        <div className="w-96 h-96 bg-purple-600/15 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+        <div className="relative text-center max-w-md w-full bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
           <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h2 className="text-2xl font-display font-bold text-white mb-2">
             {isRateLimited
               ? 'Too Many Requests'
               : isNotFound
               ? 'Manga Not Found'
               : 'Failed to Load Manga'}
           </h2>
-          <p className="text-gray-400 mb-6">
+          <p className="text-gray-400 text-sm mb-6">
             {isRateLimited
               ? "You've hit the request rate limit. Please wait a moment and try again."
               : isNotFound
               ? "The manga you're looking for doesn't exist."
               : error.message || "We couldn't load this page right now. Please try again."}
           </p>
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {!isNotFound && (
               <button
                 type="button"
                 onClick={() => setRetryCount((c) => c + 1)}
-                className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:scale-105 active:scale-95 transition-all cursor-pointer"
               >
                 Retry
               </button>
             )}
-            <Link to="/manga" className="text-primary hover:text-primary/80 font-medium">
+            <Link
+              to="/manga"
+              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-white font-semibold text-sm transition-all"
+            >
               Browse Manga →
             </Link>
           </div>
@@ -269,36 +273,57 @@ const MangaDetails = () => {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen overflow-x-clip">
+      {/* Subtle Ambient Glow (Manga Purple) */}
+      <div className="w-[28rem] h-[28rem] bg-purple-600/15 rounded-full blur-[150px] pointer-events-none absolute top-0 right-1/4 -z-10" />
+
       {/* Hero Header */}
-      <div className="relative h-[400px] w-full overflow-hidden">
+      <div className="relative min-h-[420px] w-full overflow-hidden">
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
           style={{ backgroundImage: `url(${bannerUrl})` }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent"></div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f23] via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-dark-100 via-dark-100/75 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/35 to-transparent" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full">
-          <div className="flex items-end h-full pb-12 gap-6">
-            <img src={imageUrl} alt={manga.title} className="hidden md:block w-48 rounded-lg shadow-2xl" />
-            <div className="flex-1">
-              <h1 className="text-4xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">{manga.title}</h1>
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full min-h-[420px] flex items-end pb-10 pt-24">
+          <div className="flex items-end gap-6 sm:gap-8 w-full">
+            <div className="hidden md:block shrink-0 p-1.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 shadow-2xl">
+              <img
+                src={imageUrl}
+                alt={manga.title}
+                className="w-48 h-72 object-cover rounded-xl"
+              />
+            </div>
+            <div className="flex-1 min-w-0 mb-1">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black tracking-tight text-white mb-2 drop-shadow-lg">
+                {manga.title}
+              </h1>
               {manga.titleRomaji && manga.titleRomaji.toLowerCase() !== (manga.title || '').toLowerCase() && (
                 <p className="text-base md:text-lg text-gray-300/90 italic mb-1">{manga.titleRomaji}</p>
               )}
               {manga.titleJapanese && <p className="text-sm text-gray-400 mb-4">{manga.titleJapanese}</p>}
-              <div className="flex flex-wrap items-center gap-4">
+              <div className="flex flex-wrap items-center gap-2.5">
                 {manga.score && (
-                  <div className="flex items-center gap-2 bg-yellow-500/20 backdrop-blur-sm px-3 py-1 rounded-full border border-yellow-500/30">
-                    <StarIcon className="w-5 h-5 text-yellow-400" />
-                    <span className="text-white font-bold">{manga.score.toFixed(2)}</span>
+                  <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-yellow-400/30">
+                    <StarIcon className="w-4 h-4 text-yellow-400" />
+                    <span className="text-yellow-400 font-bold text-sm">{manga.score.toFixed(2)}</span>
                   </div>
                 )}
-                <span className="text-gray-300">{manga.type || 'Manga'}</span>
-                {manga.chapters && <span className="text-gray-300">📖 {manga.chapters} chapters</span>}
-                {manga.volumes && <span className="text-gray-300">📚 {manga.volumes} volumes</span>}
+                <span className="px-3 py-1.5 rounded-full bg-purple-500/20 backdrop-blur-md border border-purple-500/30 text-purple-300 text-xs sm:text-sm font-semibold">
+                  {manga.type || 'Manga'}
+                </span>
+                {manga.chapters && (
+                  <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
+                    📖 {manga.chapters} chapters
+                  </span>
+                )}
+                {manga.volumes && (
+                  <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
+                    📚 {manga.volumes} volumes
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -306,16 +331,16 @@ const MangaDetails = () => {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6">
             {extrasError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 backdrop-blur-md border border-amber-500/25 rounded-2xl px-4 py-3 text-sm text-amber-200">
                 <span>{extrasError.message}</span>
                 <button
                   type="button"
                   onClick={() => loadMangaExtras(id)}
-                  className="px-3 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
                 >
                   Retry
                 </button>
@@ -328,7 +353,7 @@ const MangaDetails = () => {
                 <button
                   type="button"
                   disabled
-                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold bg-dark-300/90 text-gray-300 border border-white/10 cursor-not-allowed opacity-85"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm bg-dark-300/80 backdrop-blur-md text-gray-300 border border-white/10 cursor-not-allowed opacity-85"
                   title="This manga hasn't been published yet"
                 >
                   <BookOpenIcon className="w-5 h-5 text-gray-400" />
@@ -337,7 +362,7 @@ const MangaDetails = () => {
               ) : (
                 <Link
                   to={`/read/${id}/${resumeChapter}`}
-                  className="flex items-center gap-2 px-6 py-3 rounded-lg font-semibold bg-primary hover:bg-primary/90 text-white transition-all hover:scale-105 shadow-[0_0_20px_rgba(255,107,107,0.3)] active:scale-95"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white transition-all duration-200 hover:scale-105 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 active:scale-95"
                 >
                   <BookOpenIcon className="w-5 h-5" />
                   <span>{hasReadAny ? `Continue Ch ${resumeChapter}` : 'Read Chapter 1'}</span>
@@ -346,23 +371,23 @@ const MangaDetails = () => {
 
               <button 
                 onClick={handleAddToList}
-                className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold transition-all hover:scale-105 shadow-lg ${
+                className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg backdrop-blur-md border ${
                   watchlistEntry
                     ? watchlistEntry.status === 'watching'
-                      ? 'bg-blue-500 hover:bg-blue-600 text-white'
+                      ? 'bg-purple-500/85 hover:bg-purple-500 border-purple-400/40 text-white'
                       : watchlistEntry.status === 'completed'
-                      ? 'bg-green-500 hover:bg-green-600 text-white'
+                      ? 'bg-emerald-500/85 hover:bg-emerald-500 border-emerald-400/40 text-white'
                       : watchlistEntry.status === 'plan-to-watch'
-                      ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                      : 'bg-red-500 hover:bg-red-600 text-white'
-                    : 'bg-primary hover:bg-primary/90 text-white'
+                      ? 'bg-amber-500/85 hover:bg-amber-500 border-amber-400/40 text-white'
+                      : 'bg-red-500/85 hover:bg-red-500 border-red-400/40 text-white'
+                    : 'bg-white/10 hover:bg-white/15 border-white/15 hover:border-white/25 text-white'
                 }`}
               >
                 {watchlistEntry ? (
                   <>
                     {watchlistEntry.status === 'watching' && (
                       <>
-                        <span className="text-xl">📖</span>
+                        <span className="text-lg">📖</span>
                         <span>Reading</span>
                       </>
                     )}
@@ -374,13 +399,13 @@ const MangaDetails = () => {
                     )}
                     {watchlistEntry.status === 'plan-to-watch' && (
                       <>
-                        <span className="text-xl">📌</span>
+                        <span className="text-lg">📌</span>
                         <span>Plan to Read</span>
                       </>
                     )}
                     {watchlistEntry.status === 'dropped' && (
                       <>
-                        <span className="text-xl">💔</span>
+                        <span className="text-lg">💔</span>
                         <span>Dropped</span>
                       </>
                     )}
@@ -395,12 +420,12 @@ const MangaDetails = () => {
               <div className="relative">
                 <button
                   onClick={handleShare}
-                  className="flex items-center gap-2 bg-dark-200 hover:bg-dark-300 text-white px-4 py-3 rounded-lg font-semibold transition-all"
+                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 hover:border-white/25 text-white px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-200"
                 >
                   <ShareIcon className="w-5 h-5" />
                 </button>
                 {showShareTooltip && (
-                  <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-3 py-1 rounded text-sm whitespace-nowrap flex items-center gap-1">
+                  <div className="absolute -top-11 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg whitespace-nowrap flex items-center gap-1">
                     <CheckIcon className="w-4 h-4" />
                     Link copied!
                   </div>
@@ -409,13 +434,18 @@ const MangaDetails = () => {
             </div>
 
             {/* Synopsis */}
-            <div className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">Synopsis</h2>
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                Synopsis
+              </h2>
               <p className="text-gray-300 leading-relaxed whitespace-pre-line">
                 {showFullSynopsis || !shouldTruncateSynopsis ? synopsis : `${synopsis.slice(0, 300)}...`}
               </p>
               {shouldTruncateSynopsis && (
-                <button onClick={() => setShowFullSynopsis(!showFullSynopsis)} className="text-primary mt-3 flex items-center gap-1">
+                <button
+                  onClick={() => setShowFullSynopsis(!showFullSynopsis)}
+                  className="text-purple-400 hover:text-purple-300 font-semibold text-sm mt-4 flex items-center gap-1 transition-colors"
+                >
                   {showFullSynopsis ? <><span>Show Less</span><ChevronUpIcon className="w-4 h-4" /></> : <><span>Read More</span><ChevronDownIcon className="w-4 h-4" /></>}
                 </button>
               )}
@@ -423,9 +453,11 @@ const MangaDetails = () => {
 
             {/* Chapters Directory Shelf */}
             {isUpcoming ? (
-              <div className="bg-dark-200 rounded-lg p-6 border border-white/5">
-                <h2 className="text-2xl font-bold text-white mb-2">Chapters</h2>
-                <p className="text-gray-400 text-sm">
+              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-2 pb-3 border-b border-white/10">
+                  Chapters
+                </h2>
+                <p className="text-gray-400 text-sm pt-2">
                   This manga hasn&apos;t been published yet. Chapters will appear here once it releases.
                 </p>
               </div>
@@ -442,16 +474,20 @@ const MangaDetails = () => {
 
             {/* Pictures */}
             {pictures.length > 0 && (
-              <div className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Pictures</h2>
+              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Pictures
+                </h2>
                 <ImageGallery images={pictures} />
               </div>
             )}
 
             {/* Characters */}
             {characters.length > 0 && (
-              <div className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Characters</h2>
+              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Characters
+                </h2>
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {characters.slice(0, 12).map((char, index) => {
                     const charData = char.character || char;
@@ -474,8 +510,10 @@ const MangaDetails = () => {
             <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />
 
             {/* Recommendations */}
-            <div className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">You Might Also Like</h2>
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                You Might Also Like
+              </h2>
               {recommendations.length > 0 ? (
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
                   {recommendations.map((rec, index) => {
@@ -486,35 +524,39 @@ const MangaDetails = () => {
                     if (!recId) return null;
                     return (
                       <Link key={`${recId}-${index}`} to={`/manga/${recId}`} className="group">
-                        <img 
-                          src={img} 
-                          alt={title} 
-                          className="w-full rounded-lg group-hover:scale-105 transition-transform aspect-[2/3] object-cover"
-                        />
-                        <p className="text-sm text-white mt-2 truncate">{title}</p>
+                        <div className="rounded-xl overflow-hidden border border-white/5 group-hover:border-purple-500/50 transition-all duration-200 group-hover:-translate-y-1 shadow-lg group-hover:shadow-purple-500/15">
+                          <img 
+                            src={img} 
+                            alt={title} 
+                            className="w-full group-hover:scale-105 transition-transform duration-300 aspect-[2/3] object-cover"
+                          />
+                        </div>
+                        <p className="text-xs font-semibold text-white group-hover:text-purple-400 transition-colors mt-2 truncate">{title}</p>
                       </Link>
                     );
                   })}
                 </div>
               ) : (
-                <p className="text-gray-400 text-center py-8">No recommendations available at the moment.</p>
+                <p className="text-gray-400 text-center py-8 text-sm">No recommendations available at the moment.</p>
               )}
             </div>
           </div>
 
           {/* Info Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-dark-200 rounded-lg p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
-              <h3 className="text-xl font-bold text-white mb-4">Information</h3>
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
+              <h3 className="text-xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                Information
+              </h3>
               <dl className="space-y-3">
-                <div><dt className="text-sm text-gray-400">Type</dt><dd className="text-white font-medium">{manga.type}</dd></div>
-                <div><dt className="text-sm text-gray-400">Chapters</dt><dd className="text-white font-medium">{manga.chapters || '?'}</dd></div>
-                <div><dt className="text-sm text-gray-400">Volumes</dt><dd className="text-white font-medium">{manga.volumes || '?'}</dd></div>
-                <div><dt className="text-sm text-gray-400">Status</dt><dd className="text-white font-medium">{manga.status}</dd></div>
+                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Type</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.type}</dd></div>
+                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Chapters</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.chapters || '?'}</dd></div>
+                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Volumes</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.volumes || '?'}</dd></div>
+                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Status</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.status}</dd></div>
                 {manga.authors && manga.authors.length > 0 && (
                   <div>
-                    <dt className="text-sm text-gray-400">Authors</dt>
-                    <dd className="text-white font-medium">
+                    <dt className="text-xs uppercase tracking-wider text-gray-400">Authors</dt>
+                    <dd className="text-white font-semibold text-sm mt-0.5">
                       {manga.authors.map(a => typeof a === 'string' ? a : a.name).filter(Boolean).join(', ')}
                     </dd>
                   </div>
@@ -522,23 +564,28 @@ const MangaDetails = () => {
               </dl>
 
               {manga.genres && manga.genres.length > 0 && (
-                <div className="mt-6 pt-4 border-t border-gray-700/50">
-                  <h4 className="text-sm text-gray-400 mb-2">Genres</h4>
+                <div className="mt-6 pt-4 border-t border-white/10">
+                  <h4 className="text-xs uppercase tracking-wider text-gray-400 mb-3">Genres</h4>
                   <div className="flex flex-wrap gap-2">
                     {manga.genres.map((g, index) => (
-                      <span key={typeof g === 'string' ? `${g}-${index}` : (g.mal_id ?? g.name ?? index)} className="px-2 py-1 bg-primary/20 text-primary text-xs rounded">{typeof g === 'string' ? g : g.name}</span>
+                      <span
+                        key={typeof g === 'string' ? `${g}-${index}` : (g.mal_id ?? g.name ?? index)}
+                        className="px-2.5 py-1 bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-medium rounded-full"
+                      >
+                        {typeof g === 'string' ? g : g.name}
+                      </span>
                     ))}
                   </div>
                 </div>
               )}
 
-              <div className="mt-6 pt-4 border-t border-gray-700/50">
+              <div className="mt-6 pt-4 border-t border-white/10">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm text-gray-400">Score</span>
-                  <span className="text-2xl font-bold text-yellow-400">⭐ {manga.score ? manga.score.toFixed(2) : 'N/A'}</span>
+                  <span className="text-xs uppercase tracking-wider text-gray-400">Score</span>
+                  <span className="text-2xl font-display font-bold text-yellow-400">⭐ {manga.score ? manga.score.toFixed(2) : 'N/A'}</span>
                 </div>
                 {manga.scoredBy && <p className="text-xs text-gray-500">{manga.scoredBy.toLocaleString()} users</p>}
-                {manga.rank && <p className="text-sm text-gray-400 mt-2">Ranked #{manga.rank}</p>}
+                {manga.rank && <p className="text-sm text-purple-300 font-medium mt-2">Ranked #{manga.rank}</p>}
               </div>
             </div>
           </div>
