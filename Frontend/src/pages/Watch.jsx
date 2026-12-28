@@ -457,7 +457,7 @@ const Watch = () => {
   if (error || !anime) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-dark-100 px-4">
-        <div className="text-center max-w-md bg-dark-200 p-8 rounded-xl border border-white/5">
+        <div className="text-center max-w-md bg-dark-200/80 backdrop-blur-xl p-8 rounded-2xl border border-white/10">
           <InformationCircleIcon className="w-12 h-12 text-primary mx-auto mb-3" />
           <h2 className="text-xl font-bold text-white mb-2">Anime Not Found</h2>
           <p className="text-gray-400 text-sm mb-6">
@@ -465,7 +465,7 @@ const Watch = () => {
           </p>
           <Link
             to="/browse"
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-lg text-sm font-semibold transition-all"
+            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
           >
             <ChevronLeftIcon className="w-4 h-4" />
             <span>Browse Anime</span>
@@ -616,7 +616,7 @@ const Watch = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
               <div className="lg:col-span-8 space-y-6">
                 {/* Anime Details Card */}
-                <div className="bg-dark-200 rounded-xl p-6 border border-white/5">
+                <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h1 className="text-2xl sm:text-3xl font-bold text-white">
                       {title}
@@ -685,7 +685,7 @@ const Watch = () => {
                   )}
 
                   {/* Disqus Thread Placeholder */}
-                  <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/5" />
+                  <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/10" />
                 </div>
 
                 {/* Seasons & Related */}
@@ -823,7 +823,7 @@ const Watch = () => {
               </div>
 
               {/* Anime Meta Details Card */}
-              <div className="bg-dark-200 rounded-xl p-6 border border-white/5 space-y-4">
+              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold text-white">
                     {title}
@@ -892,7 +892,7 @@ const Watch = () => {
                 )}
 
                 {/* Disqus Thread Placeholder */}
-                <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/5" />
+                <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/10" />
               </div>
 
               {/* Seasons & Related */}

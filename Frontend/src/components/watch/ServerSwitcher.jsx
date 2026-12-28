@@ -60,7 +60,7 @@ const ServerSwitcher = ({
   ];
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 py-3 px-4 bg-dark-200/80 rounded-xl border border-white/5 backdrop-blur-sm">
+    <div className="flex flex-wrap items-center justify-between gap-4 py-3 px-4 bg-dark-200/80 rounded-2xl border border-white/10 backdrop-blur-xl">
       {/* Server Selection Pills */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs uppercase tracking-wider text-gray-400 font-semibold mr-1">
@@ -76,7 +76,7 @@ const ServerSwitcher = ({
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200 ${
                 isActive
                   ? srv.activeClass
-                  : 'bg-dark-100 text-gray-300 hover:text-white hover:bg-dark-300 border border-white/5'
+                  : 'bg-dark-100 text-gray-300 hover:text-white hover:bg-dark-300 border border-white/10'
               }`}
               title={srv.title}
             >

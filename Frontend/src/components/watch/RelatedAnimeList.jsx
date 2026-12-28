@@ -18,7 +18,7 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
 
   if (loading) {
     return (
-      <div className="bg-dark-200 rounded-xl p-4 border border-white/5">
+      <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-4 border border-white/10">
         <h3 className="text-base font-bold text-white mb-3">You May Also Like</h3>
         <div className="flex gap-3 overflow-hidden pb-1">
           {[...Array(6)].map((_, i) => (
@@ -52,7 +52,7 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
   });
 
   return (
-    <div className="bg-dark-200 rounded-xl p-4 border border-white/5">
+    <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-4 border border-white/10">
       {/* Header with Navigation Arrows */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -63,14 +63,14 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
           <button
             onClick={() => handleScroll('left')}
             aria-label="Scroll left"
-            className="p-1 rounded-lg bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/5 transition-colors"
+            className="p-1 rounded-lg bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/10 transition-colors"
           >
             <ChevronLeftIcon className="w-4 h-4" />
           </button>
           <button
             onClick={() => handleScroll('right')}
             aria-label="Scroll right"
-            className="p-1 rounded-lg bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/5 transition-colors"
+            className="p-1 rounded-lg bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/10 transition-colors"
           >
             <ChevronRightIcon className="w-4 h-4" />
           </button>
@@ -85,7 +85,7 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
         {items.map((item) => (
           <div
             key={item.malId}
-            className="shrink-0 w-32 sm:w-36 snap-start group relative bg-dark-100 rounded-lg overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-300 hover:-translate-y-1"
+            className="shrink-0 w-32 sm:w-36 snap-start group relative bg-dark-100 rounded-xl overflow-hidden border border-white/10 hover:border-primary/50 transition-all duration-300 hover:-translate-y-1"
           >
             <Link to={`/anime/${item.malId}`} className="block">
               {/* Image Container */}

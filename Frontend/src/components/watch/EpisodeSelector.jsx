@@ -119,12 +119,12 @@ const EpisodeSelector = ({
   };
 
   return (
-    <div className="bg-dark-200 rounded-xl p-4 border border-white/5 flex flex-col max-h-[580px] w-full shadow-lg">
+    <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-4 border border-white/10 flex flex-col max-h-[580px] w-full shadow-lg">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-2">
           <h3 className="font-bold text-white text-base">Episodes</h3>
-          <span className="text-xs bg-dark-100 text-gray-400 px-2 py-0.5 rounded-full border border-white/5 font-medium">
+          <span className="text-xs bg-dark-100 text-gray-400 px-2 py-0.5 rounded-full border border-white/10 font-medium">
             {isMovie ? '1 Movie' : `${count} total`}
           </span>
         </div>
@@ -132,7 +132,7 @@ const EpisodeSelector = ({
         <div className="flex items-center gap-2">
           {/* Grid / List View Toggle */}
           {!isMovie && (
-            <div className="flex items-center bg-dark-100 p-0.5 rounded-lg border border-white/5">
+            <div className="flex items-center bg-dark-100 p-0.5 rounded-lg border border-white/10">
               <button
                 onClick={() => handleToggleViewMode('grid')}
                 className={`p-1 rounded text-xs transition-colors ${
@@ -279,8 +279,8 @@ const EpisodeSelector = ({
                     isCurrent
                       ? 'bg-primary/25 border-2 border-primary text-white shadow-[0_0_15px_rgba(139,92,246,0.5)] scale-[1.03]'
                       : isWatched
-                      ? 'bg-dark-300/40 text-gray-500 hover:text-gray-300 border border-gray-800 hover:border-gray-700'
-                      : 'bg-dark-100 text-gray-300 hover:text-white border border-white/5 hover:border-primary/50'
+                      ? 'bg-dark-300/40 text-gray-500 hover:text-gray-300 border border-white/10 hover:border-white/20'
+                      : 'bg-dark-100 text-gray-300 hover:text-white border border-white/10 hover:border-primary/50'
                   }`}
                   title={`Ep ${epNum}: ${epTitle}${isWatched ? ' (Watched)' : ''}`}
                 >

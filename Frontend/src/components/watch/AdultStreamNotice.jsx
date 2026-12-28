@@ -55,7 +55,7 @@ const AdultStreamNotice = ({ anime }) => {
   };
 
   return (
-    <div className="bg-dark-200/90 border border-amber-500/25 rounded-xl p-3 sm:p-4 text-xs text-gray-300 transition-all shadow-sm">
+    <div className="bg-dark-200/80 backdrop-blur-xl border border-amber-500/25 rounded-2xl p-3 sm:p-4 text-xs text-gray-300 transition-all shadow-sm">
       {/* Collapsible Header */}
       <button
         type="button"
@@ -84,7 +84,7 @@ const AdultStreamNotice = ({ anime }) => {
 
       {/* Expanded Content */}
       {isOpen && (
-        <div className="mt-3 pt-3 border-t border-white/5 space-y-3">
+        <div className="mt-3 pt-3 border-t border-white/10 space-y-3">
           <p className="text-gray-400 leading-relaxed text-xs">
             AnimeVerse Native supports many 18+ (Rx) titles automatically, while fallback embed servers (Server 1–3) usually restrict explicit content. If this episode isn&apos;t available or fails to load, you can also check dedicated adult networks:
           </p>
