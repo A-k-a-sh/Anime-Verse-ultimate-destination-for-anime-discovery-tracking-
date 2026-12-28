@@ -12,6 +12,8 @@ const Browse = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
   // Filter states
@@ -53,6 +55,7 @@ const Browse = () => {
     const fetchAnime = async () => {
       try {
         setLoading(true);
+        setError('');
         const params = {
           ...filters,
           page,
@@ -68,16 +71,21 @@ const Browse = () => {
         const response = await animeService.search('', params);
         if (!isMounted) return;
 
+        const items = response.data || [];
         if (page === 1) {
-          setAnime(response.data || []);
+          setAnime(items);
         } else {
-          setAnime(prev => [...prev, ...(response.data || [])]);
+          setAnime(prev => {
+            const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
+            return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+          });
         }
 
         setHasNextPage(response.pagination?.has_next_page || false);
-      } catch (error) {
+      } catch (err) {
         if (!isMounted) return;
-        console.error('Error fetching anime:', error);
+        console.error('Error fetching anime:', err);
+        setError('Failed to load anime. Please try again.');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -87,7 +95,7 @@ const Browse = () => {
     return () => {
       isMounted = false;
     };
-  }, [filters, page]);
+  }, [filters, page, retryCount]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -253,6 +261,20 @@ const Browse = () => {
                 <span>{anime.length} anime found</span>
               )}
             </div>
+
+            {/* Error Banner */}
+            {error && (
+              <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4">
+                <p className="text-red-400 text-sm">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setRetryCount(c => c + 1)}
+                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             {/* Grid */}
             <AnimeGrid anime={anime} loading={loading && page === 1} columns={4} />

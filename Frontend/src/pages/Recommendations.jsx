@@ -8,29 +8,43 @@ const Recommendations = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    fetchRecommendations();
-  }, [page]);
-
-  const fetchRecommendations = async () => {
-    try {
-      setLoading(true);
-      const response = await animeService.getTopAnime({ page, limit: 25 });
-      if (response.success && response.data) {
-        if (page === 1) {
-          setRecommendations(response.data);
-        } else {
-          setRecommendations(prev => [...prev, ...response.data]);
+    let isMounted = true;
+    const fetchRecommendations = async () => {
+      try {
+        setLoading(true);
+        setError('');
+        const response = await animeService.getTopAnime({ page, limit: 25 });
+        if (!isMounted) return;
+        if (response.success && response.data) {
+          const items = response.data;
+          if (page === 1) {
+            setRecommendations(items);
+          } else {
+            setRecommendations(prev => {
+              const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
+              return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+            });
+          }
+          setHasNextPage(response.pagination?.has_next_page || false);
         }
-        setHasNextPage(response.pagination?.has_next_page || false);
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Error fetching recommendations:', err);
+        setError('Failed to load recommendations. Please try again.');
+      } finally {
+        if (isMounted) setLoading(false);
       }
-    } catch (error) {
-      console.error('Error fetching recommendations:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    fetchRecommendations();
+    return () => {
+      isMounted = false;
+    };
+  }, [page, retryCount]);
 
   const loadMore = () => {
     if (hasNextPage && !loading) {
@@ -49,6 +63,19 @@ const Recommendations = () => {
             Based on popular and top-rated anime
           </p>
         </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4">
+            <p className="text-red-400 text-sm">{error}</p>
+            <button
+              type="button"
+              onClick={() => setRetryCount(c => c + 1)}
+              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {loading && page === 1 ? (
           <Loader />

@@ -10,29 +10,43 @@ const TopAnime = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    fetchTopAnime();
-  }, [page]);
+    let isMounted = true;
+    const fetchTopAnime = async () => {
+      try {
+        setLoading(true);
+        setError('');
+        const response = await animeService.getTopAnime({ page, limit: 25 });
+        if (!isMounted) return;
 
-  const fetchTopAnime = async () => {
-    try {
-      setLoading(true);
-      const response = await animeService.getTopAnime({ page, limit: 25 });
-      
-      if (page === 1) {
-        setAnime(response.data || []);
-      } else {
-        setAnime(prev => [...prev, ...(response.data || [])]);
+        const items = response.data || [];
+        if (page === 1) {
+          setAnime(items);
+        } else {
+          setAnime(prev => {
+            const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
+            return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+          });
+        }
+
+        setHasNextPage(response.pagination?.has_next_page || false);
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Error fetching top anime:', err);
+        setError('Failed to load top anime. Please try again.');
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      
-      setHasNextPage(response.pagination?.has_next_page || false);
-    } catch (error) {
-      console.error('Error fetching top anime:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    fetchTopAnime();
+    return () => {
+      isMounted = false;
+    };
+  }, [page, retryCount]);
 
   const loadMore = () => {
     if (hasNextPage && !loading) {
@@ -47,6 +61,19 @@ const TopAnime = () => {
           <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Top Anime</h1>
           <p className="text-gray-400">Highest rated anime of all time</p>
         </div>
+
+        {error && (
+          <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4">
+            <p className="text-red-400 text-sm">{error}</p>
+            <button
+              type="button"
+              onClick={() => setRetryCount(c => c + 1)}
+              className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {loading && page === 1 ? (
           <Loader />

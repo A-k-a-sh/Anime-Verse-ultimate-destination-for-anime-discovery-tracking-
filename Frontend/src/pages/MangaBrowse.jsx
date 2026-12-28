@@ -12,6 +12,8 @@ const MangaBrowse = () => {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
+  const [error, setError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
 
   const [filters, setFilters] = useState({
@@ -50,22 +52,28 @@ const MangaBrowse = () => {
     const fetchManga = async () => {
       try {
         setLoading(true);
+        setError('');
         const params = { ...filters, page, limit: 25 };
         Object.keys(params).forEach(key => !params[key] && delete params[key]);
 
         const response = await mangaService.search('', params);
         if (!isMounted) return;
 
+        const items = response.data || [];
         if (page === 1) {
-          setManga(response.data || []);
+          setManga(items);
         } else {
-          setManga(prev => [...prev, ...(response.data || [])]);
+          setManga(prev => {
+            const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
+            return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+          });
         }
 
         setHasNextPage(response.pagination?.has_next_page || false);
-      } catch (error) {
+      } catch (err) {
         if (!isMounted) return;
-        console.error('Error fetching manga:', error);
+        console.error('Error fetching manga:', err);
+        setError('Failed to load manga. Please try again.');
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -75,7 +83,7 @@ const MangaBrowse = () => {
     return () => {
       isMounted = false;
     };
-  }, [filters, page]);
+  }, [filters, page, retryCount]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
@@ -200,6 +208,19 @@ const MangaBrowse = () => {
             <div className="mb-6 text-gray-400">
               {loading && page === 1 ? <span>Loading...</span> : <span>{manga.length} manga found</span>}
             </div>
+
+            {error && (
+              <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4">
+                <p className="text-red-400 text-sm">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => setRetryCount(c => c + 1)}
+                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shrink-0"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
 
             <AnimeGrid anime={manga} loading={loading && page === 1} columns={4} type="manga" />
 
