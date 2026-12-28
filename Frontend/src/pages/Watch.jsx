@@ -319,9 +319,9 @@ const Watch = () => {
   const handleToggleFullscreen = useCallback(() => {
     if (!playerContainerRef.current) return;
     if (document.fullscreenElement) {
-      document.exitFullscreen?.();
+      document.exitFullscreen?.().catch?.(() => {});
     } else {
-      playerContainerRef.current.requestFullscreen?.();
+      playerContainerRef.current.requestFullscreen?.().catch?.(() => {});
     }
   }, []);
 
@@ -369,6 +369,7 @@ const Watch = () => {
           handleToggleLights();
           break;
         case 'f':
+          if (activeServer === 'native') break;
           e.preventDefault();
           handleToggleFullscreen();
           break;
