@@ -18,55 +18,55 @@ const CharacterCard = ({ character }) => {
   return (
     <Link
       to={`/character/${malId}`}
-      className="group relative bg-dark-200 rounded-lg overflow-hidden hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 hover:-translate-y-1 block"
+      className="group relative bg-dark-200/80 backdrop-blur-sm border border-white/5 hover:border-primary/50 rounded-xl overflow-hidden hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 hover:-translate-y-1 block"
     >
       {/* Character Image */}
-      <div className="aspect-[3/4] overflow-hidden bg-dark-100">
+      <div className="relative aspect-[3/4] overflow-hidden bg-dark-100">
         {imageUrl ? (
           <img
             src={imageUrl}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-500 text-xs">
             No Image
           </div>
         )}
-      </div>
-
-      {/* Character Info */}
-      <div className="p-3">
-        <h4 className="font-semibold text-white text-sm mb-1 line-clamp-2">
-          {name}
-        </h4>
-        
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
         {/* Role Badge */}
         <span
-          className={`inline-block px-2 py-0.5 rounded text-xs font-medium mb-2 ${
+          className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide backdrop-blur-sm border ${
             role === 'Main'
-              ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-              : 'bg-gray-500/20 text-gray-300 border border-gray-500/30'
+              ? 'bg-primary/90 text-white border-white/15'
+              : 'bg-black/75 text-gray-200 border-white/10'
           }`}
         >
           {role}
         </span>
+      </div>
+
+      {/* Character Info */}
+      <div className="p-3">
+        <h4 className="font-semibold text-white text-xs mb-1.5 line-clamp-2 group-hover:text-primary transition-colors">
+          {name}
+        </h4>
 
         {/* Voice Actor */}
         {mainVA && vaName && (
-          <div className="flex items-center gap-2 mt-2">
+          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/5">
             {vaImage ? (
               <img
                 src={vaImage}
                 alt={vaName}
-                className="w-6 h-6 rounded-full object-cover flex-shrink-0"
+                className="w-6 h-6 rounded-full object-cover flex-shrink-0 border border-white/10"
               />
             ) : (
-              <div className="w-6 h-6 rounded-full bg-dark-100 flex-shrink-0" />
+              <div className="w-6 h-6 rounded-full bg-dark-100 border border-white/10 flex-shrink-0" />
             )}
             <div className="flex-1 min-w-0">
-              <p className="text-xs text-gray-400 truncate">{vaName}</p>
-              <p className="text-xs text-gray-500">🇯🇵 {vaLang}</p>
+              <p className="text-[11px] text-gray-300 truncate">{vaName}</p>
+              <p className="text-[10px] text-gray-500">🇯🇵 {vaLang}</p>
             </div>
           </div>
         )}
