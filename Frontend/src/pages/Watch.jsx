@@ -99,77 +99,107 @@ const Watch = () => {
   // Fetch Anime Details
   useEffect(() => {
     if (!id) return;
+    let isCancelled = false;
 
     const fetchDetails = async () => {
       try {
         setLoading(true);
         setError(null);
+        setAnime(null);
         const res = await animeService.getById(id);
+        if (isCancelled) return;
         if (res.success && res.data) {
           setAnime(res.data);
         } else {
           setError('Failed to load anime details.');
         }
       } catch (err) {
+        if (isCancelled) return;
         console.error('Error fetching anime details for watch page:', err);
         setError('Failed to load anime details.');
       } finally {
-        setLoading(false);
+        if (!isCancelled) {
+          setLoading(false);
+        }
       }
     };
 
     fetchDetails();
+    return () => {
+      isCancelled = true;
+    };
   }, [id]);
 
   // Fetch Recommendations (non-blocking)
   useEffect(() => {
     if (!id) return;
+    let isCancelled = false;
+
+    setRecommendations([]);
+    setRelations([]);
 
     const fetchRecs = async () => {
       try {
         setLoadingRecs(true);
         setLoadingRelations(true);
         const res = await animeService.getExtras(id);
+        if (isCancelled) return;
         if (res.success && res.data) {
           setRecommendations(res.data.recommendations || []);
           setRelations(res.data.relations || []);
         }
       } catch (err) {
+        if (isCancelled) return;
         console.warn('Could not load anime extras:', err);
       } finally {
-        setLoadingRecs(false);
-        setLoadingRelations(false);
+        if (!isCancelled) {
+          setLoadingRecs(false);
+          setLoadingRelations(false);
+        }
       }
     };
 
     fetchRecs();
+    return () => {
+      isCancelled = true;
+    };
   }, [id]);
 
   // Fetch Episode List with Titles
   useEffect(() => {
     if (!id) return;
+    let isCancelled = false;
+
+    setEpisodeList([]);
 
     const fetchEpisodes = async () => {
       try {
         const res = await animeService.getEpisodes(id);
+        if (isCancelled) return;
         if (res?.success && Array.isArray(res.data)) {
           setEpisodeList(res.data);
         }
       } catch (err) {
+        if (isCancelled) return;
         console.warn('Could not load episode list:', err);
       }
     };
 
     fetchEpisodes();
+    return () => {
+      isCancelled = true;
+    };
   }, [id]);
 
   // Sync Watchlist History for Authenticated Users
   useEffect(() => {
     if (!id || authLoading || !isAuthenticated) return;
+    let isCancelled = false;
 
     const syncWatchlist = async () => {
       try {
         const entry = await watchlistService.checkInWatchlist(id);
+        if (isCancelled) return;
         if (entry && entry.episodesWatched > 0) {
           const list = [];
           for (let i = 1; i <= entry.episodesWatched; i++) {
@@ -180,11 +210,15 @@ const Watch = () => {
           setWatchedEpisodes(Array.from(new Set([...localForAnime, ...list])));
         }
       } catch (err) {
+        if (isCancelled) return;
         console.warn('Watchlist sync check failed:', err);
       }
     };
 
     syncWatchlist();
+    return () => {
+      isCancelled = true;
+    };
   }, [id, isAuthenticated, authLoading]);
 
   // Mark Episode Watched (Local & Remote)
