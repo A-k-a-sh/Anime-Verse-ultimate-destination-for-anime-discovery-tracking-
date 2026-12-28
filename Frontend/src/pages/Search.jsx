@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import { mangaService } from '../services/mangaService';
@@ -87,14 +87,12 @@ const Search = () => {
   const [animeResults, setAnimeResults] = useState([]);
   const [animePage, setAnimePage] = useState(1);
   const [animeHasNextPage, setAnimeHasNextPage] = useState(false);
-  const [animeTotal, setAnimeTotal] = useState(0);
   const [loadingAnimeMore, setLoadingAnimeMore] = useState(false);
 
   // Manga Pagination States
   const [mangaResults, setMangaResults] = useState([]);
   const [mangaPage, setMangaPage] = useState(1);
   const [mangaHasNextPage, setMangaHasNextPage] = useState(false);
-  const [mangaTotal, setMangaTotal] = useState(0);
   const [loadingMangaMore, setLoadingMangaMore] = useState(false);
 
   // Sync search input when URL query changes
@@ -150,14 +148,12 @@ const Search = () => {
         if (animeRes?.success && Array.isArray(animeRes.data)) {
           setAnimeResults(animeRes.data);
           setAnimeHasNextPage(Boolean(animeRes.pagination?.has_next_page));
-          setAnimeTotal(animeRes.pagination?.total_items || animeRes.data.length);
         } else {
           if (animeOutcome.status === 'rejected') {
             console.error('Error searching anime:', animeOutcome.reason);
           }
           setAnimeResults([]);
           setAnimeHasNextPage(false);
-          setAnimeTotal(0);
         }
 
         // Process Manga Results
@@ -165,14 +161,12 @@ const Search = () => {
         if (mangaRes?.success && Array.isArray(mangaRes.data)) {
           setMangaResults(mangaRes.data);
           setMangaHasNextPage(Boolean(mangaRes.pagination?.has_next_page));
-          setMangaTotal(mangaRes.pagination?.total_items || mangaRes.data.length);
         } else {
           if (mangaOutcome.status === 'rejected') {
             console.error('Error searching manga:', mangaOutcome.reason);
           }
           setMangaResults([]);
           setMangaHasNextPage(false);
-          setMangaTotal(0);
         }
       } catch (error) {
         if (searchRequestIdRef.current === requestId) {

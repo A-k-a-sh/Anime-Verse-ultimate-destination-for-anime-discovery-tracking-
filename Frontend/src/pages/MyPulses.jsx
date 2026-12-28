@@ -7,7 +7,6 @@ import {
   PlusIcon,
   PencilSquareIcon,
   TrashIcon,
-  ChatBubbleLeftRightIcon,
   EyeIcon,
   ArrowPathIcon,
   ArrowLeftIcon,

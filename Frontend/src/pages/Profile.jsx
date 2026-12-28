@@ -8,7 +8,6 @@ import { UserCircleIcon, CameraIcon } from '@heroicons/react/24/solid';
 const Profile = () => {
   const { user, updateUser } = useAuth();
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -36,8 +35,6 @@ const Profile = () => {
       setStats(response.data);
     } catch (error) {
       console.error('Error fetching stats:', error);
-    } finally {
-      setLoading(false);
     }
   };
 

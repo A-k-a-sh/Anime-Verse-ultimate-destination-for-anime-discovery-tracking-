@@ -20,8 +20,7 @@ import {
   BoltIcon,
   TrashIcon,
   LockClosedIcon,
-  LockOpenIcon,
-  ShieldCheckIcon
+  LockOpenIcon
 } from '@heroicons/react/24/outline';
 
 const PulseDetail = () => {

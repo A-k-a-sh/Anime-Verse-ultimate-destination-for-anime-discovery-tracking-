@@ -156,7 +156,7 @@ const Landing = () => {
 
   // Interactive mock server state for the Bento player card
   const [mockServer, setMockServer] = useState('server1');
-  const [mockProgressPercent, setMockProgressPercent] = useState(85);
+  const [mockProgressPercent] = useState(85);
 
   const activeScene = SCENES[activeSceneIndex];
   const videoRef = useRef(null);

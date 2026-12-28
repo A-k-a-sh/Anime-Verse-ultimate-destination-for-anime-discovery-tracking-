@@ -51,7 +51,6 @@ const AnimeDetails = () => {
     };
   }, []);
   const [watchlistEntry, setWatchlistEntry] = useState(null);
-  const [checkingWatchlist, setCheckingWatchlist] = useState(false);
   const [error, setError] = useState(null);
   const [extrasError, setExtrasError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -148,13 +147,10 @@ const AnimeDetails = () => {
     const runCheck = async () => {
       if (!authLoading && isAuthenticated) {
         try {
-          setCheckingWatchlist(true);
           const entry = await watchlistService.checkInWatchlist(parseInt(id));
           if (isMounted) setWatchlistEntry(entry);
         } catch (error) {
           if (isMounted) console.error('Error checking watchlist:', error);
-        } finally {
-          if (isMounted) setCheckingWatchlist(false);
         }
       } else if (!authLoading && !isAuthenticated) {
         if (isMounted) setWatchlistEntry(null);
@@ -182,14 +178,11 @@ const AnimeDetails = () => {
 
   const checkWatchlistStatus = async () => {
     try {
-      setCheckingWatchlist(true);
       const entry = await watchlistService.checkInWatchlist(parseInt(id));
       console.log('Watchlist check for malId:', parseInt(id), 'Result:', entry);
       setWatchlistEntry(entry);
     } catch (error) {
       console.error('Error checking watchlist:', error);
-    } finally {
-      setCheckingWatchlist(false);
     }
   };
 
