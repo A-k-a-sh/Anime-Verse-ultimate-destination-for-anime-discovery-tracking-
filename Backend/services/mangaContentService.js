@@ -640,14 +640,16 @@ const mangaContentService = {
     const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
     let result = dexResult;
 
-    // 2b. Adult fast-path: when isAdult / Hentai and MangaDex has 0 chapters, try nhentai v2 -> HentaiEra
-    if (isAdultTitle && (!result || !result.chapters || result.chapters.length === 0)) {
-      console.log(`[mangaContentService] Adult fast-path: checking nhentai v2 for "${mangaTitle}"...`);
+    // 2b. Adult oneshot/doujin fast-path: ONLY use nhentai v2 / HentaiEra when the title is not known to be a multi-chapter series
+    //     (prevents matching a single random uploaded chapter of a 60+ ch pornhwa as "Chapter 1")
+    const allowSingleGalleryAdult = isAdultTitle && (!knownChapters || knownChapters <= 1);
+    if (allowSingleGalleryAdult && (!result || !result.chapters || result.chapters.length === 0)) {
+      console.log(`[mangaContentService] Adult oneshot fast-path: checking nhentai v2 for "${mangaTitle}"...`);
       const nhResult = await fetchFromNHentai(metaTitles);
       if (nhResult?.chapters?.length > 0) {
         result = nhResult;
       } else {
-        console.log(`[mangaContentService] Adult fast-path: checking HentaiEra for "${mangaTitle}"...`);
+        console.log(`[mangaContentService] Adult oneshot fast-path: checking HentaiEra for "${mangaTitle}"...`);
         const heResult = await fetchFromHentaiEra(metaTitles);
         if (heResult?.chapters?.length > 0) {
           result = heResult;
