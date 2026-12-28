@@ -8,6 +8,7 @@ import CharacterCard from '../components/CharacterCard';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
+import CommentsSection from '../components/CommentsSection';
 import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { StarIcon, BookOpenIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -506,6 +507,9 @@ const MangaDetails = () => {
               mediaTitle={manga.titleEnglish || manga.title}
               mediaImage={manga.imageUrl}
             />
+
+            {/* Comments Section */}
+            <CommentsSection targetId={manga._id} type="manga" />
 
             {/* Seasons & Related */}
             <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />

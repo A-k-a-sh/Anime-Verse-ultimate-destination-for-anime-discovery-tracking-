@@ -13,6 +13,8 @@ import AnimeCard from '../components/AnimeCard';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
+import CommentsSection from '../components/CommentsSection';
+import ReviewsSection from '../components/ReviewsSection';
 import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { PlayIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
@@ -711,6 +713,12 @@ const AnimeDetails = () => {
               mediaTitle={anime.titleEnglish || anime.title}
               mediaImage={anime.imageUrl}
             />
+
+            {/* Community Reviews */}
+            <ReviewsSection animeId={anime._id} />
+
+            {/* Comments Section */}
+            <CommentsSection targetId={anime._id} type="anime" />
 
             {/* Seasons & Related Section */}
             <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
