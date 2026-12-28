@@ -121,10 +121,10 @@ const AddToWatchlistModal = ({ anime, isOpen, onClose, onSuccess, isManga = fals
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 12 }}
             transition={{ duration: 0.2 }}
-            className="bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/15 rounded-2xl max-w-md w-full p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
+            className="bg-[#0B0C15]/95 backdrop-blur-2xl border border-white/[0.08] rounded-2xl max-w-md w-full p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between mb-6 pb-3 border-b border-white/10">
+            <div className="flex items-center justify-between mb-6 pb-3 border-b border-white/[0.08]">
               <h2 className="text-xl font-display font-bold tracking-tight text-white">
                 {existingEntry ? 'Update Watchlist' : 'Add to Watchlist'}
               </h2>
@@ -153,10 +153,10 @@ const AddToWatchlistModal = ({ anime, isOpen, onClose, onSuccess, isManga = fals
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
                   className="input-glass"
                 >
-                  <option value="watching" className="bg-[#0E0F1E]">{isManga ? '📖 Reading' : '📺 Watching'}</option>
-                  <option value="completed" className="bg-[#0E0F1E]">✔️ Completed</option>
-                  <option value="plan-to-watch" className="bg-[#0E0F1E]">{isManga ? '📝 Plan to Read' : '📝 Plan to Watch'}</option>
-                  <option value="dropped" className="bg-[#0E0F1E]">🚫 Dropped</option>
+                  <option value="watching" className="bg-[#0B0C15]">{isManga ? '📖 Reading' : '📺 Watching'}</option>
+                  <option value="completed" className="bg-[#0B0C15]">✔️ Completed</option>
+                  <option value="plan-to-watch" className="bg-[#0B0C15]">{isManga ? '📝 Plan to Read' : '📝 Plan to Watch'}</option>
+                  <option value="dropped" className="bg-[#0B0C15]">🚫 Dropped</option>
                 </select>
               </div>
 

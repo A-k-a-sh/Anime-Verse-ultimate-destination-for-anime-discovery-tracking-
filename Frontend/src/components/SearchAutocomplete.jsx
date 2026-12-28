@@ -184,7 +184,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
           }}
           onKeyDown={handleKeyDown}
           placeholder="Search anime by title, genre..."
-          className={`w-full bg-white/[0.07] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 focus:border-primary/60 focus:bg-dark-100/90 rounded-full px-3.5 py-1.5 pl-9 pr-14 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 ${
+          className={`w-full bg-black/40 hover:bg-black/50 border border-white/[0.08] hover:border-white/20 focus:border-primary/60 focus:bg-[#0B0C15]/90 rounded-full px-3.5 py-1.5 pl-9 pr-14 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all duration-200 ${
             isOpen ? 'rounded-b-none border-b-0' : ''
           }`}
         />
@@ -203,7 +203,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
               <XMarkIcon className="w-3.5 h-3.5" />
             </button>
           ) : (
-            <kbd className="hidden lg:inline-flex items-center text-[10px] font-mono text-gray-400/80 bg-white/5 px-1.5 py-0.5 rounded border border-white/10 pointer-events-none">
+            <kbd className="hidden lg:inline-flex items-center text-[10px] font-mono text-gray-400/80 bg-white/[0.04] px-1.5 py-0.5 rounded border border-white/[0.08] pointer-events-none">
               ⌘K
             </kbd>
           )}
@@ -213,7 +213,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
       {/* Floating Suggestions Dropdown */}
       {isOpen && (
         <div
-          className={`absolute left-0 right-0 z-50 bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden transition-all duration-200 ${
+          className={`absolute left-0 right-0 z-50 bg-[#0B0C15]/95 backdrop-blur-2xl border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden transition-all duration-200 ${
             isMobile
               ? 'top-full rounded-2xl mt-1.5 max-h-[70vh]'
               : 'top-full rounded-2xl mt-1.5 max-h-[480px]'
@@ -243,7 +243,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
                     }`}
                   >
                     {/* Poster Thumbnail */}
-                    <div className="w-10 h-14 bg-dark-100 border border-white/5 rounded-md overflow-hidden shrink-0 shadow-md">
+                    <div className="w-10 h-14 bg-black/40 border border-white/[0.08] rounded-md overflow-hidden shrink-0 shadow-md">
                       {anime.imageUrl ? (
                         <img
                           src={anime.imageUrl}
@@ -270,7 +270,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
 
                       <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-400">
                         {format && (
-                          <span className="px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-gray-300 font-medium text-[10px]">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white/[0.04] border border-white/[0.08] text-gray-300 font-medium text-[10px]">
                             {format}
                           </span>
                         )}
@@ -301,7 +301,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
             <button
               type="button"
               onClick={handleViewAllResults}
-              className="w-full flex items-center justify-between px-4 py-2.5 bg-white/[0.04] hover:bg-primary/20 text-xs font-semibold text-primary hover:text-white border-t border-white/10 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-4 py-2.5 bg-white/[0.03] hover:bg-primary/20 text-xs font-semibold text-primary hover:text-white border-t border-white/[0.08] transition-colors cursor-pointer"
             >
               <span>View all results for &ldquo;{query.trim()}&rdquo;</span>
               <ArrowRightIcon className="w-3.5 h-3.5" />

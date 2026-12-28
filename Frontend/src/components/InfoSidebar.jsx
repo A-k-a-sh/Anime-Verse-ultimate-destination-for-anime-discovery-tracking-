@@ -12,7 +12,7 @@ const InfoSidebar = ({ anime }) => {
   const InfoRow = ({ label, value }) => {
     if (!value) return null;
     return (
-      <div className="py-2.5 border-b border-white/10">
+      <div className="py-2.5 border-b border-white/[0.08]">
         <dt className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-0.5">{label}</dt>
         <dd className="text-sm text-white font-medium">{value}</dd>
       </div>
@@ -46,8 +46,8 @@ const InfoSidebar = ({ anime }) => {
   const validLicensors = (anime.licensors || []).map(getName).filter(name => name && name !== 'None found');
 
   return (
-    <div className="bg-dark-200/80 backdrop-blur-xl border border-white/10 shadow-xl rounded-2xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
-      <h3 className="text-lg font-display font-bold tracking-tight text-white mb-4 pb-3 border-b border-white/10">
+    <div className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] shadow-xl rounded-2xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
+      <h3 className="text-lg font-display font-bold tracking-tight text-white mb-4 pb-3 border-b border-white/[0.08]">
         Information
       </h3>
 
@@ -56,7 +56,7 @@ const InfoSidebar = ({ anime }) => {
         <InfoRow label="Episodes" value={anime.episodes || '?'} />
 
         {anime.status && (
-          <div className="py-2.5 border-b border-white/10">
+          <div className="py-2.5 border-b border-white/[0.08]">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-1">Status</dt>
             <dd>
               <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getStatusColor(anime.status)}`}>
@@ -92,7 +92,7 @@ const InfoSidebar = ({ anime }) => {
         <InfoRow label="Source" value={anime.source} />
 
         {validStudios.length > 0 && (
-          <div className="py-2.5 border-b border-white/10">
+          <div className="py-2.5 border-b border-white/[0.08]">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-0.5">Studios</dt>
             <dd className="text-sm text-white font-medium">
               {validStudios.join(', ')}
@@ -101,7 +101,7 @@ const InfoSidebar = ({ anime }) => {
         )}
 
         {validProducers.length > 0 && (
-          <div className="py-2.5 border-b border-white/10">
+          <div className="py-2.5 border-b border-white/[0.08]">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-0.5">Producers</dt>
             <dd className="text-sm text-white font-medium">
               {validProducers.slice(0, 3).join(', ')}
@@ -111,7 +111,7 @@ const InfoSidebar = ({ anime }) => {
         )}
 
         {validLicensors.length > 0 && (
-          <div className="py-2.5 border-b border-white/10">
+          <div className="py-2.5 border-b border-white/[0.08]">
             <dt className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-0.5">Licensors</dt>
             <dd className="text-sm text-white font-medium">
               {validLicensors.join(', ')}
@@ -124,7 +124,7 @@ const InfoSidebar = ({ anime }) => {
 
       {/* Genres */}
       {anime.genres && anime.genres.length > 0 && (
-        <div className="mt-4 pt-4 border-t border-white/10">
+        <div className="mt-4 pt-4 border-t border-white/[0.08]">
           <h4 className="text-[11px] font-medium uppercase tracking-wider text-gray-400 mb-2">Genres</h4>
           <div className="flex flex-wrap gap-1.5">
             {anime.genres.map((genre, index) => {
@@ -188,7 +188,7 @@ const InfoSidebar = ({ anime }) => {
       )}
 
       {/* Score Stats */}
-      <div className="mt-6 pt-4 border-t border-white/10">
+      <div className="mt-6 pt-4 border-t border-white/[0.08]">
         <div className="flex items-center justify-between mb-1.5">
           <span className="text-[11px] font-medium uppercase tracking-wider text-gray-400">Score</span>
           <span className="text-2xl font-display font-black text-yellow-400">
@@ -200,12 +200,12 @@ const InfoSidebar = ({ anime }) => {
         )}
         <div className="flex items-center gap-3 mt-3">
           {anime.rank && (
-            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-xs font-semibold text-gray-200">
+            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-gray-200">
               Ranked #{anime.rank}
             </span>
           )}
           {anime.popularity && (
-            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10 text-xs font-semibold text-gray-200">
+            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-xs font-semibold text-gray-200">
               Pop #{anime.popularity}
             </span>
           )}

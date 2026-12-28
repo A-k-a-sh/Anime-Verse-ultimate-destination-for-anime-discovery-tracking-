@@ -16,7 +16,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
 
   if (loading) {
     return (
-      <section className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl p-6">
+      <section className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-xl p-6">
         <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white mb-4">
           Seasons &amp; Related
         </h2>
@@ -34,12 +34,12 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
   const basePath = isManga ? '/manga' : '/anime';
 
   return (
-    <section className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl p-6">
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+    <section className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-xl p-6">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/[0.08]">
         <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white">
           Seasons &amp; Related
         </h2>
-        <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-gray-300 font-semibold">
+        <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-gray-300 font-semibold">
           {relations.length} {relations.length === 1 ? 'entry' : 'entries'}
         </span>
       </div>
@@ -59,7 +59,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
             <Link
               key={`${item.relationType}-${item.malId}`}
               to={`${basePath}/${item.malId}`}
-              className={`group flex flex-col bg-dark-100/70 rounded-xl overflow-hidden border border-white/5 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
+              className={`group flex flex-col bg-black/40 rounded-xl overflow-hidden border border-white/[0.08] transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
                 isManga
                   ? 'hover:border-purple-500/50 hover:shadow-purple-500/10'
                   : 'hover:border-primary/50 hover:shadow-primary/10'

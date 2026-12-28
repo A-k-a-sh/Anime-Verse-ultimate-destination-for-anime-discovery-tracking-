@@ -84,7 +84,7 @@ const Hero = ({ anime }) => {
               {anime.genres.slice(0, 5).map((genre) => (
                 <span
                   key={genre.mal_id}
-                  className="px-3 py-1 bg-white/[0.06] backdrop-blur-sm border border-white/10 rounded-full text-xs font-medium text-gray-200"
+                  className="px-3 py-1 bg-white/[0.04] backdrop-blur-sm border border-white/[0.08] rounded-full text-xs font-medium text-gray-200"
                 >
                   {genre.name}
                 </span>

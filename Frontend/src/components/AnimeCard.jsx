@@ -37,10 +37,10 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.04 }}
-      className={`group relative bg-dark-200/80 backdrop-blur-sm border border-white/5 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+      className={`group relative bg-white/[0.03] backdrop-blur-sm border border-white/[0.08] rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
         isManga
-          ? 'hover:border-purple-500/50 hover:shadow-purple-500/10'
-          : 'hover:border-primary/50 hover:shadow-primary/10'
+          ? 'hover:border-purple-500/45 hover:shadow-purple-500/10'
+          : 'hover:border-primary/45 hover:shadow-primary/10'
       }`}
     >
       <Link to={`/${mediaType}/${anime.malId || anime.mal_id}`}>
@@ -137,13 +137,13 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
               {anime.genres.slice(0, 2).map((genre, idx) => (
                 <span
                   key={idx}
-                  className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/10 text-gray-300 rounded-md"
+                  className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/[0.08] text-gray-300 rounded-md"
                 >
                   {typeof genre === 'string' ? genre : genre.name}
                 </span>
               ))}
               {anime.genres.length > 2 && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/10 text-gray-400 rounded-md">
+                <span className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/[0.08] text-gray-400 rounded-md">
                   +{anime.genres.length - 2}
                 </span>
               )}

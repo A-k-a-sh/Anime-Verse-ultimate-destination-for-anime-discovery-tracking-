@@ -18,7 +18,7 @@ const CharacterCard = ({ character }) => {
   return (
     <Link
       to={`/character/${malId}`}
-      className="group relative bg-dark-200/80 backdrop-blur-sm border border-white/5 hover:border-primary/50 rounded-xl overflow-hidden hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 hover:-translate-y-1 block"
+      className="group relative bg-white/[0.03] backdrop-blur-sm border border-white/[0.08] hover:border-primary/45 rounded-xl overflow-hidden hover:shadow-xl hover:shadow-primary/10 transition-all duration-300 hover:-translate-y-1 block"
     >
       {/* Character Image */}
       <div className="relative aspect-[3/4] overflow-hidden bg-dark-100">
@@ -54,7 +54,7 @@ const CharacterCard = ({ character }) => {
 
         {/* Voice Actor */}
         {mainVA && vaName && (
-          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/5">
+          <div className="flex items-center gap-2 mt-2 pt-2 border-t border-white/[0.08]">
             {vaImage ? (
               <img
                 src={vaImage}

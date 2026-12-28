@@ -6,7 +6,7 @@ const ImageGallery = ({ images }) => {
 
   if (!images || images.length === 0) {
     return (
-      <div className="text-center py-12 bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl">
+      <div className="text-center py-12 bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-xl">
         <div className="text-5xl mb-3">🖼️</div>
         <p className="text-sm text-gray-400">No pictures available</p>
       </div>
@@ -26,7 +26,7 @@ const ImageGallery = ({ images }) => {
           <div
             key={index}
             onClick={() => openLightbox(index)}
-            className="relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer group bg-dark-200/80 border border-white/5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300"
+            className="relative aspect-[3/4] rounded-xl overflow-hidden cursor-pointer group bg-white/[0.03] border border-white/[0.08] hover:border-primary/45 hover:shadow-xl hover:shadow-primary/10 transition-all duration-300"
           >
             <img
               src={image.jpg?.image_url || image.webp?.image_url}
@@ -52,7 +52,7 @@ const ImageGallery = ({ images }) => {
           <button
             onClick={closeLightbox}
             aria-label="Close gallery"
-            className="absolute top-4 right-4 p-2 rounded-full bg-[#0E0F1E]/90 border border-white/15 text-gray-200 hover:text-white hover:bg-white/10 transition-all z-10"
+            className="absolute top-4 right-4 p-2 rounded-full bg-[#0B0C15]/90 border border-white/[0.08] text-gray-200 hover:text-white hover:bg-white/10 transition-all z-10"
           >
             <XMarkIcon className="w-6 h-6" />
           </button>
@@ -65,7 +65,7 @@ const ImageGallery = ({ images }) => {
                 prevImage();
               }}
               aria-label="Previous image"
-              className="absolute left-4 p-2.5 rounded-full bg-[#0E0F1E]/90 border border-white/15 text-white hover:bg-primary/90 hover:border-primary/50 transition-all z-10 shadow-xl"
+              className="absolute left-4 p-2.5 rounded-full bg-[#0B0C15]/90 border border-white/[0.08] text-white hover:bg-primary/90 hover:border-primary/45 transition-all z-10 shadow-xl"
             >
               <ChevronLeftIcon className="w-6 h-6" />
             </button>
@@ -74,7 +74,7 @@ const ImageGallery = ({ images }) => {
           {/* Image */}
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-5xl max-h-[88vh] flex items-center justify-center bg-[#0E0F1E]/60 border border-white/10 rounded-2xl p-2 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
+            className="max-w-5xl max-h-[88vh] flex items-center justify-center bg-[#0B0C15]/80 border border-white/[0.08] rounded-2xl p-2 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
           >
             <img
               src={images[selectedIndex].jpg?.large_image_url || images[selectedIndex].jpg?.image_url}
@@ -91,14 +91,14 @@ const ImageGallery = ({ images }) => {
                 nextImage();
               }}
               aria-label="Next image"
-              className="absolute right-4 p-2.5 rounded-full bg-[#0E0F1E]/90 border border-white/15 text-white hover:bg-primary/90 hover:border-primary/50 transition-all z-10 shadow-xl"
+              className="absolute right-4 p-2.5 rounded-full bg-[#0B0C15]/90 border border-white/[0.08] text-white hover:bg-primary/90 hover:border-primary/45 transition-all z-10 shadow-xl"
             >
               <ChevronRightIcon className="w-6 h-6" />
             </button>
           )}
 
           {/* Counter */}
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#0E0F1E]/90 backdrop-blur-xl border border-white/15 text-white text-xs font-semibold">
+          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-[#0B0C15]/90 backdrop-blur-xl border border-white/[0.08] text-white text-xs font-semibold">
             {selectedIndex + 1} / {images.length}
           </div>
         </div>

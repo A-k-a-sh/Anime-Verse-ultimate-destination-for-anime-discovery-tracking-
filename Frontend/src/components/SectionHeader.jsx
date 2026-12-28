@@ -27,7 +27,7 @@ const SectionHeader = ({
   const accentStyle = ACCENT_STYLES[accent] || ACCENT_STYLES.primary;
 
   return (
-    <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-white/10">
+    <div className="flex items-center justify-between gap-4 mb-6 pb-3 border-b border-white/[0.08]">
       <div className="flex items-center gap-2.5 min-w-0">
         {Icon && (
           <span className={`p-1.5 rounded-lg flex-shrink-0 ${accentStyle.pill}`}>

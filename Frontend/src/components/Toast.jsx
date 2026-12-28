@@ -24,7 +24,7 @@ const Toast = ({ message, type = 'success', onClose, duration = 3000 }) => {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -24, scale: 0.96 }}
         transition={{ duration: 0.2 }}
-        className={`fixed top-5 right-5 z-50 bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/15 ${accentBorder} text-white px-4 py-3 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex items-center gap-3 min-w-[300px] max-w-md`}
+        className={`fixed top-5 right-5 z-50 bg-[#0B0C15]/95 backdrop-blur-2xl border border-white/[0.08] ${accentBorder} text-white px-4 py-3 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] flex items-center gap-3 min-w-[300px] max-w-md`}
       >
         <Icon className={`w-6 h-6 flex-shrink-0 ${iconColor}`} />
         <p className="flex-1 text-sm font-medium text-gray-100">{message}</p>
