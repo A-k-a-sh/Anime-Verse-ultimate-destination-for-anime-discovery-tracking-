@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { XMarkIcon } from '@heroicons/react/24/outline';
+import { motion, AnimatePresence } from 'framer-motion';
 import { watchlistService } from '../services/watchlistService';
 import { useAuth } from '../context/AuthContext';
 import Toast from './Toast';
@@ -98,7 +99,6 @@ const AddToWatchlistModal = ({ anime, isOpen, onClose, onSuccess, isManga = fals
     }
   };
 
-  if (!isOpen) return null;
   if (!isAuthenticated) return null;
 
   const showEpisodesField = formData.status !== 'plan-to-watch';
@@ -106,110 +106,129 @@ const AddToWatchlistModal = ({ anime, isOpen, onClose, onSuccess, isManga = fals
   const episodesLabel = isManga ? 'Chapters Read' : 'Episodes Watched';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-dark-200 rounded-lg max-w-md w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-6">
-          <h2 className="text-2xl font-bold text-white">
-            {existingEntry ? 'Update Watchlist' : 'Add to Watchlist'}
-          </h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-dark-300 rounded-lg transition-colors"
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12 }}
+            transition={{ duration: 0.2 }}
+            className="bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/15 rounded-2xl max-w-md w-full p-6 shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
+            onClick={(e) => e.stopPropagation()}
           >
-            <XMarkIcon className="w-6 h-6 text-gray-400" />
-          </button>
-        </div>
-
-        {error && (
-          <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400 text-sm">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
-              Status
-            </label>
-            <select
-              value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              className="w-full bg-dark-300 border border-dark-400 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
-            >
-              <option value="watching">{isManga ? '📖 Reading' : '📺 Watching'}</option>
-              <option value="completed">✔️ Completed</option>
-              <option value="plan-to-watch">{isManga ? '📝 Plan to Read' : '📝 Plan to Watch'}</option>
-              <option value="dropped">🚫 Dropped</option>
-            </select>
-          </div>
-
-          {showEpisodesField && (
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                {episodesLabel}
-                {formData.status === 'completed' && totalEpisodes !== 9999 && (
-                  <span className="text-xs text-gray-500 ml-2">(Auto-filled on save)</span>
-                )}
-              </label>
-              <input
-                type="number"
-                min="0"
-                max={totalEpisodes}
-                value={formData.status === 'completed' ? totalEpisodes : formData.episodesWatched}
-                onChange={(e) => setFormData({ ...formData, episodesWatched: parseInt(e.target.value) || 0 })}
-                disabled={formData.status === 'completed'}
-                className="w-full bg-dark-300 border border-dark-400 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50 disabled:cursor-not-allowed"
-              />
-            </div>
-          )}
-
-          {showRatingField && (
-            <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">
-                Your Rating (0-10)
-              </label>
-              <input
-                type="number"
-                min="0"
-                max="10"
-                step="0.5"
-                value={formData.userRating}
-                onChange={(e) => setFormData({ ...formData, userRating: parseFloat(e.target.value) || 0 })}
-                className="w-full bg-dark-300 border border-dark-400 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-          )}
-
-          <div className="flex gap-3 pt-4">
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex-1 bg-primary hover:bg-primary/90 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50"
-            >
-              {loading ? 'Saving...' : existingEntry ? 'Update' : 'Add to List'}
-            </button>
-            {existingEntry && (
+            <div className="flex items-center justify-between mb-6 pb-3 border-b border-white/10">
+              <h2 className="text-xl font-display font-bold tracking-tight text-white">
+                {existingEntry ? 'Update Watchlist' : 'Add to Watchlist'}
+              </h2>
               <button
-                type="button"
-                onClick={handleDelete}
-                className="px-6 bg-red-500/20 hover:bg-red-500/30 text-red-400 font-semibold py-3 rounded-lg transition-all"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="p-1.5 text-gray-400 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
               >
-                Remove
+                <XMarkIcon className="w-5 h-5" />
               </button>
-            )}
-          </div>
-        </form>
-      </div>
+            </div>
 
-      {/* Success Toast */}
-      {showToast && (
-        <Toast
-          message={toastMessage}
-          type="success"
-          onClose={() => setShowToast(false)}
-        />
+            {error && (
+              <div className="mb-4 p-3 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm">
+                {error}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                  Status
+                </label>
+                <select
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                  className="input-glass"
+                >
+                  <option value="watching" className="bg-[#0E0F1E]">{isManga ? '📖 Reading' : '📺 Watching'}</option>
+                  <option value="completed" className="bg-[#0E0F1E]">✔️ Completed</option>
+                  <option value="plan-to-watch" className="bg-[#0E0F1E]">{isManga ? '📝 Plan to Read' : '📝 Plan to Watch'}</option>
+                  <option value="dropped" className="bg-[#0E0F1E]">🚫 Dropped</option>
+                </select>
+              </div>
+
+              {showEpisodesField && (
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                    {episodesLabel}
+                    {formData.status === 'completed' && totalEpisodes !== 9999 && (
+                      <span className="text-[11px] normal-case tracking-normal text-gray-500 ml-2">(Auto-filled on save)</span>
+                    )}
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max={totalEpisodes}
+                    value={formData.status === 'completed' ? totalEpisodes : formData.episodesWatched}
+                    onChange={(e) => setFormData({ ...formData, episodesWatched: parseInt(e.target.value) || 0 })}
+                    disabled={formData.status === 'completed'}
+                    className="input-glass disabled:opacity-50 disabled:cursor-not-allowed"
+                  />
+                </div>
+              )}
+
+              {showRatingField && (
+                <div>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
+                    Your Rating (0-10)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="0.5"
+                    value={formData.userRating}
+                    onChange={(e) => setFormData({ ...formData, userRating: parseFloat(e.target.value) || 0 })}
+                    className="input-glass"
+                  />
+                </div>
+              )}
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary flex-1 disabled:opacity-50 disabled:hover:scale-100"
+                >
+                  {loading ? 'Saving...' : existingEntry ? 'Update' : 'Add to List'}
+                </button>
+                {existingEntry && (
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="px-5 bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-400 font-semibold text-sm py-3 rounded-xl transition-all"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </form>
+          </motion.div>
+
+          {/* Success Toast */}
+          {showToast && (
+            <Toast
+              message={toastMessage}
+              type="success"
+              onClose={() => setShowToast(false)}
+            />
+          )}
+        </motion.div>
       )}
-    </div>
+    </AnimatePresence>
   );
 };
 
