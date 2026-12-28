@@ -150,11 +150,49 @@ const PulseDetail = () => {
     }
   };
 
-  // Sanitize TipTap HTML content
-  const sanitizedContent = DOMPurify.sanitize(pulse.content || '', {
-    ADD_TAGS: ['iframe', 'span'],
-    ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'data-spoiler', 'target', 'rel']
-  });
+  // Sanitize TipTap HTML content and restrict iframe embeds to trusted hosts
+  const TRUSTED_IFRAME_HOSTS = new Set([
+    'www.youtube.com',
+    'youtube.com',
+    'www.youtube-nocookie.com',
+    'youtube-nocookie.com',
+    'player.vimeo.com',
+  ]);
+
+  const sanitizePulseContent = (html) => {
+    const iframeHook = (node) => {
+      if (node.tagName === 'IFRAME') {
+        const src = node.getAttribute('src') || '';
+        let isTrusted = false;
+        try {
+          const parsed = new URL(src, window.location.origin);
+          isTrusted =
+            (parsed.protocol === 'https:' || parsed.protocol === 'http:') &&
+            TRUSTED_IFRAME_HOSTS.has(parsed.hostname.toLowerCase());
+        } catch {
+          isTrusted = false;
+        }
+        if (!isTrusted) {
+          node.remove();
+          return;
+        }
+        node.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+        node.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      }
+    };
+
+    DOMPurify.addHook('afterSanitizeAttributes', iframeHook);
+    try {
+      return DOMPurify.sanitize(html || '', {
+        ADD_TAGS: ['iframe', 'span'],
+        ADD_ATTR: ['allow', 'allowfullscreen', 'frameborder', 'scrolling', 'sandbox', 'referrerpolicy', 'data-spoiler', 'target', 'rel']
+      });
+    } finally {
+      DOMPurify.removeHook('afterSanitizeAttributes', iframeHook);
+    }
+  };
+
+  const sanitizedContent = sanitizePulseContent(pulse.content);
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-32">
