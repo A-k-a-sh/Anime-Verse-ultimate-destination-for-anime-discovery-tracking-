@@ -217,7 +217,9 @@ const searchManga = async (req, res, next) => {
       success: false,
       data: [],
       pagination: { last_visible_page: 1, has_next_page: false, current_page: 1 },
-      message: error.message || 'Error occurred while searching manga.'
+      message: process.env.NODE_ENV === 'production'
+        ? 'Error occurred while searching manga.'
+        : (error.message || 'Error occurred while searching manga.')
     });
   }
 };

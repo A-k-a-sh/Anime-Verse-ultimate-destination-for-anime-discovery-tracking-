@@ -382,7 +382,9 @@ const searchAnime = async (req, res, next) => {
       success: false,
       data: [],
       pagination: { last_visible_page: 1, has_next_page: false, current_page: 1 },
-      message: error.message || 'Error occurred while searching anime.'
+      message: process.env.NODE_ENV === 'production'
+        ? 'Error occurred while searching anime.'
+        : (error.message || 'Error occurred while searching anime.')
     });
   }
 };
@@ -955,7 +957,7 @@ const syncAiringAnime = async (req, res, next) => {
     res.status(500).json({
       success: false,
       message: 'Failed to sync currently airing anime.',
-      error: error.message
+      ...(process.env.NODE_ENV !== 'production' ? { error: error.message } : {})
     });
   }
 };

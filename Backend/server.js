@@ -163,8 +163,7 @@ app.use(async (req, res, next) => {
     console.error(`Database connection error on ${req.method} ${req.path}:`, error.message);
     return res.status(503).json({
       success: false,
-      message: 'Database connection failed. Please verify MONGO_URI in Vercel settings and MongoDB Atlas Network Access (0.0.0.0/0).',
-      error: error.message
+      message: 'Service temporarily unavailable. Please try again later.'
     });
   }
 });
@@ -172,30 +171,19 @@ app.use(async (req, res, next) => {
 // Health check route
 app.get('/', async (req, res) => {
   let dbStatus = 'Disconnected';
-  let dbHost = null;
-  let dbError = null;
 
   try {
-    const conn = await connectDB();
+    await connectDB();
     dbStatus = 'Connected';
-    dbHost = conn?.connection?.host || null;
-  } catch (err) {
+  } catch {
     dbStatus = 'Connection Failed';
-    dbError = err.message;
   }
 
   res.json({
     success: true,
     message: 'AnimeVerse API is running',
     version: '1.0.0',
-    environment: process.env.NODE_ENV || 'development',
     mongodb: dbStatus,
-    mongoHost: dbHost,
-    mongoUriConfigured: Boolean(process.env.MONGO_URI),
-    mongoUriType: process.env.MONGO_URI
-      ? (process.env.MONGO_URI.startsWith('mongodb+srv') ? 'MongoDB Atlas' : 'Local / Direct')
-      : 'Missing (Falling back to local default)',
-    dbError: dbError,
     endpoints: {
       health: '/',
       auth: '/api/auth',

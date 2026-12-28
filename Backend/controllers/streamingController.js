@@ -149,7 +149,9 @@ const getAnimeStreamSource = async (req, res) => {
     console.error('[StreamingController] Stream resolution error:', error.message);
     res.status(500).json({
       success: false,
-      message: error.message || 'Failed to resolve native stream'
+      message: process.env.NODE_ENV === 'production'
+        ? 'Failed to resolve native stream'
+        : (error.message || 'Failed to resolve native stream')
     });
   }
 };
@@ -344,8 +346,9 @@ const proxyStream = async (req, res) => {
               finish();
             }
           } catch (streamErr) {
+            console.error('[StreamingController] Proxy streaming error:', streamErr.message);
             if (!res.headersSent) {
-              res.status(502).send(`Proxy streaming error: ${streamErr.message}`);
+              res.status(502).send('Upstream streaming error');
             }
             finish();
           }
