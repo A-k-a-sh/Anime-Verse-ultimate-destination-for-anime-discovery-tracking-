@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import AnimeGrid from '../components/AnimeGrid';
 import CollapsibleGenreFilter from '../components/CollapsibleGenreFilter';
-import { FunnelIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, Squares2X2Icon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const Browse = () => {
@@ -134,32 +134,50 @@ const Browse = () => {
   };
 
   return (
-    <div className="min-h-screen py-8">
+    <div className="min-h-screen py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Browse Anime</h1>
-            <p className="text-gray-400">Discover anime with advanced filters</p>
+        {/* Ambient Header Banner */}
+        <div className="relative overflow-hidden rounded-2xl bg-dark-200/60 border border-white/10 p-6 sm:p-8 mb-8">
+          <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute -bottom-24 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 rounded-xl bg-primary/20 text-primary border border-primary/20 shrink-0">
+                <Squares2X2Icon className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="font-display font-black tracking-tight text-3xl sm:text-4xl text-white">
+                  Browse Anime
+                </h1>
+                <p className="text-gray-400 text-sm sm:text-base mt-1">
+                  Discover anime with advanced filters and sorting
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFilters(!showFilters)}
+              className="lg:hidden inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0"
+            >
+              <FunnelIcon className="w-5 h-5" />
+              <span>Filters</span>
+            </button>
           </div>
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className="lg:hidden flex items-center gap-2 bg-dark-200 hover:bg-dark-300 text-white px-4 py-2 rounded-lg transition-colors"
-          >
-            <FunnelIcon className="w-5 h-5" />
-            <span>Filters</span>
-          </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Filters Sidebar */}
           <div className={`lg:block ${showFilters ? 'block' : 'hidden'}`}>
-            <div className="bg-dark-200 rounded-lg p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-bold text-white">Filters</h2>
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-white/5">
+                <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
+                  <FunnelIcon className="w-5 h-5 text-primary" />
+                  <span>Filters</span>
+                </h2>
                 <button
+                  type="button"
                   onClick={resetFilters}
-                  className="text-sm text-primary hover:text-primary/80"
+                  className="bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
                 >
                   Reset
                 </button>
@@ -167,13 +185,13 @@ const Browse = () => {
 
               {/* Sort By */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                   Sort By
                 </label>
                 <select
                   value={filters.order_by}
                   onChange={(e) => handleFilterChange('order_by', e.target.value)}
-                  className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
+                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 >
                   <option value="popularity">Popularity</option>
                   <option value="score">Score</option>
@@ -185,13 +203,13 @@ const Browse = () => {
 
               {/* Type */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                   Type
                 </label>
                 <select
                   value={filters.type}
                   onChange={(e) => handleFilterChange('type', e.target.value)}
-                  className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
+                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 >
                   <option value="">All Types</option>
                   <option value="tv">TV</option>
@@ -205,13 +223,13 @@ const Browse = () => {
 
               {/* Status */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                   Status
                 </label>
                 <select
                   value={filters.status}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
+                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 >
                   <option value="">All Status</option>
                   <option value="airing">Airing</option>
@@ -222,13 +240,13 @@ const Browse = () => {
 
               {/* Rating */}
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
                   Rating
                 </label>
                 <select
                   value={filters.rating}
                   onChange={(e) => handleFilterChange('rating', e.target.value)}
-                  className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-3 py-2 focus:outline-none focus:border-primary"
+                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 >
                   <option value="">All Ratings</option>
                   <option value="g">G - All Ages</option>
@@ -254,24 +272,27 @@ const Browse = () => {
           {/* Anime Grid */}
           <div className="lg:col-span-3">
             {/* Results Count */}
-            <div className="mb-6 text-gray-400">
+            <div className="mb-6 flex items-center justify-between text-sm text-gray-400">
               {loading && page === 1 ? (
-                <span>Loading...</span>
+                <span>Loading catalog...</span>
               ) : (
-                <span>{anime.length} anime found</span>
+                <span>
+                  <span className="font-semibold text-white">{anime.length}</span> anime found
+                </span>
               )}
             </div>
 
             {/* Error Banner */}
             {error && (
-              <div className="mb-6 p-4 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-4">
-                <p className="text-red-400 text-sm">{error}</p>
+              <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 backdrop-blur-sm flex items-center justify-between gap-4">
+                <p className="text-red-300 text-sm">{error}</p>
                 <button
                   type="button"
                   onClick={() => setRetryCount(c => c + 1)}
-                  className="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shrink-0"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-100 text-xs font-semibold transition-all shrink-0"
                 >
-                  Retry
+                  <ArrowPathIcon className="w-3.5 h-3.5" />
+                  <span>Retry</span>
                 </button>
               </div>
             )}
@@ -281,10 +302,11 @@ const Browse = () => {
 
             {/* Load More Button */}
             {hasNextPage && !loading && anime.length > 0 && (
-              <div className="mt-8 text-center">
+              <div className="mt-10 text-center">
                 <button
+                  type="button"
                   onClick={loadMore}
-                  className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105"
+                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200"
                 >
                   Load More
                 </button>
@@ -293,7 +315,7 @@ const Browse = () => {
 
             {/* Loading More Indicator */}
             {loading && page > 1 && (
-              <div className="mt-8 text-center">
+              <div className="mt-10 text-center">
                 <div className="inline-block w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
               </div>
             )}
