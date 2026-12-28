@@ -1,5 +1,6 @@
 const dns = require('dns').promises;
 const net = require('net');
+const { Readable } = require('stream');
 const Manga = require('../models/Manga');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
@@ -707,6 +708,7 @@ const ALLOWED_MANGA_CDN_SUFFIXES = [
 ];
 
 const MAX_PROXY_REDIRECTS = 3;
+const MAX_PROXY_IMAGE_BYTES = 15 * 1024 * 1024; // 15 MB cap per proxied manga page
 
 const isAllowedCdnHostname = (hostname) => {
   if (!hostname || typeof hostname !== 'string') return false;
@@ -947,16 +949,78 @@ const proxyMangaImage = async (req, res, next) => {
             }
 
             const contentType = upstreamResponse.headers.get('content-type') || 'image/jpeg';
-            const arrayBuffer = await upstreamResponse.arrayBuffer();
-            const buffer = Buffer.from(arrayBuffer);
+            const contentLengthHeader = upstreamResponse.headers.get('content-length');
+            const parsedLength = contentLengthHeader ? parseInt(contentLengthHeader, 10) : NaN;
+
+            if (Number.isFinite(parsedLength) && parsedLength > MAX_PROXY_IMAGE_BYTES) {
+              if (upstreamResponse.body) {
+                upstreamResponse.body.cancel().catch(() => {});
+              }
+              if (!res.headersSent) {
+                res.status(413).send('Upstream image exceeds maximum allowed size');
+              }
+              return finish();
+            }
+
+            if (!upstreamResponse.body) {
+              if (!res.headersSent) {
+                res.status(502).send('Empty upstream image response');
+              }
+              return finish();
+            }
 
             if (!res.headersSent) {
               res.setHeader('Content-Type', contentType);
-              res.setHeader('Content-Length', buffer.length);
+              if (Number.isFinite(parsedLength) && parsedLength > 0) {
+                res.setHeader('Content-Length', parsedLength);
+              }
               res.setHeader('Cache-Control', 'public, max-age=604800, immutable'); // 7 days browser cache
-              res.send(buffer);
             }
-            finish();
+
+            const stream = Readable.fromWeb(upstreamResponse.body);
+            let transferredBytes = 0;
+
+            const onClose = () => {
+              if (!stream.destroyed) {
+                stream.destroy();
+              }
+              finish();
+            };
+            req.once('close', onClose);
+
+            stream.on('data', (chunk) => {
+              transferredBytes += chunk.length;
+              if (transferredBytes > MAX_PROXY_IMAGE_BYTES) {
+                stream.destroy(new Error('Image size cap exceeded'));
+                if (!res.writableEnded) {
+                  res.destroy();
+                }
+                return;
+              }
+              if (!res.writableEnded) {
+                const canContinue = res.write(chunk);
+                if (!canContinue) {
+                  stream.pause();
+                  res.once('drain', () => stream.resume());
+                }
+              }
+            });
+
+            stream.on('end', () => {
+              req.off('close', onClose);
+              if (!res.writableEnded) {
+                res.end();
+              }
+              finish();
+            });
+
+            stream.on('error', () => {
+              req.off('close', onClose);
+              if (!res.writableEnded) {
+                res.destroy();
+              }
+              finish();
+            });
           } catch (taskErr) {
             finish(taskErr);
           }
