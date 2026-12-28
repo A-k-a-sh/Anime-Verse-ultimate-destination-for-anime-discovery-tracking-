@@ -70,11 +70,13 @@ const getWatchlist = async (req, res, next) => {
 const addToWatchlist = async (req, res, next) => {
   try {
     const { malId, status = 'plan-to-watch', episodesWatched = 0, userRating, isManga = false } = req.body;
+    const normalizedIsManga = Boolean(isManga);
 
-    // Check if already in watchlist first
+    // Check if already in watchlist first (scoped by media type)
     const existing = await Watchlist.findOne({
       userId: req.user._id,
-      malId
+      malId,
+      isManga: normalizedIsManga
     });
 
     if (existing) {
@@ -127,13 +129,13 @@ const addToWatchlist = async (req, res, next) => {
         // Update the watchlist item with fetched data
         const dataObj = data.toObject ? data.toObject() : data;
         await Watchlist.updateOne(
-          { userId: req.user._id, malId },
+          { userId: req.user._id, malId, isManga: normalizedIsManga },
           {
             $set: {
               animeData: {
                 title: dataObj.title || dataObj.titleEnglish,
                 imageUrl: dataObj.imageUrl,
-                episodes: isManga ? (dataObj.chapters || 0) : (dataObj.episodes || 0)
+                episodes: normalizedIsManga ? (dataObj.chapters || 0) : (dataObj.episodes || 0)
               }
             }
           }

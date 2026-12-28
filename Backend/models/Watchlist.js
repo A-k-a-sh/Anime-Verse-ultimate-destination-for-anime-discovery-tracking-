@@ -47,8 +47,8 @@ const watchlistSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Compound unique index: user can only have one entry per anime
-watchlistSchema.index({ userId: 1, malId: 1 }, { unique: true });
+// Compound unique index: user can only have one entry per anime/manga type
+watchlistSchema.index({ userId: 1, malId: 1, isManga: 1 }, { unique: true });
 
 // Update dates based on status changes
 watchlistSchema.pre('save', function(next) {
