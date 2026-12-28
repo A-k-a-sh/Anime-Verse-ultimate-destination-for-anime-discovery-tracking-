@@ -21,6 +21,9 @@ const pulseRoutes = require('./routes/pulseRoutes');
 // Initialize express app
 const app = express();
 
+// Trust first proxy hop (e.g. Vercel / reverse proxy) for accurate client IP rate limiting
+app.set('trust proxy', 1);
+
 // Security middleware
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" },
@@ -97,17 +100,18 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-const mangaImageProxyLimiter = rateLimit({
+const proxyLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minute
-  max: 600, // Dedicated high limit for manga page image proxying
-  message: 'Too many image proxy requests from this IP, please try again later.',
+  max: 600, // Dedicated high limit for image/stream proxy endpoints
+  message: 'Too many proxy requests from this IP, please try again later.',
   standardHeaders: true,
   legacyHeaders: false,
 });
 
 app.use('/api/', readApiLimiter);
 app.use('/api/', writeApiLimiter);
-app.use('/api/manga/proxy-image', mangaImageProxyLimiter);
+app.use('/api/manga/proxy-image', proxyLimiter);
+app.use('/api/anime/proxy-stream', proxyLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 
