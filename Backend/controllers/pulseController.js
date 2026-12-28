@@ -575,47 +575,57 @@ const votePulse = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid Pulse ID' });
     }
 
-    const pulse = await Pulse.findById(id);
-    if (!pulse) {
+    let updated;
+    if (direction === 'up') {
+      // Atomic toggle off if already upvoted
+      updated = await Pulse.findOneAndUpdate(
+        { _id: id, upvotes: userId },
+        { $pull: { upvotes: userId } },
+        { new: true }
+      );
+      if (!updated) {
+        updated = await Pulse.findOneAndUpdate(
+          { _id: id },
+          { $addToSet: { upvotes: userId }, $pull: { downvotes: userId } },
+          { new: true }
+        );
+      }
+    } else {
+      // Atomic toggle off if already downvoted
+      updated = await Pulse.findOneAndUpdate(
+        { _id: id, downvotes: userId },
+        { $pull: { downvotes: userId } },
+        { new: true }
+      );
+      if (!updated) {
+        updated = await Pulse.findOneAndUpdate(
+          { _id: id },
+          { $addToSet: { downvotes: userId }, $pull: { upvotes: userId } },
+          { new: true }
+        );
+      }
+    }
+
+    if (!updated) {
       return res.status(404).json({ success: false, message: 'Pulse not found' });
     }
 
-    const hasUpvoted = pulse.upvotes.some(uid => uid.equals(userId));
-    const hasDownvoted = pulse.downvotes.some(uid => uid.equals(userId));
+    const pulseScore = updated.upvotes.length - updated.downvotes.length;
+    await Pulse.updateOne(
+      { _id: id },
+      [{ $set: { pulseScore: { $subtract: [{ $size: '$upvotes' }, { $size: '$downvotes' }] } } }]
+    );
 
-    if (direction === 'up') {
-      if (hasUpvoted) {
-        // Toggle off -> Neutral
-        pulse.upvotes.pull(userId);
-      } else {
-        // Apply upvote and remove any downvote
-        pulse.upvotes.addToSet(userId);
-        pulse.downvotes.pull(userId);
-      }
-    } else if (direction === 'down') {
-      if (hasDownvoted) {
-        // Toggle off -> Neutral
-        pulse.downvotes.pull(userId);
-      } else {
-        // Apply downvote and remove any upvote
-        pulse.downvotes.addToSet(userId);
-        pulse.upvotes.pull(userId);
-      }
-    }
-
-    pulse.pulseScore = pulse.upvotes.length - pulse.downvotes.length;
-    await pulse.save();
-
-    const currentUpvoted = pulse.upvotes.some(uid => uid.equals(userId));
-    const currentDownvoted = pulse.downvotes.some(uid => uid.equals(userId));
+    const currentUpvoted = updated.upvotes.some(uid => uid.equals(userId));
+    const currentDownvoted = updated.downvotes.some(uid => uid.equals(userId));
     const userVote = currentUpvoted ? 'up' : currentDownvoted ? 'down' : null;
 
     res.json({
       success: true,
-      pulseScore: pulse.pulseScore,
+      pulseScore,
       userVote,
-      upvoteCount: pulse.upvotes.length,
-      downvoteCount: pulse.downvotes.length
+      upvoteCount: updated.upvotes.length,
+      downvoteCount: updated.downvotes.length
     });
   } catch (err) {
     console.error('votePulse error:', err);

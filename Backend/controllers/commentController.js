@@ -285,8 +285,25 @@ const deleteComment = async (req, res, next) => {
 const likeComment = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userId = req.user._id;
 
-    const comment = await Comment.findById(id);
+    // Atomic unlike if user already liked
+    let comment = await Comment.findOneAndUpdate(
+      { _id: id, likes: userId },
+      { $pull: { likes: userId } },
+      { new: true }
+    );
+
+    let wasLiked = true;
+    if (!comment) {
+      // Atomic like (prevents duplicate entries on concurrent requests)
+      comment = await Comment.findOneAndUpdate(
+        { _id: id },
+        { $addToSet: { likes: userId } },
+        { new: true }
+      );
+      wasLiked = false;
+    }
 
     if (!comment) {
       return res.status(404).json({
@@ -295,21 +312,9 @@ const likeComment = async (req, res, next) => {
       });
     }
 
-    const likeIndex = comment.likes.indexOf(req.user._id);
-
-    if (likeIndex > -1) {
-      // Unlike
-      comment.likes.splice(likeIndex, 1);
-    } else {
-      // Like
-      comment.likes.push(req.user._id);
-    }
-
-    await comment.save();
-
     res.json({
       success: true,
-      message: likeIndex > -1 ? 'Comment unliked' : 'Comment liked',
+      message: wasLiked ? 'Comment unliked' : 'Comment liked',
       likesCount: comment.likes.length
     });
   } catch (error) {

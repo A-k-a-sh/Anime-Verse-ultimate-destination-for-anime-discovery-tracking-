@@ -164,49 +164,57 @@ const voteComment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid Comment ID' });
     }
 
-    const comment = await PulseComment.findById(commentId);
-    if (!comment) {
-      return res.status(404).json({ success: false, message: 'Comment not found' });
-    }
-
-    if (pulseId && comment.pulseId.toString() !== pulseId.toString()) {
-      return res.status(404).json({ success: false, message: 'Comment does not belong to this Pulse' });
-    }
-
-    const hasUpvoted = comment.upvotes.some(uid => uid.equals(userId));
-    const hasDownvoted = comment.downvotes.some(uid => uid.equals(userId));
+    const baseFilter = pulseId ? { _id: commentId, pulseId } : { _id: commentId };
+    let updated;
 
     if (direction === 'up') {
-      if (hasUpvoted) {
-        // Toggle off -> Neutral
-        comment.upvotes.pull(userId);
-      } else {
-        comment.upvotes.addToSet(userId);
-        comment.downvotes.pull(userId);
+      updated = await PulseComment.findOneAndUpdate(
+        { ...baseFilter, upvotes: userId },
+        { $pull: { upvotes: userId } },
+        { new: true }
+      );
+      if (!updated) {
+        updated = await PulseComment.findOneAndUpdate(
+          baseFilter,
+          { $addToSet: { upvotes: userId }, $pull: { downvotes: userId } },
+          { new: true }
+        );
       }
-    } else if (direction === 'down') {
-      if (hasDownvoted) {
-        // Toggle off -> Neutral
-        comment.downvotes.pull(userId);
-      } else {
-        comment.downvotes.addToSet(userId);
-        comment.upvotes.pull(userId);
+    } else {
+      updated = await PulseComment.findOneAndUpdate(
+        { ...baseFilter, downvotes: userId },
+        { $pull: { downvotes: userId } },
+        { new: true }
+      );
+      if (!updated) {
+        updated = await PulseComment.findOneAndUpdate(
+          baseFilter,
+          { $addToSet: { downvotes: userId }, $pull: { upvotes: userId } },
+          { new: true }
+        );
       }
     }
 
-    comment.score = comment.upvotes.length - comment.downvotes.length;
-    await comment.save();
+    if (!updated) {
+      return res.status(404).json({ success: false, message: 'Comment not found for this Pulse' });
+    }
 
-    const currentUpvoted = comment.upvotes.some(uid => uid.equals(userId));
-    const currentDownvoted = comment.downvotes.some(uid => uid.equals(userId));
+    const score = updated.upvotes.length - updated.downvotes.length;
+    await PulseComment.updateOne(
+      { _id: commentId },
+      [{ $set: { score: { $subtract: [{ $size: '$upvotes' }, { $size: '$downvotes' }] } } }]
+    );
+
+    const currentUpvoted = updated.upvotes.some(uid => uid.equals(userId));
+    const currentDownvoted = updated.downvotes.some(uid => uid.equals(userId));
     const userVote = currentUpvoted ? 'up' : currentDownvoted ? 'down' : null;
 
     res.json({
       success: true,
-      score: comment.score,
+      score,
       userVote,
-      upvoteCount: comment.upvotes.length,
-      downvoteCount: comment.downvotes.length
+      upvoteCount: updated.upvotes.length,
+      downvoteCount: updated.downvotes.length
     });
   } catch (err) {
     console.error('voteComment error:', err);

@@ -178,8 +178,25 @@ const deleteReview = async (req, res, next) => {
 const likeReview = async (req, res, next) => {
   try {
     const { id } = req.params;
+    const userId = req.user._id;
 
-    const review = await Review.findById(id);
+    // Atomic unlike if user already liked
+    let review = await Review.findOneAndUpdate(
+      { _id: id, likes: userId },
+      { $pull: { likes: userId } },
+      { new: true }
+    );
+
+    let wasLiked = true;
+    if (!review) {
+      // Atomic like (prevents duplicate entries on concurrent requests)
+      review = await Review.findOneAndUpdate(
+        { _id: id },
+        { $addToSet: { likes: userId } },
+        { new: true }
+      );
+      wasLiked = false;
+    }
 
     if (!review) {
       return res.status(404).json({
@@ -188,21 +205,9 @@ const likeReview = async (req, res, next) => {
       });
     }
 
-    const likeIndex = review.likes.indexOf(req.user._id);
-
-    if (likeIndex > -1) {
-      // Unlike
-      review.likes.splice(likeIndex, 1);
-    } else {
-      // Like
-      review.likes.push(req.user._id);
-    }
-
-    await review.save();
-
     res.json({
       success: true,
-      message: likeIndex > -1 ? 'Review unliked' : 'Review liked',
+      message: wasLiked ? 'Review unliked' : 'Review liked',
       likesCount: review.likes.length
     });
   } catch (error) {
