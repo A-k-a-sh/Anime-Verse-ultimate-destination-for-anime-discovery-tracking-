@@ -91,15 +91,17 @@ const Dashboard = () => {
               linkText="View Watchlist"
             />
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-              {continueWatching.slice(0, 5).map((item) => (
+              {continueWatching.slice(0, 5).map((item) => {
+                const isMangaItem = Boolean(item.anime?.isManga || item.isManga);
+                return (
                 <div key={item._id}>
                   <AnimeCard
                     anime={item.anime}
-                    type={item.isManga ? 'manga' : 'anime'}
+                    type={isMangaItem ? 'manga' : 'anime'}
                   />
                   <div className="mt-2">
                     <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
-                      <span>Episode {item.episodesWatched || 0}</span>
+                      <span>{isMangaItem ? 'Chapter' : 'Episode'} {item.episodesWatched || 0}</span>
                       <span>{item.anime?.episodes || '?'}</span>
                     </div>
                     <div className="w-full bg-dark-300 rounded-full h-1.5">
@@ -110,7 +112,8 @@ const Dashboard = () => {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
@@ -128,7 +131,7 @@ const Dashboard = () => {
               renderItem={(item) => (
                 <AnimeCard
                   anime={item.anime}
-                  type={item.isManga ? 'manga' : 'anime'}
+                  type={item.anime?.isManga || item.isManga ? 'manga' : 'anime'}
                 />
               )}
             />
