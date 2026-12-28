@@ -177,12 +177,12 @@ const CharacterDetails = () => {
                   {character.voices.map((va, index) => (
                     <div key={index} className="flex items-center gap-3 bg-dark-100 p-3 rounded-lg">
                       <img
-                        src={va.person.images?.jpg?.image_url}
-                        alt={va.person.name}
+                        src={va.person?.images?.jpg?.image_url || 'https://via.placeholder.com/64'}
+                        alt={va.person?.name || 'Voice Actor'}
                         className="w-16 h-16 rounded-full object-cover"
                       />
                       <div>
-                        <p className="font-semibold text-white">{va.person.name}</p>
+                        <p className="font-semibold text-white">{va.person?.name || 'Unknown'}</p>
                         <p className="text-sm text-gray-400">{va.language}</p>
                       </div>
                     </div>
@@ -196,8 +196,10 @@ const CharacterDetails = () => {
               <section className="bg-dark-200 rounded-lg p-6">
                 <h2 className="text-2xl font-bold text-white mb-4">Anime Appearances</h2>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {character.anime.slice(0, 8).map((anime) => (
-                    <AnimeCard key={anime.anime.mal_id} anime={anime.anime} />
+                  {character.anime.slice(0, 8).map((anime, index) => (
+                    anime?.anime ? (
+                      <AnimeCard key={anime.anime.mal_id ?? index} anime={anime.anime} />
+                    ) : null
                   ))}
                 </div>
               </section>

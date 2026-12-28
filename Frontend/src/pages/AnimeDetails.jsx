@@ -589,12 +589,12 @@ const AnimeDetails = () => {
                     <div key={index} className="p-4 bg-dark-100 rounded-lg">
                       <div className="flex items-center gap-3 mb-3">
                         <img
-                          src={review.user.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
-                          alt={review.user.username}
+                          src={review.user?.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
+                          alt={review.user?.username || 'Anonymous'}
                           className="w-10 h-10 rounded-full object-cover"
                         />
                         <div className="flex-1">
-                          <p className="font-semibold text-white">{review.user.username}</p>
+                          <p className="font-semibold text-white">{review.user?.username || 'Anonymous'}</p>
                           <p className="text-xs text-gray-400">
                             {new Date(review.date).toLocaleDateString('en-US', {
                               year: 'numeric',
