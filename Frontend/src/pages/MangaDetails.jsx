@@ -33,6 +33,7 @@ const MangaDetails = () => {
   const [loadingRelations, setLoadingRelations] = useState(true);
   const [loading, setLoading] = useState(true);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
+  const [communityTab, setCommunityTab] = useState('comments');
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
@@ -509,16 +510,46 @@ const MangaDetails = () => {
               </div>
             )}
 
-            {/* Otaku Pulse Community Theories & Reviews */}
-            <RelatedPulsesSection
-              mediaId={manga.malId}
-              mediaType="manga"
-              mediaTitle={manga.titleEnglish || manga.title}
-              mediaImage={manga.imageUrl}
-            />
+            {/* Unified Community Panel (Comments + Pulses & Theories) */}
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-white/10">
+                <div className="inline-flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.10] gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCommunityTab('comments')}
+                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                      communityTab === 'comments'
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/20'
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Comments
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCommunityTab('pulses')}
+                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                      communityTab === 'pulses'
+                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/20'
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Pulses &amp; Theories
+                  </button>
+                </div>
+              </div>
 
-            {/* Comments Section */}
-            <CommentsSection targetId={manga._id} type="manga" />
+              {communityTab === 'comments' ? (
+                <CommentsSection targetId={manga._id} type="manga" />
+              ) : (
+                <RelatedPulsesSection
+                  mediaId={manga.malId}
+                  mediaType="manga"
+                  mediaTitle={manga.titleEnglish || manga.title}
+                  mediaImage={manga.imageUrl}
+                />
+              )}
+            </section>
 
             {/* Seasons & Related */}
             <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />

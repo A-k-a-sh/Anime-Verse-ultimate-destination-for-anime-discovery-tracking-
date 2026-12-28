@@ -14,7 +14,6 @@ import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
-import CommentsSection from '../components/CommentsSection';
 import ReviewsSection from '../components/ReviewsSection';
 import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { PlayIcon } from '@heroicons/react/24/solid';
@@ -45,6 +44,8 @@ const AnimeDetails = () => {
   const [loadingReviews, setLoadingReviews] = useState(true);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
+  const [communityTab, setCommunityTab] = useState('reviews');
+  const [reviewSource, setReviewSource] = useState('animeverse');
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
@@ -656,78 +657,130 @@ const AnimeDetails = () => {
               )}
             </section>
 
-            {/* MAL Reviews Section */}
+            {/* Unified Community Panel (Reviews + Pulses & Theories) */}
             <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-              <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-white/10">
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-white">Reviews from MyAnimeList</h2>
-                <img src="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png" alt="MAL" className="w-6 h-6 rounded-md" />
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-white/10">
+                <div className="inline-flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.10] gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setCommunityTab('reviews')}
+                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                      communityTab === 'reviews'
+                        ? 'bg-primary text-white shadow-glow-sm'
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Reviews
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCommunityTab('pulses')}
+                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
+                      communityTab === 'pulses'
+                        ? 'bg-primary text-white shadow-glow-sm'
+                        : 'text-gray-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    Pulses &amp; Theories
+                  </button>
+                </div>
+
+                {communityTab === 'reviews' && (
+                  <div className="inline-flex p-1 rounded-xl bg-[#121524]/60 border border-white/[0.10] gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setReviewSource('animeverse')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        reviewSource === 'animeverse'
+                          ? 'bg-white/15 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      AnimeVerse
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReviewSource('mal')}
+                      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        reviewSource === 'mal'
+                          ? 'bg-white/15 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      <img
+                        src="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png"
+                        alt="MAL"
+                        className="w-3.5 h-3.5 rounded-sm"
+                      />
+                      <span>MAL{reviews.length > 0 ? ` (${reviews.length})` : ''}</span>
+                    </button>
+                  </div>
+                )}
               </div>
-              {loadingReviews ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-10 w-10 border-2 border-white/10 border-t-primary"></div>
-                </div>
-              ) : reviews.length > 0 ? (
-                <>
-                  <div className="space-y-4">
-                  {reviews.map((review, index) => (
-                    <div key={index} className="p-4 bg-white/[0.04] border border-white/[0.11] hover:border-white/[0.15] rounded-xl transition-colors">
-                      <div className="flex items-center gap-3 mb-3">
-                        <img
-                          src={review.user?.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
-                          alt={review.user?.username || 'Anonymous'}
-                          className="w-10 h-10 rounded-full object-cover ring-1 ring-white/10"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-white text-sm truncate">{review.user?.username || 'Anonymous'}</p>
-                          <p className="text-xs text-gray-400">
-                            {new Date(review.date).toLocaleDateString('en-US', {
-                              year: 'numeric',
-                              month: 'short',
-                              day: 'numeric',
-                            })}
-                          </p>
+
+              {communityTab === 'reviews' ? (
+                reviewSource === 'animeverse' ? (
+                  <ReviewsSection animeId={anime._id} />
+                ) : loadingReviews ? (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="animate-spin rounded-full h-10 w-10 border-2 border-white/10 border-t-primary"></div>
+                  </div>
+                ) : reviews.length > 0 ? (
+                  <>
+                    <div className="space-y-4">
+                      {reviews.map((review, index) => (
+                        <div key={index} className="p-4 bg-white/[0.04] border border-white/[0.11] hover:border-white/[0.15] rounded-xl transition-colors">
+                          <div className="flex items-center gap-3 mb-3">
+                            <img
+                              src={review.user?.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
+                              alt={review.user?.username || 'Anonymous'}
+                              className="w-10 h-10 rounded-full object-cover ring-1 ring-white/10"
+                            />
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-white text-sm truncate">{review.user?.username || 'Anonymous'}</p>
+                              <p className="text-xs text-gray-400">
+                                {new Date(review.date).toLocaleDateString('en-US', {
+                                  year: 'numeric',
+                                  month: 'short',
+                                  day: 'numeric',
+                                })}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1 bg-black/50 px-2.5 py-1 rounded-full border border-white/10">
+                              <span className="text-yellow-400 text-xs">⭐</span>
+                              <span className="text-yellow-400 font-bold text-xs">{review.score}/10</span>
+                            </div>
+                          </div>
+                          <p className="text-gray-300 text-sm leading-relaxed line-clamp-4">{review.review}</p>
+                          {review.reactions?.overall && (
+                            <p className="text-xs text-gray-500 mt-3">
+                              👍 {review.reactions.overall} found helpful
+                            </p>
+                          )}
                         </div>
-                        <div className="flex items-center gap-1 bg-black/50 px-2.5 py-1 rounded-full border border-white/10">
-                          <span className="text-yellow-400 text-xs">⭐</span>
-                          <span className="text-yellow-400 font-bold text-xs">{review.score}/10</span>
-                        </div>
-                      </div>
-                      <p className="text-gray-300 text-sm leading-relaxed line-clamp-4">{review.review}</p>
-                      {review.reactions?.overall && (
-                        <p className="text-xs text-gray-500 mt-3">
-                          👍 {review.reactions.overall} found helpful
-                        </p>
-                      )}
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <a
-                  href={`https://myanimelist.net/anime/${id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center w-full mt-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-primary hover:text-white font-semibold text-sm transition-all"
-                >
-                  View All Reviews on MyAnimeList →
-                </a>
-                </>
+                    <a
+                      href={`https://myanimelist.net/anime/${id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center w-full mt-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-primary hover:text-white font-semibold text-sm transition-all"
+                    >
+                      View All Reviews on MyAnimeList →
+                    </a>
+                  </>
+                ) : (
+                  <p className="text-gray-400 text-center py-8 text-sm">No reviews available at the moment.</p>
+                )
               ) : (
-                <p className="text-gray-400 text-center py-8 text-sm">No reviews available at the moment.</p>
+                <RelatedPulsesSection
+                  mediaId={anime.malId}
+                  mediaType="anime"
+                  mediaTitle={anime.titleEnglish || anime.title}
+                  mediaImage={anime.imageUrl}
+                />
               )}
             </section>
-
-            {/* Otaku Pulse Community Theories & Reviews */}
-            <RelatedPulsesSection
-              mediaId={anime.malId}
-              mediaType="anime"
-              mediaTitle={anime.titleEnglish || anime.title}
-              mediaImage={anime.imageUrl}
-            />
-
-            {/* Community Reviews */}
-            <ReviewsSection animeId={anime._id} />
-
-            {/* Comments Section */}
-            <CommentsSection targetId={anime._id} type="anime" />
 
             {/* Seasons & Related Section */}
             <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
