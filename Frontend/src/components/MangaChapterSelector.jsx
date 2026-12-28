@@ -115,14 +115,16 @@ const MangaChapterSelector = ({
   };
 
   return (
-    <div className="bg-dark-200 rounded-xl p-5 sm:p-6 border border-white/5 shadow-xl">
+    <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 border border-white/10 shadow-xl">
       {/* 1. Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/10">
         <div className="flex items-center gap-2.5">
-          <BookOpenIcon className="w-6 h-6 text-primary" />
-          <h2 className="text-xl sm:text-2xl font-bold text-white">Chapters</h2>
+          <span className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400">
+            <BookOpenIcon className="w-5 h-5" />
+          </span>
+          <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white">Chapters</h2>
           {totalCount > 0 && (
-            <span className="text-xs px-2.5 py-0.5 rounded-full bg-dark-100 text-gray-300 border border-white/10 font-semibold">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] text-gray-300 border border-white/10 font-semibold">
               {totalCount} Available
             </span>
           )}
@@ -134,10 +136,10 @@ const MangaChapterSelector = ({
             <button
               type="button"
               onClick={() => setIsAscending((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-dark-100 hover:bg-dark-300 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/10 text-xs font-semibold transition-all active:scale-95"
               title={`Switch to ${isAscending ? 'Latest First' : 'Oldest First'}`}
             >
-              <ArrowsUpDownIcon className="w-3.5 h-3.5 text-primary" />
+              <ArrowsUpDownIcon className="w-3.5 h-3.5 text-purple-400" />
               <span>{isAscending ? '1 → Latest' : 'Latest → 1'}</span>
             </button>
           )}
@@ -146,7 +148,7 @@ const MangaChapterSelector = ({
           <Link
             to={`/read/${mangaId}/${resumeChapter}`}
             onClick={() => handleChapterClick(resumeChapter)}
-            className="text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1 px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20 hover:bg-primary/20 transition-all"
+            className="text-xs text-purple-300 hover:text-white font-semibold flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-500/30 hover:bg-purple-600/80 transition-all"
           >
             <span>Open Reader</span>
             <span>→</span>
@@ -165,7 +167,7 @@ const MangaChapterSelector = ({
               placeholder="Search chapter number or title (e.g. 102, Special)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-dark-100/90 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-primary/50 transition-colors"
+              className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
             />
             {searchQuery && (
               <button
@@ -179,17 +181,17 @@ const MangaChapterSelector = ({
 
           {/* 50-Chapter Range Tabs (Shown when there's more than 50 chapters and no active search) */}
           {!searchQuery.trim() && rangeTabs.length > 1 && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
               {rangeTabs.map((tab) => {
                 const isSelected = tab.index === selectedTabIndex;
                 return (
                   <button
                     key={tab.index}
                     onClick={() => setSelectedTabIndex(tab.index)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                       isSelected
-                        ? 'bg-primary text-white shadow-md'
-                        : 'bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-gray-200 border border-white/5'
+                        ? 'bg-purple-600 text-white border-purple-500 shadow-glow-purple-sm'
+                        : 'bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-white border-white/10'
                     }`}
                   >
                     {tab.label}
@@ -204,7 +206,7 @@ const MangaChapterSelector = ({
       {/* 3. Chapters Grid */}
       {loading ? (
         <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs sm:text-sm gap-3">
-          <div className="w-7 h-7 border-2 border-primary/30 border-t-primary rounded-full animate-spin" />
+          <div className="w-7 h-7 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
           <span>Loading manga chapters...</span>
         </div>
       ) : totalCount === 0 ? (
@@ -213,7 +215,7 @@ const MangaChapterSelector = ({
           <Link
             to={`/read/${mangaId}/1`}
             onClick={() => handleChapterClick('1')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-dark-100 hover:bg-dark-300 text-primary border border-primary/20 text-xs font-semibold transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-600/80 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-semibold transition-all"
           >
             <BookOpenIcon className="w-4 h-4" />
             <span>Start Reading Chapter 1</span>
@@ -224,7 +226,7 @@ const MangaChapterSelector = ({
           No chapters matching "{searchQuery}".
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-96 overflow-y-auto custom-scrollbar p-1">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-96 overflow-y-auto scrollbar-thin p-1">
           {visibleChapters.map((ch) => {
             const isRead = readStorage.isChapterRead(mangaId, ch.chapter);
             const isCurrent = String(ch.chapter).trim() === String(resumeChapter).trim();
@@ -237,8 +239,8 @@ const MangaChapterSelector = ({
                 onClick={() => handleChapterClick(ch.chapter)}
                 className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all group ${
                   isCurrent
-                    ? 'bg-primary/20 border-primary text-white shadow-[0_0_15px_rgba(255,107,107,0.25)]'
-                    : 'bg-dark-100/90 hover:bg-dark-300/80 border-white/5 text-gray-300 hover:text-white'
+                    ? 'bg-purple-500/20 border-purple-500 text-white shadow-glow-purple-sm'
+                    : 'bg-dark-100/80 hover:bg-white/[0.06] border-white/5 hover:border-purple-500/40 text-gray-300 hover:text-white'
                 }`}
                 title={ch.title || `Chapter ${ch.chapter}`}
               >
@@ -266,7 +268,7 @@ const MangaChapterSelector = ({
                     />
                   )}
                   {isCurrent && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-ping" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-ping" />
                   )}
                 </div>
               </Link>
