@@ -1,24 +1,28 @@
 import { Link } from 'react-router-dom';
 
 const RELATION_META = {
-  PREQUEL: { label: 'Prequel', className: 'bg-blue-600/95 text-white border-blue-400/50' },
-  SEQUEL: { label: 'Sequel', className: 'bg-emerald-600/95 text-white border-emerald-400/50' },
-  PARENT: { label: 'Parent Story', className: 'bg-purple-600/95 text-white border-purple-400/50' },
-  SIDE_STORY: { label: 'Side Story', className: 'bg-amber-600/95 text-white border-amber-400/50' },
-  SPIN_OFF: { label: 'Spin-off', className: 'bg-pink-600/95 text-white border-pink-400/50' },
-  ALTERNATIVE: { label: 'Alternative', className: 'bg-cyan-600/95 text-white border-cyan-400/50' },
-  SUMMARY: { label: 'Summary', className: 'bg-gray-800/95 text-white border-gray-500/60' },
-  COMPILATION: { label: 'Compilation', className: 'bg-gray-800/95 text-white border-gray-500/60' },
+  PREQUEL: { label: 'Prequel', className: 'bg-blue-600/90 text-white border-blue-400/40' },
+  SEQUEL: { label: 'Sequel', className: 'bg-emerald-600/90 text-white border-emerald-400/40' },
+  PARENT: { label: 'Parent Story', className: 'bg-purple-600/90 text-white border-purple-400/40' },
+  SIDE_STORY: { label: 'Side Story', className: 'bg-amber-600/90 text-white border-amber-400/40' },
+  SPIN_OFF: { label: 'Spin-off', className: 'bg-pink-600/90 text-white border-pink-400/40' },
+  ALTERNATIVE: { label: 'Alternative', className: 'bg-cyan-600/90 text-white border-cyan-400/40' },
+  SUMMARY: { label: 'Summary', className: 'bg-black/80 text-white border-white/15' },
+  COMPILATION: { label: 'Compilation', className: 'bg-black/80 text-white border-white/15' },
 };
 
 const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false }) => {
+  const isManga = type === 'manga';
+
   if (loading) {
     return (
-      <section className="bg-dark-200 rounded-lg p-6">
-        <h2 className="text-2xl font-bold text-white mb-4">Seasons &amp; Related</h2>
+      <section className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl p-6">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white mb-4">
+          Seasons &amp; Related
+        </h2>
         <div className="flex gap-4 overflow-hidden">
           {[...Array(4)].map((_, i) => (
-            <div key={i} className="w-36 shrink-0 aspect-[2/3] rounded-lg bg-dark-300 animate-pulse" />
+            <div key={i} className="w-36 shrink-0 aspect-[2/3] rounded-xl skeleton border border-white/5" />
           ))}
         </div>
       </section>
@@ -27,13 +31,15 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
 
   if (!Array.isArray(relations) || relations.length === 0) return null;
 
-  const basePath = type === 'manga' ? '/manga' : '/anime';
+  const basePath = isManga ? '/manga' : '/anime';
 
   return (
-    <section className="bg-dark-200 rounded-lg p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-white">Seasons &amp; Related</h2>
-        <span className="text-xs text-gray-400 font-medium">
+    <section className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl shadow-xl p-6">
+      <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
+        <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white">
+          Seasons &amp; Related
+        </h2>
+        <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] border border-white/10 text-gray-300 font-semibold">
           {relations.length} {relations.length === 1 ? 'entry' : 'entries'}
         </span>
       </div>
@@ -42,7 +48,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
         {relations.map((item) => {
           const meta = RELATION_META[item.relationType] || {
             label: item.relationType?.replace(/_/g, ' ') || 'Related',
-            className: 'bg-gray-900/95 text-white border-gray-500/60',
+            className: 'bg-black/80 text-white border-white/15',
           };
           const displayTitle = item.title || item.titleEnglish || item.titleRomaji || 'Unknown Title';
           const showRomaji =
@@ -53,7 +59,11 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
             <Link
               key={`${item.relationType}-${item.malId}`}
               to={`${basePath}/${item.malId}`}
-              className="group flex flex-col bg-dark-100/70 rounded-lg overflow-hidden border border-white/5 hover:border-primary/50 transition-all duration-200 hover:-translate-y-0.5"
+              className={`group flex flex-col bg-dark-100/70 rounded-xl overflow-hidden border border-white/5 transition-all duration-200 hover:-translate-y-1 hover:shadow-xl ${
+                isManga
+                  ? 'hover:border-purple-500/50 hover:shadow-purple-500/10'
+                  : 'hover:border-primary/50 hover:shadow-primary/10'
+              }`}
             >
               <div className="relative aspect-[2/3] bg-dark-300 overflow-hidden">
                 {item.imageUrl ? (
@@ -69,14 +79,16 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
                   </div>
                 )}
                 <span
-                  className={`absolute top-2 left-2 px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wide border shadow-lg backdrop-blur-sm ${meta.className}`}
+                  className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide border shadow-lg backdrop-blur-sm ${meta.className}`}
                 >
                   {meta.label}
                 </span>
               </div>
 
               <div className="p-2.5 flex-1 flex flex-col">
-                <p className="text-xs font-semibold text-white line-clamp-2 group-hover:text-primary transition-colors">
+                <p className={`text-xs font-semibold text-white line-clamp-2 transition-colors ${
+                  isManga ? 'group-hover:text-purple-400' : 'group-hover:text-primary'
+                }`}>
                   {displayTitle}
                 </p>
                 {showRomaji && (
@@ -84,7 +96,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
                     {item.titleRomaji}
                   </p>
                 )}
-                <div className="mt-auto pt-1.5 flex items-center justify-between text-[10px] text-gray-400">
+                <div className="mt-auto pt-1.5 flex items-center justify-between text-[11px] text-gray-400">
                   <span>{item.format?.replace(/_/g, ' ') || type.toUpperCase()}</span>
                   <span>{item.year || ''}</span>
                 </div>
