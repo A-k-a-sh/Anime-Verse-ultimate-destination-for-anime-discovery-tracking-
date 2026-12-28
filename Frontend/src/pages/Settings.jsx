@@ -103,35 +103,43 @@ const Settings = () => {
   ];
 
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
+      {/* Ambient Neon Glow */}
+      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-32 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
+
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
         >
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">Settings</h1>
-          <p className="text-gray-400 mb-8">Manage your account settings and preferences</p>
+          <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
+            Account <span className="text-gradient">Settings</span>
+          </h1>
+          <p className="text-gray-400 text-sm mb-8">Manage your account settings and preferences</p>
 
-          {/* Tabs */}
-          <div className="flex gap-2 mb-8 border-b border-dark-300">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setMessage({ type: '', text: '' });
-                }}
-                className={`flex items-center gap-2 px-6 py-3 font-semibold transition-all ${
-                  activeTab === tab.id
-                    ? 'text-primary border-b-2 border-primary'
-                    : 'text-gray-400 hover:text-white'
-                }`}
-              >
-                <tab.icon className="w-5 h-5" />
-                <span>{tab.label}</span>
-              </button>
-            ))}
+          {/* Segmented Pill Tabs */}
+          <div className="mb-8">
+            <div className="inline-flex p-1 rounded-xl bg-dark-200/80 backdrop-blur-xl border border-white/10 gap-1 shadow-lg">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setMessage({ type: '', text: '' });
+                  }}
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
+                    activeTab === tab.id
+                      ? 'bg-primary text-white shadow-glow-sm'
+                      : 'text-gray-400 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  <tab.icon className="w-4 h-4" />
+                  <span>{tab.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
 
           {/* Message Display */}
@@ -139,9 +147,9 @@ const Settings = () => {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`mb-6 p-4 rounded-lg ${
+              className={`mb-6 p-4 rounded-xl backdrop-blur-md text-sm font-medium ${
                 message.type === 'success'
-                  ? 'bg-green-500/10 border border-green-500/30 text-green-400'
+                  ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
                   : 'bg-red-500/10 border border-red-500/30 text-red-400'
               }`}
             >
@@ -151,19 +159,19 @@ const Settings = () => {
 
           {/* Profile Tab */}
           {activeTab === 'profile' && (
-            <div className="bg-dark-200 rounded-lg p-8">
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
               <form onSubmit={handleProfileUpdate} className="space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     Username
                   </label>
                   <div className="relative">
-                    <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="text"
                       value={profileData.username}
                       onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Your username"
                       required
                     />
@@ -175,12 +183,12 @@ const Settings = () => {
                     Email Address
                   </label>
                   <div className="relative">
-                    <EnvelopeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <EnvelopeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="email"
                       value={profileData.email}
                       onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="your.email@example.com"
                       required
                     />
@@ -192,21 +200,21 @@ const Settings = () => {
                     Avatar URL
                   </label>
                   <div className="relative">
-                    <PhotoIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <PhotoIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="url"
                       value={profileData.avatar}
                       onChange={(e) => setProfileData({ ...profileData, avatar: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="https://example.com/avatar.jpg"
                     />
                   </div>
                   {profileData.avatar && (
-                    <div className="mt-3 flex items-center gap-3">
+                    <div className="mt-3 flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/10">
                       <img
                         src={profileData.avatar}
                         alt="Avatar preview"
-                        className="w-16 h-16 rounded-full object-cover border-2 border-primary"
+                        className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/50 shadow-glow-sm"
                         onError={(e) => {
                           e.target.onerror = null;
                           e.target.src = `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(profileData.username || 'User')}`;
@@ -220,7 +228,7 @@ const Settings = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-primary hover:bg-primary/90 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-glow-md hover:scale-[1.01] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
                   {loading ? 'Updating...' : 'Update Profile'}
                 </button>
@@ -230,19 +238,19 @@ const Settings = () => {
 
           {/* Password Tab */}
           {activeTab === 'password' && (
-            <div className="bg-dark-200 rounded-lg p-8">
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/10 shadow-2xl">
               <form onSubmit={handlePasswordChange} className="space-y-6">
                 <div>
                   <label className="block text-sm font-medium text-gray-300 mb-2">
                     Current Password
                   </label>
                   <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="password"
                       value={passwordData.currentPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Enter current password"
                       required
                     />
@@ -254,12 +262,12 @@ const Settings = () => {
                     New Password
                   </label>
                   <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="password"
                       value={passwordData.newPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Enter new password (min 6 characters)"
                       required
                     />
@@ -271,12 +279,12 @@ const Settings = () => {
                     Confirm New Password
                   </label>
                   <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                     <input
                       type="password"
                       value={passwordData.confirmPassword}
                       onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                      className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                       placeholder="Confirm new password"
                       required
                     />
@@ -286,7 +294,7 @@ const Settings = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-primary hover:bg-primary/90 text-white font-semibold py-3 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-glow-md hover:scale-[1.01] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
                 >
                   {loading ? 'Changing Password...' : 'Change Password'}
                 </button>
