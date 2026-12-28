@@ -8,14 +8,23 @@ const Random = () => {
   const navigate = useNavigate();
   const [anime, setAnime] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   const fetchRandomAnime = async () => {
     try {
       setLoading(true);
+      setError('');
       const response = await animeService.getRandomAnime();
+      if (!response?.data) {
+        setAnime(null);
+        setError('Could not load a random anime right now. Please try again.');
+        return;
+      }
       setAnime(response.data);
     } catch (error) {
       console.error('Error fetching random anime:', error);
+      setAnime(null);
+      setError('Failed to fetch a random anime. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -26,7 +35,24 @@ const Random = () => {
   }, []);
 
   if (loading) return <Loader fullScreen />;
-  if (!anime) return null;
+  if (error || !anime) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center">
+        <div className="text-6xl mb-4">🎲</div>
+        <h1 className="text-2xl md:text-3xl font-bold text-white mb-2">Oops! Something went wrong</h1>
+        <p className="text-gray-400 mb-6 max-w-md">
+          {error || 'No anime was returned. Give it another roll!'}
+        </p>
+        <button
+          onClick={fetchRandomAnime}
+          className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg font-semibold transition-all hover:scale-105 shadow-lg"
+        >
+          <ArrowPathIcon className="w-5 h-5" />
+          <span>Try Again</span>
+        </button>
+      </div>
+    );
+  }
 
   const backdropUrl = anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
   const synopsis = anime.synopsis || 'No synopsis available.';
