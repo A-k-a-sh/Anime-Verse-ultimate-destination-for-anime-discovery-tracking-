@@ -187,7 +187,8 @@ const updateProfile = async (req, res, next) => {
         email: user.email,
         avatar: user.avatar,
         favoriteGenres: user.favoriteGenres,
-        theme: user.theme
+        theme: user.theme,
+        isAdmin: isAdmin(user)
       }
     });
   } catch (error) {

@@ -152,7 +152,7 @@ const deleteComment = async (req, res) => {
 // @access  Authenticated
 const voteComment = async (req, res) => {
   try {
-    const { commentId } = req.params;
+    const { id: pulseId, commentId } = req.params;
     const { direction } = req.body; // 'up' or 'down'
     const userId = req.user._id;
 
@@ -167,6 +167,10 @@ const voteComment = async (req, res) => {
     const comment = await PulseComment.findById(commentId);
     if (!comment) {
       return res.status(404).json({ success: false, message: 'Comment not found' });
+    }
+
+    if (pulseId && comment.pulseId.toString() !== pulseId.toString()) {
+      return res.status(404).json({ success: false, message: 'Comment does not belong to this Pulse' });
     }
 
     const hasUpvoted = comment.upvotes.some(uid => uid.equals(userId));

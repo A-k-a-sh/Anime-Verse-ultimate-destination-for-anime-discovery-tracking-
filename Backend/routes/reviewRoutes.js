@@ -27,12 +27,24 @@ const reviewValidation = [
     .withMessage('Review must be 50-5000 characters')
 ];
 
+const updateReviewValidation = [
+  body('rating')
+    .optional()
+    .isInt({ min: 1, max: 10 })
+    .withMessage('Rating must be between 1 and 10'),
+  body('reviewText')
+    .optional()
+    .trim()
+    .isLength({ min: 50, max: 5000 })
+    .withMessage('Review must be 50-5000 characters')
+];
+
 // Public route with optional auth (to show if user liked)
 router.get('/anime/:animeId', optionalAuth, getAnimeReviews);
 
 // Protected routes
 router.post('/', protect, reviewValidation, validate, createReview);
-router.put('/:id', protect, updateReview);
+router.put('/:id', protect, updateReviewValidation, validate, updateReview);
 router.delete('/:id', protect, deleteReview);
 router.post('/:id/like', protect, likeReview);
 

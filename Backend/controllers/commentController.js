@@ -171,6 +171,25 @@ const createComment = async (req, res, next) => {
   try {
     const { animeId, mangaId, text, parentId } = req.body;
 
+    if (parentId) {
+      const parentComment = await Comment.findById(parentId);
+      if (!parentComment) {
+        return res.status(404).json({
+          success: false,
+          message: 'Parent comment not found'
+        });
+      }
+
+      const matchesAnime = animeId && parentComment.animeId && parentComment.animeId.toString() === animeId.toString();
+      const matchesManga = mangaId && parentComment.mangaId && parentComment.mangaId.toString() === mangaId.toString();
+      if (!matchesAnime && !matchesManga) {
+        return res.status(400).json({
+          success: false,
+          message: 'Parent comment does not belong to the same media'
+        });
+      }
+    }
+
     const comment = await Comment.create({
       userId: req.user._id,
       animeId,

@@ -94,7 +94,7 @@ const verifyPulseAuthorOrAdmin = async (req, res, next) => {
  */
 const verifyCommentAuthorOrAdmin = async (req, res, next) => {
   try {
-    const { commentId } = req.params;
+    const { id: pulseId, commentId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(commentId)) {
       return res.status(400).json({ success: false, message: 'Invalid Comment ID' });
@@ -103,6 +103,10 @@ const verifyCommentAuthorOrAdmin = async (req, res, next) => {
     const comment = await PulseComment.findById(commentId);
     if (!comment) {
       return res.status(404).json({ success: false, message: 'Comment not found' });
+    }
+
+    if (pulseId && comment.pulseId.toString() !== pulseId.toString()) {
+      return res.status(404).json({ success: false, message: 'Comment does not belong to this Pulse' });
     }
 
     if (!req.user) {
