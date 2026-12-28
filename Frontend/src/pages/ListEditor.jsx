@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { listService } from '../services/listService';
 import { animeService } from '../services/animeService';
+import { mangaService } from '../services/mangaService';
 import Loader from '../components/Loader';
 import {
   ArrowLeftIcon,
@@ -10,6 +11,7 @@ import {
   MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
+  XMarkIcon,
 } from '@heroicons/react/24/outline';
 
 const CARD_CLASS =
@@ -36,9 +38,14 @@ const ListEditor = () => {
   const [isRanked, setIsRanked] = useState(false);
   const [items, setItems] = useState([]);
 
+  const [searchType, setSearchType] = useState('anime');
   const [searchTerm, setSearchTerm] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+  const [hasSearched, setHasSearched] = useState(false);
+  const searchRequestIdRef = useRef(0);
+  const debounceTimerRef = useRef(null);
 
   const [loading, setLoading] = useState(isEditing);
   const [saving, setSaving] = useState(false);
@@ -72,28 +79,112 @@ const ListEditor = () => {
     loadList();
   }, [id, isEditing]);
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    const q = searchTerm.trim();
-    if (!q) return;
+  const runSearch = useCallback(async (rawQuery, type) => {
+    const q = rawQuery.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearchError('');
+      setHasSearched(false);
+      setSearching(false);
+      return;
+    }
+
+    const requestId = ++searchRequestIdRef.current;
 
     try {
       setSearching(true);
-      const res = await animeService.searchAnime({ q, limit: 8 });
-      setSearchResults(Array.isArray(res?.data) ? res.data : []);
+      setSearchError('');
+
+      const res =
+        type === 'manga'
+          ? await mangaService.search(q, { limit: 8 })
+          : await animeService.search(q, { limit: 8 });
+
+      if (requestId !== searchRequestIdRef.current) return;
+
+      if (res?.success === false) {
+        setSearchResults([]);
+        setSearchError(res.error || res.message || `Failed to search ${type}. Please try again.`);
+      } else {
+        setSearchResults(Array.isArray(res?.data) ? res.data : []);
+      }
+      setHasSearched(true);
     } catch (err) {
+      if (requestId !== searchRequestIdRef.current) return;
       console.error('Search failed:', err);
       setSearchResults([]);
+      setSearchError(
+        err?.response?.data?.message || `Failed to search ${type}. Please try again.`
+      );
+      setHasSearched(true);
     } finally {
-      setSearching(false);
+      if (requestId === searchRequestIdRef.current) {
+        setSearching(false);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    const q = searchTerm.trim();
+    if (!q) {
+      searchRequestIdRef.current += 1;
+      setSearchResults([]);
+      setSearchError('');
+      setHasSearched(false);
+      setSearching(false);
+      return;
+    }
+
+    if (q.length < 2) {
+      searchRequestIdRef.current += 1;
+      setSearchResults([]);
+      setSearchError('');
+      setHasSearched(false);
+      setSearching(false);
+      return;
+    }
+
+    debounceTimerRef.current = setTimeout(() => {
+      runSearch(q, searchType);
+    }, 350);
+
+    return () => {
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, [searchTerm, searchType, runSearch]);
+
+  const handleSearch = (e) => {
+    e?.preventDefault();
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    const q = searchTerm.trim();
+    if (!q) return;
+    runSearch(q, searchType);
   };
 
-  const handleAddItem = (entry) => {
+  const handleSearchTypeChange = (nextType) => {
+    if (nextType === searchType) return;
+    searchRequestIdRef.current += 1;
+    setSearchType(nextType);
+    setSearchResults([]);
+    setSearchError('');
+    setHasSearched(false);
+    setSearching(false);
+  };
+
+  const handleAddItem = (entry, forceIsManga) => {
     const malId = Number(entry?.malId || entry?.mal_id);
     if (!Number.isFinite(malId) || malId <= 0) return;
 
-    const isManga = Boolean(entry?.isManga);
+    const isManga =
+      forceIsManga !== undefined ? Boolean(forceIsManga) : Boolean(entry?.isManga);
     const exists = items.some((i) => i.malId === malId && Boolean(i.isManga) === isManga);
     if (exists) return;
 
@@ -108,7 +199,11 @@ const ListEditor = () => {
       {
         malId,
         isManga,
-        title: entry.title || entry.titleEnglish || entry.title_english || `Anime #${malId}`,
+        title:
+          entry.title ||
+          entry.titleEnglish ||
+          entry.title_english ||
+          `${isManga ? 'Manga' : 'Anime'} #${malId}`,
         imageUrl: getImageUrl(entry),
         note: '',
         order: prev.length,
@@ -268,9 +363,36 @@ const ListEditor = () => {
             </div>
           </div>
 
-          {/* Search & Add Anime */}
+          {/* Search & Add Anime / Manga */}
           <div className={`${CARD_CLASS} p-6 sm:p-8`}>
-            <h2 className="text-lg font-display font-bold text-white mb-4">Add Titles</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 className="text-lg font-display font-bold text-white">Add Titles</h2>
+              <div className="inline-flex rounded-xl bg-[#121524]/80 border border-white/[0.1] p-1">
+                <button
+                  type="button"
+                  onClick={() => handleSearchTypeChange('anime')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    searchType === 'anime'
+                      ? 'bg-primary/20 border border-primary/40 text-primary shadow-sm'
+                      : 'text-gray-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  Anime
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSearchTypeChange('manga')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    searchType === 'manga'
+                      ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300 shadow-sm'
+                      : 'text-gray-400 hover:text-white border border-transparent'
+                  }`}
+                >
+                  Manga
+                </button>
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row gap-3 mb-5">
               <div className="relative flex-1">
                 <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -284,47 +406,81 @@ const ListEditor = () => {
                       handleSearch(e);
                     }
                   }}
-                  placeholder="Search anime to add..."
-                  className={`${INPUT_CLASS} pl-10`}
+                  placeholder={`Search ${searchType} to add...`}
+                  className={`${INPUT_CLASS} pl-10 pr-9`}
                 />
+                {searchTerm && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-white transition-colors"
+                  >
+                    <XMarkIcon className="w-4 h-4" />
+                  </button>
+                )}
               </div>
               <button
                 type="button"
                 onClick={handleSearch}
-                disabled={searching}
+                disabled={searching || !searchTerm.trim()}
                 className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-semibold text-white transition-all disabled:opacity-50 shrink-0"
               >
                 {searching ? 'Searching...' : 'Search'}
               </button>
             </div>
 
-            {searchResults.length > 0 && (
+            {searching && (
+              <div className="flex items-center justify-center gap-2.5 py-6 text-sm text-gray-400">
+                <div className="w-4 h-4 border-2 border-primary/40 border-t-primary rounded-full animate-spin" />
+                <span>Searching {searchType}...</span>
+              </div>
+            )}
+
+            {!searching && searchError && (
+              <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                {searchError}
+              </div>
+            )}
+
+            {!searching && !searchError && hasSearched && searchResults.length === 0 && (
+              <p className="text-sm text-gray-400 py-6 text-center">
+                No {searchType} found for &ldquo;{searchTerm.trim()}&rdquo;.
+              </p>
+            )}
+
+            {!searching && !searchError && searchResults.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {searchResults.map((entry) => {
                   const malId = Number(entry.malId || entry.mal_id);
-                  const isAdded = items.some((i) => i.malId === malId && !i.isManga);
+                  if (!Number.isFinite(malId) || malId <= 0) return null;
+                  const entryIsManga = searchType === 'manga';
+                  const isAdded = items.some(
+                    (i) => i.malId === malId && Boolean(i.isManga) === entryIsManga
+                  );
                   const img = getImageUrl(entry);
+                  const displayTitle = entry.title || entry.titleEnglish || entry.title_english;
                   return (
                     <div
-                      key={malId}
+                      key={`${searchType}-${malId}`}
                       className="flex items-center gap-3 p-2.5 rounded-xl bg-[#121524]/60 border border-white/[0.08]"
                     >
                       <div className="w-10 h-14 rounded-lg overflow-hidden bg-dark-300 shrink-0">
                         {img && (
-                          <img src={img} alt={entry.title} className="w-full h-full object-cover" />
+                          <img src={img} alt={displayTitle} className="w-full h-full object-cover" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-semibold text-white truncate">
-                          {entry.title || entry.titleEnglish}
+                          {displayTitle}
                         </p>
                         <p className="text-xs text-gray-400">
-                          {entry.year || entry.type || 'Anime'}
+                          {entry.year || entry.type || (entryIsManga ? 'Manga' : 'Anime')}
                         </p>
                       </div>
                       <button
                         type="button"
-                        onClick={() => handleAddItem(entry)}
+                        onClick={() => handleAddItem(entry, entryIsManga)}
                         disabled={isAdded}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
                           isAdded
@@ -355,7 +511,7 @@ const ListEditor = () => {
 
             {items.length === 0 ? (
               <p className="text-sm text-gray-400 py-8 text-center">
-                No titles added yet. Use the search bar above to add anime to this list.
+                No titles added yet. Use the search bar above to add anime or manga to this list.
               </p>
             ) : (
               <div className="space-y-3">
