@@ -229,7 +229,7 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
   createdAt: Date,
   updatedAt: Date
 }
-// Compound unique index: { userId: 1, malId: 1 }
+// Compound unique index: { userId: 1, malId: 1, isManga: 1 }
 ```
 
 ### 6. MangaChapterIndex Schema (`mangachapterindexes`)
@@ -1482,7 +1482,8 @@ AnimeVerse successfully demonstrates the implementation of a full-stack MERN app
 - **Performance Optimization:** Multi-tier caching reducing API calls by 80%
 - **User Experience:** Responsive design, progressive loading, intuitive interface
 - **Data Management:** Efficient MongoDB schema design with proper indexing
-- **Security:** JWT authentication, password hashing, input validation
+- **Security:** JWT authentication, password hashing, input validation, server-side HTML sanitization (`Backend/utils/sanitizeHtml.js`), regex escaping (`Backend/utils/escapeRegex.js`), SSRF host allowlist + 15 MB streaming cap on `proxyMangaImage`, strict CORS origin allowlist, `POST` + admin/`CRON_SECRET` auth on `sync-airing`, and atomic `$addToSet`/`$pull` vote/like updates
+- **UI Design System:** Unified frosted-glass dark theme across all pages and shared components (midnight-slate `#0C0E18` canvas with subtle fixed radial ambient glow, translucent `bg-[#141728]/60 backdrop-blur-xl` cards with inner glass highlight, and domain color coding: coral `primary` for anime and `purple` for manga)
 - **Third-Party Integration:** Modern AniList GraphQL API client with database-first caching and auto-expanding fallback
 
 The application serves as a comprehensive learning experience in full-stack development, demonstrating proficiency in:

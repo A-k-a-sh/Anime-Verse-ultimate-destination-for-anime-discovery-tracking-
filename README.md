@@ -29,7 +29,7 @@ Your ultimate destination for anime discovery, streaming, tracking, and manga re
 - **Top & Seasonal Airing**: Explore all-time top-rated anime, current seasonal releases, and historical seasonal archives.
 - **Character & Staff Database**: In-depth character profiles with Japanese voice actors and full production staff.
 - **Auto-Expanding Pagination**: Seamless infinite browsing that dynamically fetches and caches new pages from AniList when database pages are exhausted.
-- **Responsive Dark UI**: Modern dark-mode user interface optimized for desktop, tablet, and mobile devices.
+- **Unified Frosted-Glass Dark UI**: Site-wide dark design system across every page and shared component — midnight-slate `#0C0E18` canvas with subtle ambient radial glow, translucent frosted-glass cards (`backdrop-blur-xl`), domain color coding (`primary` coral for anime, `purple` for manga), and full desktop/tablet/mobile responsiveness.
 
 ## 🚀 Tech Stack
 
@@ -106,6 +106,8 @@ CLOUDINARY_URL=cloudinary://<api_key>:<api_secret>@<cloud_name>
 
 # Admin Access Controls (comma-separated email list)
 ADMIN_EMAILS=admin@animeverse.com
+# Optional secret token for authenticating POST /api/anime/sync-airing cron calls
+CRON_SECRET=your_cron_secret_key
 ```
 
 4. Seed initial catalog data (Optional but recommended):
@@ -227,7 +229,7 @@ npm run dev
 - **Viewport-Only Lazy Loading & Concurrency Queue**: Front-end `IntersectionObserver` with a 600px buffer and a 15-slot backend concurrency queue prevents upstream CDN 429 burst rate limits during rapid scrolling.
 - **Auto-Expanding Pagination**: Clean, infinite load-more flow that queries AniList on database exhaustion and persists new records automatically.
 - **JWT Authentication with Security Cookies**: Protected user state with bcrypt salted hashing.
-- **Enterprise Middleware**: Helmet HTTP security headers, CORS origin protection, and Express Rate Limiting.
+- **Enterprise Middleware & Hardening**: Helmet HTTP security headers, strict CORS origin allowlist, Express Rate Limiting (`trust proxy` aware), server-side HTML sanitization (`Backend/utils/sanitizeHtml.js`), regex escaping (`Backend/utils/escapeRegex.js`), SSRF host allowlist + 15 MB streaming cap on the manga proxy, `POST` + admin/`CRON_SECRET` auth on `sync-airing`, and atomic `$addToSet`/`$pull` vote/like updates.
 
 ## 📄 License
 
