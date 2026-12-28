@@ -65,7 +65,7 @@ const Seasonal = () => {
                 Seasonal Anime
               </h1>
               <p className="text-gray-400 text-sm sm:text-base mt-1">
-                Explore anime releases by season and year
+                Explore anime releases by season and year — currently airing cards show live next-episode countdowns.
               </p>
             </div>
           </div>

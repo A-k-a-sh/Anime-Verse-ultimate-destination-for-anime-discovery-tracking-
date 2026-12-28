@@ -3,6 +3,8 @@ import { StarIcon, PlayIcon, PlusIcon } from '@heroicons/react/24/solid';
 import { BookmarkIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 import { formatScore, getStatusColor } from '../utils/helpers';
+import { formatCountdown, isUpcomingAiring } from '../utils/countdown';
+import { ClockIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 import AddToWatchlistModal from './AddToWatchlistModal';
 
@@ -31,6 +33,11 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
   const epOrChLabel = isManga
     ? anime.chapters ? `${anime.chapters} ch` : (anime.volumes ? `${anime.volumes} vol` : 'Manga')
     : anime.episodes ? `${anime.episodes} ep` : (anime.year ? `${anime.year}` : null);
+
+  const showCountdown = !isManga && isUpcomingAiring(anime?.nextAiringEpisode);
+  const countdownText = showCountdown
+    ? formatCountdown(anime.nextAiringEpisode.airingAt)
+    : '';
 
   return (
     <motion.div
@@ -88,6 +95,20 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
               isManga ? 'bg-purple-600' : 'bg-primary'
             }`}>
               {epOrChLabel}
+            </div>
+          )}
+
+          {/* Next Airing Countdown Pill (Bottom-Right) */}
+          {showCountdown && countdownText && (
+            <div
+              className="absolute bottom-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0C0E18]/80 backdrop-blur-md border border-primary/40 text-white text-[10px] font-semibold shadow-md"
+              title={`Episode ${anime.nextAiringEpisode.episode || '?'} airing in ${countdownText}`}
+            >
+              <ClockIcon className="w-3 h-3 text-primary shrink-0" />
+              <span className="whitespace-nowrap">
+                {anime.nextAiringEpisode.episode ? `Ep ${anime.nextAiringEpisode.episode} · ` : ''}
+                {countdownText}
+              </span>
             </div>
           )}
 
