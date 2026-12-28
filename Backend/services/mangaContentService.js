@@ -222,7 +222,7 @@ async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
     // 1. Search MangaDex using title variants (limit=25 for reliable ID/exact hits)
     let match = null;
     for (const queryTitle of titleVariants.slice(0, 3)) {
-      const searchUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(queryTitle)}&limit=25&includes[]=cover_art`;
+      const searchUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(queryTitle)}&limit=25&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic`;
       const searchRes = await fetchJson(searchUrl, { timeout: 8000, headers: dexHeaders });
       const mangaList = searchRes.data || [];
       match = pickBestDexMatch(mangaList);
@@ -232,7 +232,7 @@ async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
       if (!mangaList.length && /[:–—-]/.test(queryTitle)) {
         const subTitle = sanitizeSearchTitle(queryTitle.split(/[:–—-]/).pop());
         if (subTitle && subTitle.length >= 3 && subTitle !== queryTitle) {
-          const retryUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(subTitle)}&limit=25&includes[]=cover_art`;
+          const retryUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(subTitle)}&limit=25&includes[]=cover_art&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic`;
           const retryRes = await fetchJson(retryUrl, { timeout: 8000, headers: dexHeaders });
           match = pickBestDexMatch(retryRes.data || []);
           if (match) break;
@@ -253,7 +253,7 @@ async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
     let offset = 0;
 
     while (offset < MAX_OFFSET) {
-      const feedUrl = `${MANGADEX_BASE}/manga/${mangaDexId}/feed?translatedLanguage[]=en&order[chapter]=asc&limit=${PAGE_LIMIT}&offset=${offset}&includeExternalUrl=0`;
+      const feedUrl = `${MANGADEX_BASE}/manga/${mangaDexId}/feed?translatedLanguage[]=en&order[chapter]=asc&limit=${PAGE_LIMIT}&offset=${offset}&includeExternalUrl=0&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica&contentRating[]=pornographic`;
       const feedRes = await fetchJson(feedUrl, { timeout: 10000, headers: dexHeaders });
       const pageData = feedRes.data || [];
       rawChapters.push(...pageData);
