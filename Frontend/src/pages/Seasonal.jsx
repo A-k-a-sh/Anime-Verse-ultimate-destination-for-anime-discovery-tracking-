@@ -52,7 +52,8 @@ const Seasonal = () => {
     <div className="min-h-screen py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Ambient Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-dark-200/60 border border-white/10 p-6 sm:p-8 mb-8">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] p-6 sm:p-8 mb-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-24 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="relative flex items-start gap-4">
@@ -71,13 +72,13 @@ const Seasonal = () => {
         </div>
 
         {/* Glass Season/Year Selector */}
-        <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-4 sm:p-5 mb-8 inline-flex flex-wrap items-end gap-4">
+        <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-4 sm:p-5 mb-8 inline-flex flex-wrap items-end gap-4">
           <div className="min-w-[150px]">
             <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Season</label>
             <select
               value={selectedSeason}
               onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+              className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
             >
               {seasons.map((season) => (
                 <option key={season} value={season}>
@@ -92,7 +93,7 @@ const Seasonal = () => {
             <select
               value={selectedYear}
               onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+              className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
             >
               {years.map((year) => (
                 <option key={year} value={year}>
@@ -106,7 +107,7 @@ const Seasonal = () => {
         {loading ? (
           <Loader />
         ) : anime.length === 0 ? (
-          <div className="bg-dark-200/60 border border-white/10 rounded-2xl text-center py-16 px-6">
+          <div className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl text-center py-16 px-6">
             <div className="text-5xl mb-4">📺</div>
             <h3 className="font-display text-2xl font-bold text-white mb-2">No Anime Found</h3>
             <p className="text-gray-400 text-sm">Try selecting a different season or year</p>

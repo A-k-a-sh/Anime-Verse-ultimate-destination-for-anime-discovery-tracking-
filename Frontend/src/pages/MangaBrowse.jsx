@@ -114,7 +114,8 @@ const MangaBrowse = () => {
     <div className="min-h-screen py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Ambient Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-dark-200/60 border border-white/10 p-6 sm:p-8 mb-8">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] p-6 sm:p-8 mb-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-500/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-purple-600/15 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-24 right-0 w-64 h-64 bg-fuchsia-500/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -134,7 +135,7 @@ const MangaBrowse = () => {
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className="lg:hidden inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0"
+              className="lg:hidden inline-flex items-center justify-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.08] hover:border-purple-500/40 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0"
             >
               <FunnelIcon className="w-5 h-5" />
               <span>Filters</span>
@@ -145,8 +146,8 @@ const MangaBrowse = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Filters Sidebar */}
           <div className={`lg:block ${showFilters ? 'block' : 'hidden'}`}>
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-white/5">
+            <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
                 <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
                   <FunnelIcon className="w-5 h-5 text-purple-400" />
                   <span>Filters</span>
@@ -154,7 +155,7 @@ const MangaBrowse = () => {
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white border border-white/10 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+                  className="bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.08] hover:border-purple-500/40 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
                 >
                   Reset
                 </button>
@@ -165,7 +166,7 @@ const MangaBrowse = () => {
                 <select
                   value={filters.order_by}
                   onChange={(e) => handleFilterChange('order_by', e.target.value)}
-                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
                 >
                   <option value="popularity">Popularity</option>
                   <option value="score">Score</option>
@@ -179,7 +180,7 @@ const MangaBrowse = () => {
                 <select
                   value={filters.type}
                   onChange={(e) => handleFilterChange('type', e.target.value)}
-                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
                 >
                   <option value="">All Types</option>
                   <option value="manga">Manga</option>
@@ -195,7 +196,7 @@ const MangaBrowse = () => {
                 <select
                   value={filters.status}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
                 >
                   <option value="">All Status</option>
                   <option value="publishing">Publishing</option>
@@ -209,7 +210,7 @@ const MangaBrowse = () => {
                 <select
                   value={filters.adult}
                   onChange={(e) => handleFilterChange('adult', e.target.value)}
-                  className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
                 >
                   <option value="">All Safe Content</option>
                   <option value="all">Include 18+ / Adult</option>

@@ -59,7 +59,8 @@ const TopManga = () => {
     <div className="min-h-screen py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Ambient Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-dark-200/60 border border-white/10 p-6 sm:p-8 mb-8">
+        <div className="relative overflow-hidden rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] p-6 sm:p-8 mb-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-500/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-purple-600/15 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-24 right-0 w-64 h-64 bg-amber-400/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="relative flex items-start gap-4">
