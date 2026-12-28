@@ -145,6 +145,12 @@ export const animeService = {
     });
   },
 
+  // Get personalized anime recommendations based on user's watchlist
+  getPersonalizedRecommendations: async (params = {}) => {
+    const response = await api.get('/anime/recommendations/for-me', { params });
+    return response.data;
+  },
+
   // Get anime recommendations
   getRecommendations: async (id) => {
     const cacheKey = `recommendations:${id}`;

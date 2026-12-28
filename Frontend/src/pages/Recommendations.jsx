@@ -1,11 +1,15 @@
 import { useState, useEffect } from 'react';
 import { animeService } from '../services/animeService';
+import { useAuth } from '../context/AuthContext';
 import AnimeGrid from '../components/AnimeGrid';
 import Loader from '../components/Loader';
 import { SparklesIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 
 const Recommendations = () => {
+  const { isAuthenticated, loading: authLoading } = useAuth();
   const [recommendations, setRecommendations] = useState([]);
+  const [topGenres, setTopGenres] = useState([]);
+  const [personalized, setPersonalized] = useState(false);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [hasNextPage, setHasNextPage] = useState(true);
@@ -13,14 +17,44 @@ const Recommendations = () => {
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    setPage(1);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (authLoading) return;
+
     let isMounted = true;
     const fetchRecommendations = async () => {
       try {
         setLoading(true);
         setError('');
-        const response = await animeService.getTopAnime({ page, limit: 25 });
+
+        let response;
+        if (isAuthenticated) {
+          try {
+            response = await animeService.getPersonalizedRecommendations({ page, limit: 25 });
+            if (isMounted) {
+              setPersonalized(Boolean(response?.personalized));
+              setTopGenres(Array.isArray(response?.topGenres) ? response.topGenres : []);
+            }
+          } catch (personalErr) {
+            console.warn('Personalized recommendations unavailable, falling back to top anime:', personalErr);
+            response = await animeService.getTopAnime({ page, limit: 25 });
+            if (isMounted) {
+              setPersonalized(false);
+              setTopGenres([]);
+            }
+          }
+        } else {
+          response = await animeService.getTopAnime({ page, limit: 25 });
+          if (isMounted) {
+            setPersonalized(false);
+            setTopGenres([]);
+          }
+        }
+
         if (!isMounted) return;
-        if (response.success && response.data) {
+        if (response?.success && response?.data) {
           const items = response.data;
           if (page === 1) {
             setRecommendations(items);
@@ -30,7 +64,7 @@ const Recommendations = () => {
               return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
             });
           }
-          setHasNextPage(response.pagination?.has_next_page || false);
+          setHasNextPage(Boolean(response.pagination?.has_next_page ?? response.pagination?.hasNextPage));
         }
       } catch (err) {
         if (!isMounted) return;
@@ -45,7 +79,7 @@ const Recommendations = () => {
     return () => {
       isMounted = false;
     };
-  }, [page, retryCount]);
+  }, [page, retryCount, isAuthenticated, authLoading]);
 
   const loadMore = () => {
     if (hasNextPage && !loading) {
@@ -61,18 +95,38 @@ const Recommendations = () => {
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-24 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="relative flex items-start gap-4">
-            <div className="p-2.5 rounded-xl bg-primary/20 text-primary border border-primary/20 shrink-0">
-              <SparklesIcon className="w-6 h-6" />
+          <div className="relative flex flex-col gap-4">
+            <div className="flex items-start gap-4">
+              <div className="p-2.5 rounded-xl bg-primary/20 text-primary border border-primary/20 shrink-0">
+                <SparklesIcon className="w-6 h-6" />
+              </div>
+              <div>
+                <h1 className="font-display font-black tracking-tight text-3xl sm:text-4xl text-white">
+                  Recommended for You
+                </h1>
+                <p className="text-gray-400 text-sm sm:text-base mt-1">
+                  {personalized
+                    ? 'Personalized picks tailored from your watchlist and favorites'
+                    : 'Curated picks based on popular and top-rated anime'}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="font-display font-black tracking-tight text-3xl sm:text-4xl text-white">
-                Recommended for You
-              </h1>
-              <p className="text-gray-400 text-sm sm:text-base mt-1">
-                Curated picks based on popular and top-rated anime
-              </p>
-            </div>
+
+            {personalized && topGenres.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <span className="text-xs font-semibold uppercase tracking-wider text-gray-400 mr-1">
+                  Based on your top genres:
+                </span>
+                {topGenres.map((genre) => (
+                  <span
+                    key={genre}
+                    className="inline-flex items-center px-3 py-1 rounded-full bg-[#141728]/60 backdrop-blur-xl border border-primary/30 text-primary text-xs font-semibold shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]"
+                  >
+                    {genre}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
