@@ -1,15 +1,26 @@
+import { DocumentTextIcon } from '@heroicons/react/24/outline';
+
 const Terms = () => {
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-5xl font-bold text-white mb-4">
-          Terms of <span className="text-gradient">Service</span>
-        </h1>
-        <p className="text-gray-400 mb-8">Last updated: November 26, 2025</p>
+    <div className="relative min-h-screen py-12 overflow-x-clip">
+      <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute top-0 left-1/4 -z-10" />
+      <div className="w-80 h-80 bg-secondary/10 rounded-full blur-[140px] pointer-events-none absolute top-40 right-1/4 -z-10" />
 
-        <div className="bg-dark-200 rounded-lg p-8 space-y-8">
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">1. Acceptance of Terms</h2>
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-10 py-6 rounded-3xl bg-[radial-gradient(#ffffff10_1px,transparent_1px)] [background-size:24px_24px]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/15 border border-primary/25 text-primary text-xs font-extrabold uppercase tracking-wider mb-4">
+            <DocumentTextIcon className="w-4 h-4" />
+            <span>Legal</span>
+          </div>
+          <h1 className="text-4xl sm:text-5xl font-display font-black tracking-tight text-white mb-3">
+            Terms of <span className="text-gradient">Service</span>
+          </h1>
+          <p className="text-gray-400 text-sm">Last updated: November 26, 2025</p>
+        </div>
+
+        <div className="bg-dark-200/75 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-6 sm:p-10 space-y-8">
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">1. Acceptance of Terms</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 By accessing and using AnimeVerse, you accept and agree to be bound by the terms and provision of this agreement. If you do not agree to these terms, please do not use our service.
@@ -17,8 +28,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">2. Use License</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">2. Use License</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 Permission is granted to temporarily access AnimeVerse for personal, non-commercial use. This is the grant of a license, not a transfer of title, and under this license you may not:
@@ -33,8 +44,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">3. User Accounts</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">3. User Accounts</h2>
             <div className="text-gray-300 space-y-3">
               <p>When you create an account with us, you must provide accurate and complete information. You are responsible for:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -45,8 +56,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">4. User Content</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">4. User Content</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 By posting content on AnimeVerse (reviews, comments, ratings), you grant us a worldwide, non-exclusive, royalty-free license to use, reproduce, and display that content. You represent that:
@@ -59,8 +70,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">5. Prohibited Activities</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">5. Prohibited Activities</h2>
             <div className="text-gray-300 space-y-3">
               <p>You agree not to:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
@@ -74,8 +85,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">6. Intellectual Property</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">6. Intellectual Property</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 The service and its original content (excluding user-generated content) are and will remain the exclusive property of AnimeVerse. Anime data is provided by MyAnimeList via the Jikan API and remains their property.
@@ -83,8 +94,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">7. Termination</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">7. Termination</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 We may terminate or suspend your account immediately, without prior notice, for any reason, including breach of these Terms. Upon termination, your right to use the service will immediately cease.
@@ -92,8 +103,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">8. Disclaimer</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">8. Disclaimer</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 The service is provided on an "AS IS" and "AS AVAILABLE" basis. AnimeVerse makes no warranties, expressed or implied, regarding the service, including but not limited to accuracy, reliability, or availability.
@@ -101,8 +112,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">9. Limitation of Liability</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">9. Limitation of Liability</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 In no event shall AnimeVerse be liable for any indirect, incidental, special, consequential, or punitive damages resulting from your use or inability to use the service.
@@ -110,8 +121,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">10. Changes to Terms</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">10. Changes to Terms</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 We reserve the right to modify these terms at any time. We will notify users of any material changes by posting the new Terms of Service on this page.
@@ -119,8 +130,8 @@ const Terms = () => {
             </div>
           </section>
 
-          <section>
-            <h2 className="text-2xl font-bold text-white mb-4">11. Governing Law</h2>
+          <section className="pb-6 border-b border-white/5">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">11. Governing Law</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 These Terms shall be governed and construed in accordance with applicable laws, without regard to its conflict of law provisions.
@@ -129,11 +140,11 @@ const Terms = () => {
           </section>
 
           <section>
-            <h2 className="text-2xl font-bold text-white mb-4">12. Contact Information</h2>
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">12. Contact Information</h2>
             <div className="text-gray-300 space-y-3">
               <p>
                 If you have any questions about these Terms, please contact us at:{' '}
-                <a href="mailto:legal@animeverse.com" className="text-primary hover:text-secondary">
+                <a href="mailto:legal@animeverse.com" className="text-primary hover:text-secondary font-medium transition-colors">
                   legal@animeverse.com
                 </a>
               </p>
