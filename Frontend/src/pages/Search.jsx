@@ -289,46 +289,60 @@ const Search = () => {
   const totalLoaded = animeResults.length + mangaResults.length;
 
   return (
-    <div className="min-h-screen py-8 sm:py-12 bg-dark-100 text-white">
+    <div className="min-h-screen py-6 sm:py-8 text-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* =====================================================================
-            1. IN-PAGE HERO SEARCH BAR
+            1. AMBIENT HEADER & IN-PAGE HERO SEARCH BAR
         ===================================================================== */}
-        <div className="max-w-3xl mx-auto mb-10">
-          <form onSubmit={handleSearchSubmit} className="relative group">
-            <div className="relative flex items-center">
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search anime, manga, characters, genres..."
-                className="w-full bg-white/[0.06] hover:bg-white/[0.09] focus:bg-dark-200/90 border border-white/10 hover:border-white/20 focus:border-primary/60 rounded-2xl py-3.5 pl-12 pr-28 text-sm sm:text-base text-white placeholder-gray-400 focus:outline-none focus:ring-4 focus:ring-primary/20 shadow-xl transition-all duration-200"
-              />
-              <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 absolute left-4 pointer-events-none group-focus-within:text-primary transition-colors" />
-
-              <div className="absolute right-3 flex items-center gap-2">
-                {searchInput && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchInput('');
-                      setSearchParams({});
-                    }}
-                    className="p-1 rounded-full text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-                    title="Clear search"
-                  >
-                    <XMarkIcon className="w-4 h-4" />
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  className="bg-primary hover:bg-primary/90 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow-md transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
-                >
-                  Search
-                </button>
+        <div className="relative overflow-hidden rounded-2xl bg-dark-200/60 border border-white/10 p-6 sm:p-8 mb-8">
+          <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="absolute -bottom-24 right-0 w-72 h-72 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
+          <div className="relative max-w-3xl mx-auto">
+            <div className="flex items-center justify-center gap-3 mb-5">
+              <div className="p-2 rounded-xl bg-primary/20 text-primary border border-primary/20">
+                <MagnifyingGlassIcon className="w-5 h-5" />
+              </div>
+              <div className="text-center sm:text-left">
+                <h1 className="font-display font-black tracking-tight text-2xl sm:text-3xl text-white">
+                  Search &amp; Discover
+                </h1>
               </div>
             </div>
-          </form>
+            <form onSubmit={handleSearchSubmit} className="relative group">
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search anime, manga, characters, genres..."
+                  className="w-full bg-dark-100/80 backdrop-blur-xl border border-white/10 hover:border-white/20 focus:border-primary focus:ring-2 focus:ring-primary/30 rounded-2xl py-3.5 pl-12 pr-28 text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none shadow-xl transition-all duration-200"
+                />
+                <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 absolute left-4 pointer-events-none group-focus-within:text-primary transition-colors" />
+
+                <div className="absolute right-2.5 flex items-center gap-1.5">
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput('');
+                        setSearchParams({});
+                      }}
+                      className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
+                      title="Clear search"
+                    >
+                      <XMarkIcon className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-xs shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
+                  >
+                    Search
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
 
         {/* =====================================================================
@@ -470,7 +484,7 @@ const Search = () => {
 
             {/* Expandable Filter / Sort Bar */}
             {showFilterBar && (
-              <div className="mb-8 p-4 rounded-2xl bg-white/[0.03] border border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
+              <div className="mb-8 p-5 rounded-2xl bg-dark-200/80 backdrop-blur-xl border border-white/10 shadow-xl grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
                 {/* Sort Option */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
@@ -479,7 +493,11 @@ const Search = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className="w-full bg-dark-200 border border-white/10 text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-primary cursor-pointer"
+                    className={`w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                      activeTab === 'manga'
+                        ? 'focus:border-purple-500 focus:ring-purple-500/30'
+                        : 'focus:border-primary focus:ring-primary/30'
+                    }`}
                   >
                     <option value="popularity">Most Popular 🔥</option>
                     <option value="score">Highest Rated ★</option>
@@ -496,7 +514,11 @@ const Search = () => {
                   <select
                     value={formatFilter}
                     onChange={(e) => setFormatFilter(e.target.value)}
-                    className="w-full bg-dark-200 border border-white/10 text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-primary cursor-pointer"
+                    className={`w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                      activeTab === 'manga'
+                        ? 'focus:border-purple-500 focus:ring-purple-500/30'
+                        : 'focus:border-primary focus:ring-primary/30'
+                    }`}
                   >
                     <option value="">All Formats</option>
                     {activeTab === 'anime' ? (
@@ -524,7 +546,11 @@ const Search = () => {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className="w-full bg-dark-200 border border-white/10 text-white rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-primary cursor-pointer"
+                    className={`w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                      activeTab === 'manga'
+                        ? 'focus:border-purple-500 focus:ring-purple-500/30'
+                        : 'focus:border-primary focus:ring-primary/30'
+                    }`}
                   >
                     <option value="">All Statuses</option>
                     <option value="airing">Airing / Publishing</option>
@@ -535,11 +561,11 @@ const Search = () => {
             )}
 
             {/* Media Tabs */}
-            <div className="flex gap-3 mb-8">
+            <div className="flex gap-3 mb-8 border-b border-white/5">
               <button
                 type="button"
                 onClick={() => setActiveTab('anime')}
-                className={`pb-2.5 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
                   activeTab === 'anime'
                     ? 'text-primary border-primary font-bold'
                     : 'text-gray-400 hover:text-white border-transparent'
@@ -553,9 +579,9 @@ const Search = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('manga')}
-                className={`pb-2.5 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
                   activeTab === 'manga'
-                    ? 'text-primary border-primary font-bold'
+                    ? 'text-purple-400 border-purple-500 font-bold'
                     : 'text-gray-400 hover:text-white border-transparent'
                 }`}
               >
@@ -585,7 +611,7 @@ const Search = () => {
                           type="button"
                           onClick={handleLoadMoreAnime}
                           disabled={loadingAnimeMore}
-                          className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer inline-flex items-center gap-2 shadow-lg hover:shadow-glow-sm"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 cursor-pointer"
                         >
                           {loadingAnimeMore ? (
                             <>
@@ -619,7 +645,7 @@ const Search = () => {
                           type="button"
                           onClick={handleLoadMoreManga}
                           disabled={loadingMangaMore}
-                          className="bg-primary hover:bg-primary/90 text-white px-8 py-3 rounded-xl font-bold transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer inline-flex items-center gap-2 shadow-lg hover:shadow-glow-sm"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-bold text-sm shadow-lg hover:shadow-purple-500/30 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 cursor-pointer"
                         >
                           {loadingMangaMore ? (
                             <>
