@@ -45,7 +45,7 @@ const AnimeDetails = () => {
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
   const [communityTab, setCommunityTab] = useState('reviews');
-  const [reviewSource, setReviewSource] = useState('animeverse');
+  const [reviewSource, setReviewSource] = useState('mal');
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
@@ -689,17 +689,6 @@ const AnimeDetails = () => {
                   <div className="inline-flex p-1 rounded-xl bg-[#121524]/60 border border-white/[0.10] gap-1">
                     <button
                       type="button"
-                      onClick={() => setReviewSource('animeverse')}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        reviewSource === 'animeverse'
-                          ? 'bg-white/15 text-white'
-                          : 'text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      AnimeVerse
-                    </button>
-                    <button
-                      type="button"
                       onClick={() => setReviewSource('mal')}
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                         reviewSource === 'mal'
@@ -713,6 +702,17 @@ const AnimeDetails = () => {
                         className="w-3.5 h-3.5 rounded-sm"
                       />
                       <span>MAL{reviews.length > 0 ? ` (${reviews.length})` : ''}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReviewSource('animeverse')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                        reviewSource === 'animeverse'
+                          ? 'bg-white/15 text-white'
+                          : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      AnimeVerse
                     </button>
                   </div>
                 )}
