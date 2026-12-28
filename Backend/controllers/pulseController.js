@@ -8,6 +8,7 @@ const {
   extractCloudinaryPublicIds,
   deleteMultipleImages
 } = require('../services/cloudinaryService');
+const { sanitizePulseHtml } = require('../utils/sanitizeHtml');
 
 /**
  * Helper to generate a clean, URL-safe unique slug
@@ -315,9 +316,14 @@ const createPulse = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Pulse content is required' });
     }
 
+    const sanitizedContent = sanitizePulseHtml(content).trim();
+    if (!sanitizedContent) {
+      return res.status(400).json({ success: false, message: 'Pulse content contains no valid HTML content' });
+    }
+
     const slug = generateSlug(title);
-    const readingTimeMinutes = calculateReadingTime(content);
-    const resolvedExcerpt = (excerpt && excerpt.trim()) ? excerpt.trim() : extractExcerpt(content);
+    const readingTimeMinutes = calculateReadingTime(sanitizedContent);
+    const resolvedExcerpt = (excerpt && excerpt.trim()) ? excerpt.trim() : extractExcerpt(sanitizedContent);
 
     const formattedTags = Array.isArray(tags)
       ? tags.map(t => String(t).trim().toLowerCase()).filter(Boolean)
@@ -327,7 +333,7 @@ const createPulse = async (req, res) => {
       title: title.trim(),
       slug,
       excerpt: resolvedExcerpt,
-      content,
+      content: sanitizedContent,
       coverImage: {
         url: coverImage?.url || null,
         publicId: coverImage?.publicId || null
@@ -346,7 +352,7 @@ const createPulse = async (req, res) => {
 
     // Smart cleanup of discarded session uploads (strictly scoped to uploader & unreferenced)
     if (Array.isArray(uploadedAssetPublicIds) && uploadedAssetPublicIds.length > 0) {
-      const activeIds = extractCloudinaryPublicIds(content);
+      const activeIds = extractCloudinaryPublicIds(sanitizedContent);
       if (coverImage?.publicId) {
         activeIds.add(coverImage.publicId);
       }
@@ -406,8 +412,12 @@ const updatePulse = async (req, res) => {
     }
 
     if (content && content.trim()) {
-      pulse.content = content;
-      pulse.readingTimeMinutes = calculateReadingTime(content);
+      const sanitizedContent = sanitizePulseHtml(content).trim();
+      if (!sanitizedContent) {
+        return res.status(400).json({ success: false, message: 'Pulse content contains no valid HTML content' });
+      }
+      pulse.content = sanitizedContent;
+      pulse.readingTimeMinutes = calculateReadingTime(sanitizedContent);
     }
 
     if (excerpt !== undefined) {
