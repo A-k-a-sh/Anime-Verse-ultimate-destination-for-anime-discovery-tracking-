@@ -142,6 +142,7 @@ const NativePlayer = ({
   // 1. Fetch Stream Metadata from Backend
   useEffect(() => {
     let isCancelled = false;
+    const abortController = new AbortController();
     setLoading(true);
     setHasError(false);
     setErrorMessage('');
@@ -162,15 +163,6 @@ const NativePlayer = ({
       resumeTimerRef.current = null;
     }
 
-    // Destroy existing artplayer instance before loading new episode
-    if (artRef.current) {
-      if (artRef.current.hls) {
-        artRef.current.hls.destroy();
-      }
-      artRef.current.destroy(true);
-      artRef.current = null;
-    }
-
     const fetchStream = async () => {
       try {
         const ep = Math.max(1, parseInt(currentEpisode, 10) || 1);
@@ -180,7 +172,9 @@ const NativePlayer = ({
         });
         if (anilistId) queryParams.append('anilistId', anilistId);
 
-        const res = await fetch(`/api/anime/${id}/stream/${ep}?${queryParams.toString()}`);
+        const res = await fetch(`/api/anime/${id}/stream/${ep}?${queryParams.toString()}`, {
+          signal: abortController.signal,
+        });
         if (!res.ok) {
           throw new Error(`Failed to resolve stream (HTTP ${res.status})`);
         }
@@ -195,12 +189,11 @@ const NativePlayer = ({
           setLoading(false);
         }
       } catch (err) {
+        if (err?.name === 'AbortError' || isCancelled) return;
         console.error('[NativePlayer Error]', err.message);
-        if (!isCancelled) {
-          setLoading(false);
-          setHasError(true);
-          setErrorMessage(err.message || 'Stream temporarily unavailable');
-        }
+        setLoading(false);
+        setHasError(true);
+        setErrorMessage(err.message || 'Stream temporarily unavailable');
       }
     };
 
@@ -208,6 +201,7 @@ const NativePlayer = ({
 
     return () => {
       isCancelled = true;
+      abortController.abort();
     };
   }, [malId, anilistId, currentEpisode, track, retryCount]);
 
@@ -502,7 +496,10 @@ const NativePlayer = ({
               customType: {
                 m3u8: function (video, url, art) {
                   if (Hls.isSupported()) {
-                    if (art.hls) art.hls.destroy();
+                    if (art.hls) {
+                      art.hls.destroy();
+                      art.hls = null;
+                    }
                     const hls = new Hls({
                       enableWorker: true,
                       lowLatencyMode: false,
@@ -564,6 +561,8 @@ const NativePlayer = ({
                       }
 
                       hls.destroy();
+                      art.hls = null;
+                      if (hlsInstance === hls) hlsInstance = null;
                       setHasError(true);
                       setErrorMessage('Stream error detected. Switching to fallback server...');
                       if (failoverTimerRef.current) clearTimeout(failoverTimerRef.current);
@@ -768,13 +767,13 @@ const NativePlayer = ({
         URL.revokeObjectURL(uploadedSubUrlRef.current);
         uploadedSubUrlRef.current = null;
       }
-      if (hlsInstance) {
-        hlsInstance.destroy();
+      const activeHls = hlsInstance || artInstance?.hls;
+      if (activeHls) {
+        activeHls.destroy();
+        hlsInstance = null;
       }
       if (artInstance) {
-        if (artInstance.hls) {
-          artInstance.hls.destroy();
-        }
+        artInstance.hls = null;
         artInstance.destroy(true);
         artRef.current = null;
       }
