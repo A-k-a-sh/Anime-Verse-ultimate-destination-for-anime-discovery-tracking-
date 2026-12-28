@@ -118,6 +118,7 @@ const NativePlayer = ({
   const autoSkippedRef = useRef({ intro: false, outro: false });
   const hasTriggeredCompleteRef = useRef(false);
   const lastActiveSubLabelRef = useRef(null);
+  const hasCheckedResumeRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
   const [streamInfo, setStreamInfo] = useState(null);
@@ -153,6 +154,7 @@ const NativePlayer = ({
     activeSkipRef.current = null;
     autoSkippedRef.current = { intro: false, outro: false };
     hasTriggeredCompleteRef.current = false;
+    hasCheckedResumeRef.current = false;
     lastSavedPosRef.current = 0;
 
     if (failoverTimerRef.current) {
@@ -685,9 +687,12 @@ const NativePlayer = ({
         setPref(PREF_KEYS.MUTED, artInstance.muted);
       });
 
-      // On metadata ready: render OP/ED range bands & check saved resume position
+      // On metadata ready: render OP/ED range bands & check saved resume position once
       artInstance.on('video:loadedmetadata', () => {
         renderSkipBarSegments(artInstance.duration);
+
+        if (hasCheckedResumeRef.current) return;
+        hasCheckedResumeRef.current = true;
 
         const savedPos = watchStorage.getPlaybackPosition(malId, currentEpisode);
         if (savedPos > 10 && artInstance.duration > 0 && savedPos < artInstance.duration - 15) {

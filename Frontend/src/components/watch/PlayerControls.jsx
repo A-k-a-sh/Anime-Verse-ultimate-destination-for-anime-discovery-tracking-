@@ -5,6 +5,7 @@ import {
   LightBulbIcon,
   ForwardIcon,
   ArrowsPointingOutIcon,
+  ArrowsPointingInIcon,
 } from '@heroicons/react/24/solid';
 
 /**
@@ -25,6 +26,7 @@ const PlayerControls = ({
   onToggleTheater,
   isLightsOff = false,
   onToggleLights,
+  isFullscreen = false,
   onToggleFullscreen,
 }) => {
   const isFirst = currentEpisode <= 1;
@@ -170,9 +172,14 @@ const PlayerControls = ({
         <button
           onClick={onToggleFullscreen}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/5 transition-all"
-          title="Fullscreen (F)"
+          title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
+          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
         >
-          <ArrowsPointingOutIcon className="w-3.5 h-3.5" />
+          {isFullscreen ? (
+            <ArrowsPointingInIcon className="w-3.5 h-3.5" />
+          ) : (
+            <ArrowsPointingOutIcon className="w-3.5 h-3.5" />
+          )}
         </button>
       </div>
     </div>

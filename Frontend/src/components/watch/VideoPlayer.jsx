@@ -43,15 +43,19 @@ const VideoPlayer = ({
   const getStreamUrl = () => {
     const ep = Math.max(1, parseInt(currentEpisode, 10) || 1);
     const id = parseInt(malId, 10);
+    const hasValidMalId = Number.isFinite(id) && id > 0;
+    const parsedAniId = parseInt(anilistId, 10);
+    const hasValidAniId = Number.isFinite(parsedAniId) && parsedAniId > 0;
     const lang = track === 'dub' ? 'dub' : 'sub';
 
     switch (activeServer) {
       case 'server1':
         // Server 1: MegaPlay (megaplay.buzz) - Primary / Default HLS
-        return `https://megaplay.buzz/stream/mal/${id}/${ep}/${lang}`;
+        return hasValidMalId ? `https://megaplay.buzz/stream/mal/${id}/${ep}/${lang}` : '';
 
       case 'server2': {
         // Server 2: ZokoAnime (zokoanime.video) - Auto-Skip & Custom Accent
+        if (!hasValidMalId) return '';
         const asiParam = autoSkip ? 1 : 0;
         const autoNextParam = autoNext ? 1 : 0;
         return `https://zokoanime.video/stream/mal/${id}/${ep}/${track}?color=8B5CF6&autoplay=1&asi=${asiParam}&autonext=${autoNextParam}`;
@@ -60,12 +64,12 @@ const VideoPlayer = ({
       case 'server3': {
         // Server 3: AnimeEmbed (animeembed.com) - Clean unbranded developer embed
         // Dynamically uses anilistId if available, fallback to malId
-        const aniId = anilistId || id;
-        return `https://animeembed.com/embed/ani/${aniId}/${ep}?track=${lang}&accent=8B5CF6`;
+        const aniId = hasValidAniId ? parsedAniId : (hasValidMalId ? id : null);
+        return aniId ? `https://animeembed.com/embed/ani/${aniId}/${ep}?track=${lang}&accent=8B5CF6` : '';
       }
 
       default:
-        return `https://megaplay.buzz/stream/mal/${id}/${ep}/${lang}`;
+        return hasValidMalId ? `https://megaplay.buzz/stream/mal/${id}/${ep}/${lang}` : '';
     }
   };
 
@@ -81,7 +85,9 @@ const VideoPlayer = ({
   // Fullscreen sync listener
   useEffect(() => {
     const handleFullscreenChange = () => {
-      const active = document.fullscreenElement === containerRef?.current;
+      const active = Boolean(
+        document.fullscreenElement && containerRef?.current?.contains(document.fullscreenElement)
+      );
       setIsFullscreen(active);
 
       // Report fullscreen state to ZokoAnime if active
@@ -135,7 +141,9 @@ const VideoPlayer = ({
         switch (msg.type) {
           case 'ready':
             if (iframeRef.current?.contentWindow) {
-              const active = document.fullscreenElement === containerRef?.current;
+              const active = Boolean(
+                document.fullscreenElement && containerRef?.current?.contains(document.fullscreenElement)
+              );
               iframeRef.current.contentWindow.postMessage(
                 { channel: 'zokoanime', type: 'fullscreen', active },
                 'https://zokoanime.video'
@@ -216,6 +224,7 @@ const VideoPlayer = ({
 
   const handleReload = () => {
     setHasError(false);
+    setErrorMessage('');
     setIframeKey((prev) => prev + 1);
   };
 
@@ -277,21 +286,27 @@ const VideoPlayer = ({
       )}
 
       {/* Embedded Stream Iframe */}
-      <iframe
-        key={iframeKey}
-        ref={iframeRef}
-        src={streamUrl}
-        title={`Episode ${currentEpisode} Player`}
-        width="100%"
-        height="100%"
-        allow="fullscreen; autoplay"
-        allowFullScreen
-        onError={() => {
-          setHasError(true);
-          setErrorMessage(`Failed to load ${serverLabels[activeServer] || activeServer}.`);
-        }}
-        className="w-full h-full border-0 rounded-xl bg-black"
-      />
+      {streamUrl ? (
+        <iframe
+          key={iframeKey}
+          ref={iframeRef}
+          src={streamUrl}
+          title={`Episode ${currentEpisode} Player`}
+          width="100%"
+          height="100%"
+          allow="fullscreen; autoplay"
+          allowFullScreen
+          onError={() => {
+            setHasError(true);
+            setErrorMessage(`Failed to load ${serverLabels[activeServer] || activeServer}.`);
+          }}
+          className="w-full h-full border-0 rounded-xl bg-black"
+        />
+      ) : (
+        <div className="w-full h-full flex items-center justify-center bg-dark-100 text-gray-400 text-sm">
+          Invalid anime ID for {serverLabels[activeServer] || activeServer}.
+        </div>
+      )}
 
       {/* Manual Fullscreen Trigger overlay button */}
       <button

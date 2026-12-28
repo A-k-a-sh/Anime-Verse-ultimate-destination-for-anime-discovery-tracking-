@@ -50,6 +50,21 @@ const Watch = () => {
   const [autoSkip, setAutoSkip] = useState(() => watchStorage.getAutoSkip());
   const [isTheater, setIsTheater] = useState(() => watchStorage.getTheaterMode());
   const [isLightsOff, setIsLightsOff] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  // Sync fullscreen state for PlayerControls icon
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(
+        Boolean(
+          document.fullscreenElement &&
+            playerContainerRef.current?.contains(document.fullscreenElement)
+        )
+      );
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
 
   // Watch Progress States
   const [watchedEpisodes, setWatchedEpisodes] = useState(() => watchStorage.getWatchedEpisodes(id));
@@ -590,6 +605,7 @@ const Watch = () => {
               onToggleTheater={handleToggleTheater}
               isLightsOff={isLightsOff}
               onToggleLights={handleToggleLights}
+              isFullscreen={isFullscreen}
               onToggleFullscreen={handleToggleFullscreen}
             />
 
@@ -787,6 +803,7 @@ const Watch = () => {
                 onToggleTheater={handleToggleTheater}
                 isLightsOff={isLightsOff}
                 onToggleLights={handleToggleLights}
+                isFullscreen={isFullscreen}
                 onToggleFullscreen={handleToggleFullscreen}
               />
 
