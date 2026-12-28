@@ -97,6 +97,12 @@ const NOISE_KEYWORDS = [
   'light novel',
   'web novel',
   'databook',
+  'guidebook',
+  'art book',
+  'artbook',
+  'in color',
+  'chibi',
+  '4 koma',
   'recipes',
   'academy',
   'party',
@@ -353,10 +359,24 @@ async function fetchFromMangaPill(mangaTitleOrTitles) {
       while ((linkMatch = linkRegex.exec(searchHtml)) !== null) {
         const path = linkMatch[1];
         if (seenPaths.has(path)) continue;
-        const text = linkMatch[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        // Split block-level HTML tags so MangaPill's romaji + English lines stay separate
+        const rawInner = linkMatch[2];
+        const parts = rawInner
+          .split(/<\/(?:div|span|p|h\d)>|<br\s*\/?>/i)
+          .map((s) =>
+            s
+              .replace(/<[^>]+>/g, ' ')
+              .replace(/&amp;/g, '&')
+              .replace(/&#39;|&apos;/g, "'")
+              .replace(/&quot;/g, '"')
+              .replace(/\s+/g, ' ')
+              .trim()
+          )
+          .filter(Boolean);
+        const text = parts.join(' ');
         if (!text) continue;
         seenPaths.add(path);
-        found.push({ path, text });
+        found.push({ path, text, titles: parts });
       }
 
       if (found.length) {
@@ -381,25 +401,28 @@ async function fetchFromMangaPill(mangaTitleOrTitles) {
       return null;
     }
 
-    const scoreCandidate = ({ path, text }) => {
-      const normText = normalizeTitle(text);
-      const normSlug = normalizeTitle(path.split('/').pop().replace(/-/g, ' '));
+    const scoreCandidate = ({ path, text, titles = [] }) => {
+      const candidateForms = [...titles, path.split('/').pop().replace(/-/g, ' '), text]
+        .map(normalizeTitle)
+        .filter(Boolean);
       let bestScore = -999;
 
       for (const variant of titleVariants) {
         const normTarget = normalizeTitle(variant);
         const targetWords = new Set(normTarget.split(/\s+/).filter(Boolean));
-        let score = 0;
 
-        if (normText === normTarget || normSlug === normTarget) score += 200;
-        else if (normText.startsWith(normTarget) || normSlug.startsWith(normTarget)) score += 60;
-        else if (normText.includes(normTarget) || normSlug.includes(normTarget)) score += 40;
+        for (const form of candidateForms) {
+          let score = 0;
+          if (form === normTarget) score += 200;
+          else if (form.startsWith(normTarget)) score += 60;
+          else if (form.includes(normTarget)) score += 40;
 
-        const textWords = normText.split(/\s+/).filter(Boolean);
-        const overlap = textWords.filter((w) => targetWords.has(w)).length;
-        score += overlap * 5;
-        score -= Math.abs(textWords.length - targetWords.size) * 3;
-        if (score > bestScore) bestScore = score;
+          const textWords = form.split(/\s+/).filter(Boolean);
+          const overlap = textWords.filter((w) => targetWords.has(w)).length;
+          score += overlap * 5;
+          score -= Math.abs(textWords.length - targetWords.size) * 3;
+          if (score > bestScore) bestScore = score;
+        }
       }
       return bestScore;
     };
@@ -407,12 +430,9 @@ async function fetchFromMangaPill(mangaTitleOrTitles) {
     cleanCandidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
     const best = cleanCandidates[0];
     const bestSlug = best.path.split('/').pop().replace(/-/g, ' ');
-    const matched = titleVariants.some(
-      (v) =>
-        isExactTitleMatch(v, best.text) ||
-        isExactTitleMatch(v, bestSlug) ||
-        isStrongTitleMatch(v, best.text) ||
-        isStrongTitleMatch(v, bestSlug)
+    const bestForms = [...(best.titles || []), bestSlug, best.text].filter(Boolean);
+    const matched = titleVariants.some((v) =>
+      bestForms.some((f) => isExactTitleMatch(v, f) || isStrongTitleMatch(v, f))
     );
     if (!matched) {
       console.log(`[MangaPill] Rejecting weak match "${best.text}" for "${cleanTitle}"`);
