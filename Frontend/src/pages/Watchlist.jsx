@@ -66,37 +66,51 @@ const Watchlist = () => {
   ];
 
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h1 className="text-3xl md:text-4xl font-bold text-white mb-8">My Watchlist</h1>
+    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
+      {/* Ambient Neon Glow */}
+      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-40 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[140px] pointer-events-none" />
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-8 overflow-x-auto">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-6 py-3 rounded-lg font-semibold whitespace-nowrap transition-all ${
-                activeTab === tab.id
-                  ? 'bg-primary text-white'
-                  : 'bg-dark-200 text-gray-400 hover:bg-dark-300'
-              }`}
-            >
-              <span>{tab.icon}</span>
-              <span>{tab.label}</span>
-            </button>
-          ))}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="mb-8">
+          <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
+            My <span className="text-gradient">Watchlist</span>
+          </h1>
+          <p className="text-gray-400 text-sm">Track your anime and manga progress in one place</p>
+        </div>
+
+        {/* Segmented Pill Tabs */}
+        <div className="mb-8 overflow-x-auto pb-1">
+          <div className="inline-flex p-1 rounded-xl bg-dark-200/80 backdrop-blur-xl border border-white/10 gap-1 shadow-lg">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-all duration-200 ${
+                  activeTab === tab.id
+                    ? 'bg-primary text-white shadow-glow-sm'
+                    : 'text-gray-400 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Watchlist Items */}
         {loading ? (
           <Loader />
         ) : watchlist.length === 0 ? (
-          <div className="text-center py-20">
+          <div className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-3xl text-center py-20 px-6 shadow-xl">
             <div className="text-6xl mb-4">📁</div>
-            <h3 className="text-2xl font-semibold text-gray-300 mb-2">No Anime Here</h3>
-            <p className="text-gray-400 mb-6">Start adding anime to your {activeTab} list</p>
-            <Link to="/browse" className="inline-block bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg font-semibold">
+            <h3 className="text-2xl font-display font-bold text-white mb-2">No Titles Here</h3>
+            <p className="text-gray-400 text-sm mb-6">Start adding anime or manga to your {activeTab} list</p>
+            <Link
+              to="/browse"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200"
+            >
               Browse Anime
             </Link>
           </div>
@@ -107,55 +121,75 @@ const Watchlist = () => {
               const anime = item.anime || {};
               const contentPath = anime.isManga ? 'manga' : 'anime';
               const malId = anime.malId || item.malId;
-              
+
               return (
-              <div key={item._id} className="bg-dark-200 rounded-lg p-4 flex items-center gap-4 hover:bg-dark-300 transition-colors">
-                <Link to={`/${contentPath}/${malId}`} className="flex-shrink-0 ">
-                  <img
-                    src={anime.imageUrl || 'https://via.placeholder.com/80x120'}
-                    alt={anime.title || 'Unknown Title'}
-                    className="w-20 h-28 object-cover rounded"
-                  />
-                </Link>
-                <div className=" flex-1 min-w-0">
-                  <Link to={`/${contentPath}/${malId}`}>
-                    <h3 className="text-lg font-semibold text-white mb-1 hover:text-primary transition-colors">
-                      {anime.title || 'Unknown Title'}
-                    </h3>
+              <div
+                key={item._id}
+                className={`bg-dark-200/80 backdrop-blur-xl rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 border border-white/10 transition-all duration-200 shadow-lg ${
+                  anime.isManga ? 'hover:border-purple-500/40' : 'hover:border-primary/40'
+                }`}
+              >
+                <div className="flex items-center gap-4 flex-1 min-w-0">
+                  <Link to={`/${contentPath}/${malId}`} className="flex-shrink-0 overflow-hidden rounded-xl border border-white/10">
+                    <img
+                      src={anime.imageUrl || 'https://via.placeholder.com/80x120'}
+                      alt={anime.title || 'Unknown Title'}
+                      className="w-20 h-28 object-cover hover:scale-105 transition-transform duration-300"
+                    />
                   </Link>
-                  {activeTab === 'watching' && (
-                    <div className="mb-2">
-                      <div className="flex items-center justify-between text-sm text-gray-400 mb-1">
-                        <span>Progress ({anime.isManga ? 'Chapters' : 'Episodes'})</span>
-                        <span>{item.episodesWatched || 0} / {anime.episodes || '?'}</span>
-                      </div>
-                      <div className="w-full bg-dark-100 rounded-full h-2">
-                        <div
-                          className="bg-primary h-2 rounded-full transition-all"
-                          style={{
-                            width: `${
-                              anime.episodes > 0
-                                ? Math.min(((item.episodesWatched || 0) / anime.episodes) * 100, 100)
-                                : 0
-                            }%`,
-                          }}
-                        ></div>
-                      </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Link to={`/${contentPath}/${malId}`} className="min-w-0">
+                        <h3 className={`text-base sm:text-lg font-bold text-white truncate transition-colors ${
+                          anime.isManga ? 'hover:text-purple-400' : 'hover:text-primary'
+                        }`}>
+                          {anime.title || 'Unknown Title'}
+                        </h3>
+                      </Link>
+                      {anime.isManga && (
+                        <span className="shrink-0 px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30 text-purple-400 text-[10px] font-extrabold uppercase">
+                          Manga
+                        </span>
+                      )}
                     </div>
-                  )}
-                  {item.userRating && (
-                    <div className="flex items-center gap-1 text-yellow-400 text-sm">
-                      <span>⭐</span>
-                      <span>{item.userRating}/10</span>
-                    </div>
-                  )}
+                    {activeTab === 'watching' && (
+                      <div className="mb-2 max-w-md">
+                        <div className="flex items-center justify-between text-xs text-gray-400 mb-1.5">
+                          <span>Progress ({anime.isManga ? 'Chapters' : 'Episodes'})</span>
+                          <span className="font-semibold text-gray-300">{item.episodesWatched || 0} / {anime.episodes || '?'}</span>
+                        </div>
+                        <div className="w-full bg-white/10 rounded-full h-2 overflow-hidden">
+                          <div
+                            className={`h-2 rounded-full transition-all duration-300 ${
+                              anime.isManga
+                                ? 'bg-gradient-to-r from-purple-500 to-purple-400'
+                                : 'bg-gradient-to-r from-primary to-secondary'
+                            }`}
+                            style={{
+                              width: `${
+                                anime.episodes > 0
+                                  ? Math.min(((item.episodesWatched || 0) / anime.episodes) * 100, 100)
+                                  : 0
+                              }%`,
+                            }}
+                          ></div>
+                        </div>
+                      </div>
+                    )}
+                    {item.userRating && (
+                      <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-xs font-semibold">
+                        <span>⭐</span>
+                        <span>{item.userRating}/10</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2 shrink-0">
                   {activeTab === 'watching' && (
                     anime.isManga ? (
                       <Link
                         to={`/read/${malId}/${Math.max(1, (item.episodesWatched || 0) + 1)}`}
-                        className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shadow transition-all active:scale-95 whitespace-nowrap"
+                        className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold shadow-lg hover:shadow-purple-500/30 transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
                         title="Resume reading next chapter"
                       >
                         Resume Ch {Math.max(1, (item.episodesWatched || 0) + 1)}
@@ -163,25 +197,27 @@ const Watchlist = () => {
                     ) : (
                       <Link
                         to={`/watch/${malId}/${Math.max(1, (item.episodesWatched || 0) + 1)}`}
-                        className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-white text-xs font-semibold shadow transition-all active:scale-95 whitespace-nowrap"
+                        className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-lg hover:shadow-glow-sm transition-all hover:scale-105 active:scale-95 whitespace-nowrap"
                         title="Resume watching next episode"
                       >
                         Resume Ep {Math.max(1, (item.episodesWatched || 0) + 1)}
                       </Link>
                     )
                   )}
-                  <button 
+                  <button
                     onClick={() => {
                       setEditingItem(item);
                       setShowModal(true);
                     }}
-                    className="p-2 bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white rounded-lg transition-colors"
+                    className="p-2 bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 hover:text-white rounded-xl transition-all duration-200"
+                    title="Edit entry"
                   >
                     <PencilIcon className="w-5 h-5" />
                   </button>
                   <button
                     onClick={() => handleDelete(item._id)}
-                    className="p-2 bg-dark-100 hover:bg-red-500/20 text-gray-400 hover:text-red-400 rounded-lg transition-colors"
+                    className="p-2 bg-white/5 hover:bg-red-500/20 border border-white/10 hover:border-red-500/30 text-gray-300 hover:text-red-400 rounded-xl transition-all duration-200"
+                    title="Remove from watchlist"
                   >
                     <TrashIcon className="w-5 h-5" />
                   </button>
