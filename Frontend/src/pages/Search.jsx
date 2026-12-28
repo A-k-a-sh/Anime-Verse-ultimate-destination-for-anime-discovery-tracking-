@@ -70,7 +70,7 @@ const Search = () => {
 
   // In-Page Filter States
   const [showFilterBar, setShowFilterBar] = useState(false);
-  const [sortBy, setSortBy] = useState('popularity'); // 'popularity' | 'score' | 'start_date' | 'title'
+  const [sortBy, setSortBy] = useState('relevance'); // 'relevance' | 'popularity' | 'score' | 'start_date' | 'title'
   const [animeFormatFilter, setAnimeFormatFilter] = useState(''); // '' | 'tv' | 'movie' | 'ova' | 'special'
   const [mangaFormatFilter, setMangaFormatFilter] = useState(''); // '' | 'manga' | 'novel' | 'manhwa'
   const [statusFilter, setStatusFilter] = useState(''); // '' | 'airing' | 'complete'
@@ -123,7 +123,7 @@ const Search = () => {
         const animeFilters = {
           page: 1,
           limit: 24,
-          order_by: sortBy,
+          ...(sortBy !== 'relevance' ? { order_by: sortBy } : {}),
           type: animeFormatFilter,
           status: statusFilter,
         };
@@ -131,7 +131,7 @@ const Search = () => {
         const mangaFilters = {
           page: 1,
           limit: 24,
-          order_by: sortBy,
+          ...(sortBy !== 'relevance' ? { order_by: sortBy } : {}),
           type: mangaFormatFilter,
           status: statusFilter,
         };
@@ -231,7 +231,7 @@ const Search = () => {
       const res = await animeService.search(query, {
         page: nextPage,
         limit: 24,
-        order_by: sortBy,
+        ...(sortBy !== 'relevance' ? { order_by: sortBy } : {}),
         type: formatFilter,
         status: statusFilter,
       });
@@ -263,7 +263,7 @@ const Search = () => {
       const res = await mangaService.search(query, {
         page: nextPage,
         limit: 24,
-        order_by: sortBy,
+        ...(sortBy !== 'relevance' ? { order_by: sortBy } : {}),
         type: formatFilter,
         status: statusFilter,
       });
@@ -501,6 +501,7 @@ const Search = () => {
                         : 'focus:border-primary/60 focus:ring-primary/25'
                     }`}
                   >
+                    <option value="relevance">Best Match ✨</option>
                     <option value="popularity">Most Popular 🔥</option>
                     <option value="score">Highest Rated ★</option>
                     <option value="start_date">Newest Release 📅</option>
