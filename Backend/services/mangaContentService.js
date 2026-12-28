@@ -91,23 +91,66 @@ const normalizeTitle = (str) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-// Prevent loose single-word collisions (e.g. "NARUTO: SHADOW RISING" matching "Naruto")
+const NOISE_KEYWORDS = [
+  'anthology',
+  'novel',
+  'light novel',
+  'web novel',
+  'databook',
+  'recipes',
+  'academy',
+  'party',
+  'side story',
+  'episode of',
+  'colored',
+  'fan colored',
+  'doujinshi',
+  'spin off',
+  'spinoff',
+  'sd'
+];
+
+const hasDisallowedNoise = (targetTitles, candidateText) => {
+  const normCand = normalizeTitle(candidateText);
+  if (!normCand) return false;
+  const targets = (Array.isArray(targetTitles) ? targetTitles : [targetTitles])
+    .map(normalizeTitle)
+    .filter(Boolean);
+
+  for (const noise of NOISE_KEYWORDS) {
+    const escaped = noise.replace(/\s+/g, '\\s+');
+    const noiseRegex = new RegExp(`\\b${escaped}\\b`, 'i');
+    if (noiseRegex.test(normCand) && !targets.some((t) => noiseRegex.test(t))) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isExactTitleMatch = (targetTitle, candidateTitle) => {
+  const normTarget = normalizeTitle(targetTitle);
+  const normCand = normalizeTitle(candidateTitle);
+  return Boolean(normTarget && normCand && normTarget === normCand);
+};
+
+// Prevent loose collisions (e.g. "Attack on Titan Anthology" matching "Attack on Titan")
 const isStrongTitleMatch = (targetTitle, candidateTitle) => {
   const normTarget = normalizeTitle(targetTitle);
   const normCand = normalizeTitle(candidateTitle);
   if (!normTarget || !normCand) return false;
   if (normTarget === normCand) return true;
+  if (hasDisallowedNoise(normTarget, normCand)) return false;
 
   const targetWords = normTarget.split(' ').filter(Boolean);
   const candWords = normCand.split(' ').filter(Boolean);
-  if (targetWords.length === 1) {
+  if (targetWords.length <= 2) {
     return normCand === normTarget;
   }
 
   const candSet = new Set(candWords);
   const overlap = targetWords.filter((w) => candSet.has(w)).length;
   const ratio = overlap / Math.max(targetWords.length, candWords.length);
-  return ratio >= 0.7;
+  return targetWords.length <= 3 ? ratio >= 0.85 : ratio >= 0.75;
 };
 
 // =========================================================================
@@ -117,41 +160,82 @@ const isStrongTitleMatch = (targetTitle, candidateTitle) => {
 /**
  * Query MangaDex for manga metadata and chapter feed
  */
-async function fetchFromMangaDex(malId, mangaTitle) {
+async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
   try {
-    const cleanTitle = sanitizeSearchTitle(mangaTitle);
-    if (!cleanTitle) return null;
+    const titleVariants = (Array.isArray(mangaTitleOrTitles) ? mangaTitleOrTitles : [mangaTitleOrTitles])
+      .map((t) => sanitizeSearchTitle(t))
+      .filter((t, i, arr) => t && t.length >= 2 && arr.indexOf(t) === i);
+    if (!titleVariants.length) return null;
 
-    // 1. Search for Manga by title (use non-browser UA; MangaDex blocks spoofed Chrome UAs with 403)
+    const cleanTitle = titleVariants[0];
     const dexHeaders = { 'User-Agent': MANGADEX_USER_AGENT };
-    const searchUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(cleanTitle)}&limit=10&includes[]=cover_art`;
-    const searchRes = await fetchJson(searchUrl, { timeout: 8000, headers: dexHeaders });
-    let mangaList = searchRes.data || [];
 
-    // Retry with subtitle after ":" or "–" if full title returned no matches
-    if (!mangaList.length && /[:–—-]/.test(mangaTitle)) {
-      const subTitle = sanitizeSearchTitle(mangaTitle.split(/[:–—-]/).pop());
-      if (subTitle && subTitle.length >= 3 && subTitle !== cleanTitle) {
-        const retryUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(subTitle)}&limit=10&includes[]=cover_art`;
-        const retryRes = await fetchJson(retryUrl, { timeout: 8000, headers: dexHeaders });
-        mangaList = retryRes.data || [];
+    const getDexTitles = (m) => [
+      ...Object.values(m.attributes?.title || {}),
+      ...(m.attributes?.altTitles || []).flatMap((t) => Object.values(t || {}))
+    ].filter(Boolean);
+
+    const hasNoisyDexTagOrTitle = (m, titles) => {
+      const tagNames = (m.attributes?.tags || [])
+        .map((tag) => Object.values(tag?.attributes?.name || {}).join(' '))
+        .join(' ');
+      if (hasDisallowedNoise(titleVariants, tagNames)) return true;
+      const primaryTitle = Object.values(m.attributes?.title || {})[0] || '';
+      if (hasDisallowedNoise(titleVariants, primaryTitle)) return true;
+      return titles.length > 0 && titles.every((t) => hasDisallowedNoise(titleVariants, t));
+    };
+
+    const pickBestDexMatch = (list) => {
+      // 1. Exact MAL link match
+      let found = list.find((m) => m.attributes?.links?.mal === String(malId));
+      if (found) return found;
+
+      // 2. Exact AniList link match
+      if (anilistId) {
+        found = list.find((m) => m.attributes?.links?.al === String(anilistId));
+        if (found) return found;
+      }
+
+      // 3. Exact normalized title match (excluding novels/anthologies/spin-offs)
+      found = list.find((m) => {
+        const titles = getDexTitles(m);
+        if (hasNoisyDexTagOrTitle(m, titles)) return false;
+        return titles.some((t) => titleVariants.some((v) => isExactTitleMatch(v, t)));
+      });
+      if (found) return found;
+
+      // 4. Strong title match (excluding novels/anthologies/spin-offs)
+      found = list.find((m) => {
+        const titles = getDexTitles(m);
+        if (hasNoisyDexTagOrTitle(m, titles)) return false;
+        return titles.some((t) => titleVariants.some((v) => isStrongTitleMatch(v, t)));
+      });
+      return found || null;
+    };
+
+    // 1. Search MangaDex using title variants (limit=25 for reliable ID/exact hits)
+    let match = null;
+    for (const queryTitle of titleVariants.slice(0, 3)) {
+      const searchUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(queryTitle)}&limit=25&includes[]=cover_art`;
+      const searchRes = await fetchJson(searchUrl, { timeout: 8000, headers: dexHeaders });
+      const mangaList = searchRes.data || [];
+      match = pickBestDexMatch(mangaList);
+      if (match) break;
+
+      // Retry with subtitle after ":" or "–" if primary query returned nothing
+      if (!mangaList.length && /[:–—-]/.test(queryTitle)) {
+        const subTitle = sanitizeSearchTitle(queryTitle.split(/[:–—-]/).pop());
+        if (subTitle && subTitle.length >= 3 && subTitle !== queryTitle) {
+          const retryUrl = `${MANGADEX_BASE}/manga?title=${encodeURIComponent(subTitle)}&limit=25&includes[]=cover_art`;
+          const retryRes = await fetchJson(retryUrl, { timeout: 8000, headers: dexHeaders });
+          match = pickBestDexMatch(retryRes.data || []);
+          if (match) break;
+        }
       }
     }
-    if (!mangaList.length) return null;
 
-    // Match by MAL link first; otherwise require a strong title match
-    let match = mangaList.find(m => m.attributes?.links?.mal === String(malId));
     if (!match) {
-      match = mangaList.find((m) => {
-        const titles = [
-          ...Object.values(m.attributes?.title || {}),
-          ...(m.attributes?.altTitles || []).flatMap((t) => Object.values(t || {}))
-        ];
-        return titles.some((t) => isStrongTitleMatch(cleanTitle, t));
-      });
-    }
-    if (!match) {
-      console.log(`[MangaDex] No confident title match found for "${cleanTitle}" (MAL ${malId})`);
+      console.log(`[MangaDex] No confident title/ID match found for "${cleanTitle}" (MAL ${malId})`);
       return null;
     }
     const mangaDexId = match.id;
@@ -247,27 +331,38 @@ async function fetchMangaDexPages(chapterId) {
 /**
  * Query MangaPill for manga chapters
  */
-async function fetchFromMangaPill(mangaTitle) {
+async function fetchFromMangaPill(mangaTitleOrTitles) {
   try {
-    const cleanTitle = sanitizeSearchTitle(mangaTitle);
-    if (!cleanTitle) return null;
+    const titleVariants = (Array.isArray(mangaTitleOrTitles) ? mangaTitleOrTitles : [mangaTitleOrTitles])
+      .map((t) => sanitizeSearchTitle(t))
+      .filter((t, i, arr) => t && t.length >= 2 && arr.indexOf(t) === i);
+    if (!titleVariants.length) return null;
 
-    const searchUrl = `${MANGAPILL_BASE}/search?q=${encodeURIComponent(cleanTitle)}`;
-    const searchHtml = await fetchHtml(searchUrl, { timeout: 8000 });
+    const cleanTitle = titleVariants[0];
+    let candidates = [];
 
-    // Collect unique manga card links and pick best title match
-    const linkRegex = /<a[^>]*href="(\/manga\/\d+\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
-    const candidates = [];
-    const seenPaths = new Set();
-    let linkMatch;
+    for (const queryTitle of titleVariants.slice(0, 3)) {
+      const searchUrl = `${MANGAPILL_BASE}/search?q=${encodeURIComponent(queryTitle)}`;
+      const searchHtml = await fetchHtml(searchUrl, { timeout: 8000 });
 
-    while ((linkMatch = linkRegex.exec(searchHtml)) !== null) {
-      const path = linkMatch[1];
-      if (seenPaths.has(path)) continue;
-      const text = linkMatch[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (!text) continue;
-      seenPaths.add(path);
-      candidates.push({ path, text });
+      const linkRegex = /<a[^>]*href="(\/manga\/\d+\/[^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+      const seenPaths = new Set();
+      const found = [];
+      let linkMatch;
+
+      while ((linkMatch = linkRegex.exec(searchHtml)) !== null) {
+        const path = linkMatch[1];
+        if (seenPaths.has(path)) continue;
+        const text = linkMatch[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        seenPaths.add(path);
+        found.push({ path, text });
+      }
+
+      if (found.length) {
+        candidates = found;
+        break;
+      }
     }
 
     if (!candidates.length) {
@@ -275,36 +370,51 @@ async function fetchFromMangaPill(mangaTitle) {
       return null;
     }
 
-    const normTarget = cleanTitle.toLowerCase();
-    const targetWords = new Set(normTarget.split(/\s+/).filter(Boolean));
-    const noiseWords = ['colored', 'novel', 'databook', 'recipes', 'academy', 'party', 'side story', 'episode of', 'sd'];
+    // Hard-reject anthology / novel / doujinshi / colored / side-story entries
+    const cleanCandidates = candidates.filter(({ path, text }) => {
+      const slug = path.split('/').pop().replace(/-/g, ' ');
+      return !hasDisallowedNoise(titleVariants, text) && !hasDisallowedNoise(titleVariants, slug);
+    });
+
+    if (!cleanCandidates.length) {
+      console.log(`[MangaPill] All candidates rejected as noise (novel/anthology/etc.) for "${cleanTitle}"`);
+      return null;
+    }
 
     const scoreCandidate = ({ path, text }) => {
-      const normText = text.toLowerCase().replace(/[^\w\s-]/g, ' ').replace(/\s+/g, ' ').trim();
-      const normSlug = path.split('/').pop().replace(/-/g, ' ').toLowerCase();
-      let score = 0;
+      const normText = normalizeTitle(text);
+      const normSlug = normalizeTitle(path.split('/').pop().replace(/-/g, ' '));
+      let bestScore = -999;
 
-      if (normText === normTarget || normSlug === normTarget) score += 100;
-      else if (normText.startsWith(normTarget) || normSlug.startsWith(normTarget)) score += 60;
-      else if (normText.includes(normTarget) || normSlug.includes(normTarget)) score += 40;
+      for (const variant of titleVariants) {
+        const normTarget = normalizeTitle(variant);
+        const targetWords = new Set(normTarget.split(/\s+/).filter(Boolean));
+        let score = 0;
 
-      const textWords = normText.split(/\s+/).filter(Boolean);
-      const overlap = textWords.filter(w => targetWords.has(w)).length;
-      score += overlap * 5;
-      score -= Math.abs(textWords.length - targetWords.size) * 2;
+        if (normText === normTarget || normSlug === normTarget) score += 200;
+        else if (normText.startsWith(normTarget) || normSlug.startsWith(normTarget)) score += 60;
+        else if (normText.includes(normTarget) || normSlug.includes(normTarget)) score += 40;
 
-      for (const noise of noiseWords) {
-        if ((normText.includes(noise) || normSlug.includes(noise)) && !normTarget.includes(noise)) {
-          score -= 25;
-        }
+        const textWords = normText.split(/\s+/).filter(Boolean);
+        const overlap = textWords.filter((w) => targetWords.has(w)).length;
+        score += overlap * 5;
+        score -= Math.abs(textWords.length - targetWords.size) * 3;
+        if (score > bestScore) bestScore = score;
       }
-      return score;
+      return bestScore;
     };
 
-    candidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
-    const best = candidates[0];
+    cleanCandidates.sort((a, b) => scoreCandidate(b) - scoreCandidate(a));
+    const best = cleanCandidates[0];
     const bestSlug = best.path.split('/').pop().replace(/-/g, ' ');
-    if (!isStrongTitleMatch(cleanTitle, best.text) && !isStrongTitleMatch(cleanTitle, bestSlug)) {
+    const matched = titleVariants.some(
+      (v) =>
+        isExactTitleMatch(v, best.text) ||
+        isExactTitleMatch(v, bestSlug) ||
+        isStrongTitleMatch(v, best.text) ||
+        isStrongTitleMatch(v, bestSlug)
+    );
+    if (!matched) {
       console.log(`[MangaPill] Rejecting weak match "${best.text}" for "${cleanTitle}"`);
       return null;
     }
@@ -458,8 +568,23 @@ const mangaContentService = {
       }
     }
 
-    // Resolve manga title
-    const mangaTitle = await this.resolveTitle(numMalId, providedTitle);
+    // Resolve manga metadata (all title variants + AniList ID)
+    const metaTitles = [
+      providedTitle,
+      mangaMeta?.title,
+      mangaMeta?.titleEnglish,
+      mangaMeta?.titleJapanese
+    ].filter((t, i, arr) => t && String(t).trim() && arr.indexOf(t) === i);
+    const fullMeta = mangaMeta?.anilistId ? mangaMeta : await Manga.findOne({ malId: numMalId }, 'anilistId title titleEnglish titleJapanese').lean();
+    const anilistId = fullMeta?.anilistId || null;
+    if (fullMeta) {
+      for (const t of [fullMeta.title, fullMeta.titleEnglish, fullMeta.titleJapanese]) {
+        if (t && String(t).trim() && !metaTitles.includes(t)) metaTitles.push(t);
+      }
+    }
+
+    const mangaTitle = metaTitles[0] || await this.resolveTitle(numMalId, providedTitle);
+    if (!metaTitles.length && mangaTitle) metaTitles.push(mangaTitle);
     if (!mangaTitle) {
       if (cachedIndex) {
         return {
@@ -473,10 +598,10 @@ const mangaContentService = {
       throw new Error(`Unable to resolve title for Manga ID ${numMalId}`);
     }
 
-    console.log(`[mangaContentService] Resolving chapters for "${mangaTitle}" (MAL: ${numMalId})...`);
+    console.log(`[mangaContentService] Resolving chapters for "${mangaTitle}" (MAL: ${numMalId}, AL: ${anilistId || 'n/a'})...`);
 
     // 2. Try Provider 1: MangaDex
-    const dexResult = await fetchFromMangaDex(numMalId, mangaTitle);
+    const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
     let result = dexResult;
 
     // 3. Also query Provider 2: MangaPill if MangaDex is missing or looks sparse/partial
@@ -489,7 +614,7 @@ const mangaContentService = {
 
     if (dexLooksSparse) {
       console.log(`[mangaContentService] Checking MangaPill for "${mangaTitle}" (MangaDex returned ${dexResult?.chapters?.length || 0} chapters)...`);
-      const pillResult = await fetchFromMangaPill(mangaTitle);
+      const pillResult = await fetchFromMangaPill(metaTitles);
       if (pillResult?.chapters?.length > (dexResult?.chapters?.length || 0)) {
         result = pillResult;
       }
