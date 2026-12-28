@@ -203,34 +203,38 @@ const AnimeDetails = () => {
     const isNotFound = !error || error.status === 404;
     const isRateLimited = error?.status === 429;
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center max-w-md">
+      <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+        <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+        <div className="relative text-center max-w-md w-full bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
           <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
-          <h2 className="text-2xl font-bold text-white mb-2">
+          <h2 className="text-2xl font-display font-bold text-white mb-2">
             {isRateLimited
               ? 'Too Many Requests'
               : isNotFound
               ? 'Anime Not Found'
               : 'Failed to Load Anime'}
           </h2>
-          <p className="text-gray-400 mb-6">
+          <p className="text-gray-400 text-sm mb-6">
             {isRateLimited
               ? "You've hit the request rate limit. Please wait a moment and try again."
               : isNotFound
               ? "The anime you're looking for doesn't exist."
               : error.message || "We couldn't load this page right now. Please try again."}
           </p>
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {!isNotFound && (
               <button
                 type="button"
                 onClick={() => setRetryCount((c) => c + 1)}
-                className="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary/90 text-white font-semibold transition-colors cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary hover:shadow-glow-md text-white font-semibold text-sm transition-all hover:scale-105 active:scale-95 cursor-pointer"
               >
                 Retry
               </button>
             )}
-            <Link to="/browse" className="text-primary hover:text-primary/80 font-medium">
+            <Link
+              to="/browse"
+              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-white font-semibold text-sm transition-all"
+            >
               Browse Anime →
             </Link>
           </div>
@@ -296,31 +300,36 @@ const AnimeDetails = () => {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen overflow-x-clip">
+      {/* Subtle Ambient Glow */}
+      <div className="w-[28rem] h-[28rem] bg-primary/15 rounded-full blur-[150px] pointer-events-none absolute top-0 right-1/4 -z-10" />
+
       {/* Hero Header Section */}
-      <div className="relative h-[400px] w-full overflow-hidden">
+      <div className="relative min-h-[420px] w-full overflow-hidden">
         {/* Background Image */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
           style={{ backgroundImage: `url(${backdropUrl})` }}
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent"></div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f23] via-transparent to-transparent"></div>
+          <div className="absolute inset-0 bg-gradient-to-r from-dark-100 via-dark-100/75 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/35 to-transparent" />
         </div>
 
         {/* Content Overlay */}
-        <div className="relative h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-end pb-8">
-          <div className="flex items-end gap-6">
+        <div className="relative h-full min-h-[420px] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-end pb-10 pt-24">
+          <div className="flex items-end gap-6 sm:gap-8 w-full">
             {/* Poster Thumbnail */}
-            <img
-              src={posterUrl}
-              alt={anime.title}
-              className="hidden md:block w-48 h-72 object-cover rounded-lg shadow-2xl border-4 border-white/10"
-            />
+            <div className="hidden md:block shrink-0 p-1.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 shadow-2xl">
+              <img
+                src={posterUrl}
+                alt={anime.title}
+                className="w-48 h-72 object-cover rounded-xl"
+              />
+            </div>
 
             {/* Title and Quick Stats */}
-            <div className="flex-1 mb-2">
-              <h1 className="text-3xl md:text-5xl font-bold text-white mb-2 drop-shadow-lg">
+            <div className="flex-1 min-w-0 mb-1">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black tracking-tight text-white mb-2 drop-shadow-lg">
                 {anime.title}
               </h1>
               {anime.titleRomaji && anime.titleRomaji.toLowerCase() !== (anime.title || '').toLowerCase() && (
@@ -331,17 +340,21 @@ const AnimeDetails = () => {
               )}
 
               {/* Quick Stats Row */}
-              <div className="flex flex-wrap items-center gap-3 mb-4">
+              <div className="flex flex-wrap items-center gap-2.5 mb-5">
                 {anime.score && (
-                  <div className="flex items-center gap-1 bg-yellow-500/20 backdrop-blur-sm px-3 py-1.5 rounded-full border border-yellow-500/30">
+                  <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-yellow-400/30 text-sm">
                     <span className="text-yellow-400">⭐</span>
-                    <span className="text-white font-semibold">{anime.score.toFixed(1)}</span>
+                    <span className="text-yellow-400 font-bold">{anime.score.toFixed(1)}</span>
                   </div>
                 )}
-                <span className="text-gray-300">📺 {anime.episodes || '?'} eps</span>
-                <span className="text-gray-300">📅 {anime.year || 'N/A'}</span>
+                <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
+                  📺 {anime.episodes || '?'} eps
+                </span>
+                <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
+                  📅 {anime.year || 'N/A'}
+                </span>
                 {anime.status && (
-                  <span className="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-300 text-sm">
+                  <span className="px-3 py-1.5 rounded-full bg-primary/20 backdrop-blur-md border border-primary/30 text-primary text-xs sm:text-sm font-semibold">
                     {anime.status}
                   </span>
                 )}
@@ -353,7 +366,7 @@ const AnimeDetails = () => {
                   <button
                     type="button"
                     disabled
-                    className="flex items-center gap-2 bg-dark-300/90 text-gray-300 border border-white/10 px-6 py-2.5 rounded-lg font-semibold cursor-not-allowed opacity-85"
+                    className="flex items-center gap-2 bg-dark-300/80 backdrop-blur-md text-gray-300 border border-white/10 px-6 py-3 rounded-xl font-semibold text-sm cursor-not-allowed opacity-85"
                     title="This anime hasn't aired yet"
                   >
                     <span>{anime.year ? `Coming ${anime.year}` : 'Not Yet Aired'}</span>
@@ -361,7 +374,7 @@ const AnimeDetails = () => {
                 ) : (
                   <Link
                     to={`/watch/${id}/${targetEpisode}`}
-                    className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-2.5 rounded-lg font-semibold transition-all duration-300 hover:scale-105 shadow-lg shadow-primary/30"
+                    className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-bold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg hover:shadow-glow-md"
                   >
                     <PlayIcon className="w-5 h-5 text-white" />
                     <span>{watchButtonLabel}</span>
@@ -370,23 +383,23 @@ const AnimeDetails = () => {
 
                 <button 
                   onClick={handleAddToList}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold transition-all duration-300 hover:scale-105 shadow-lg ${
+                  className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg backdrop-blur-md border ${
                     watchlistEntry
                       ? watchlistEntry.status === 'watching'
-                        ? 'bg-blue-500 hover:bg-blue-600 text-white'
+                        ? 'bg-blue-500/85 hover:bg-blue-500 border-blue-400/40 text-white'
                         : watchlistEntry.status === 'completed'
-                        ? 'bg-green-500 hover:bg-green-600 text-white'
+                        ? 'bg-emerald-500/85 hover:bg-emerald-500 border-emerald-400/40 text-white'
                         : watchlistEntry.status === 'plan-to-watch'
-                        ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                        : 'bg-red-500 hover:bg-red-600 text-white'
-                      : 'bg-white/10 hover:bg-white/20 text-white border border-white/20'
+                        ? 'bg-amber-500/85 hover:bg-amber-500 border-amber-400/40 text-white'
+                        : 'bg-red-500/85 hover:bg-red-500 border-red-400/40 text-white'
+                      : 'bg-white/10 hover:bg-white/15 text-white border-white/15 hover:border-white/25'
                   }`}
                 >
                   {watchlistEntry ? (
                     <>
                       {watchlistEntry.status === 'watching' && (
                         <>
-                          <span className="text-xl">👁️</span>
+                          <span className="text-lg">👁️</span>
                           <span>Watching</span>
                         </>
                       )}
@@ -398,13 +411,13 @@ const AnimeDetails = () => {
                       )}
                       {watchlistEntry.status === 'plan-to-watch' && (
                         <>
-                          <span className="text-xl">📌</span>
+                          <span className="text-lg">📌</span>
                           <span>Plan to Watch</span>
                         </>
                       )}
                       {watchlistEntry.status === 'dropped' && (
                         <>
-                          <span className="text-xl">💔</span>
+                          <span className="text-lg">💔</span>
                           <span>Dropped</span>
                         </>
                       )}
@@ -419,13 +432,13 @@ const AnimeDetails = () => {
                 <div className="relative">
                   <button 
                     onClick={handleShare}
-                    className="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white px-4 py-2.5 rounded-lg transition-all duration-300 border border-white/20"
+                    className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 backdrop-blur-md text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border border-white/15 hover:border-white/25"
                   >
                     <ShareIcon className="w-5 h-5" />
                     <span>Share</span>
                   </button>
                   {showShareTooltip && (
-                    <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-3 py-1 rounded text-sm whitespace-nowrap flex items-center gap-1">
+                    <div className="absolute -top-11 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg whitespace-nowrap flex items-center gap-1">
                       <CheckIcon className="w-4 h-4" />
                       Link copied!
                     </div>
@@ -438,25 +451,27 @@ const AnimeDetails = () => {
       </div>
 
       {/* Two-Column Layout */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Main Content */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6">
             {extrasError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 text-sm text-amber-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 backdrop-blur-md border border-amber-500/25 rounded-2xl px-4 py-3 text-sm text-amber-200">
                 <span>{extrasError.message}</span>
                 <button
                   type="button"
                   onClick={() => loadAnimeExtras(id)}
-                  className="px-3 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
                 >
                   Retry
                 </button>
               </div>
             )}
             {/* Synopsis Card */}
-            <section className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">Synopsis</h2>
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                Synopsis
+              </h2>
               <p className="text-gray-300 leading-relaxed whitespace-pre-line">
                 {shouldTruncateSynopsis && !showFullSynopsis
                   ? synopsis.slice(0, 300) + '...'
@@ -465,7 +480,7 @@ const AnimeDetails = () => {
               {shouldTruncateSynopsis && (
                 <button
                   onClick={() => setShowFullSynopsis(!showFullSynopsis)}
-                  className="mt-4 text-primary hover:text-primary/80 font-medium flex items-center gap-1"
+                  className="mt-4 text-primary hover:text-primary/80 font-semibold text-sm flex items-center gap-1 transition-colors"
                 >
                   {showFullSynopsis ? 'Show Less' : 'Read More'}
                   {showFullSynopsis ? (
@@ -477,18 +492,20 @@ const AnimeDetails = () => {
               )}
 
               {anime.background && (
-                <div className="mt-6 pt-6 border-t border-gray-700/50">
-                  <h3 className="text-lg font-semibold text-white mb-3">Background</h3>
-                  <p className="text-gray-300 leading-relaxed">{anime.background}</p>
+                <div className="mt-6 pt-6 border-t border-white/10">
+                  <h3 className="text-lg font-display font-semibold text-white mb-3">Background</h3>
+                  <p className="text-gray-300 leading-relaxed text-sm">{anime.background}</p>
                 </div>
               )}
             </section>
 
             {/* Trailer Card */}
             {trailerUrl && (
-              <section id="trailer" className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Trailer</h2>
-                <div className="aspect-video rounded-lg overflow-hidden bg-black">
+              <section id="trailer" className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Trailer
+                </h2>
+                <div className="aspect-video rounded-xl overflow-hidden bg-black border border-white/10">
                   <iframe
                     src={trailerUrl}
                     title="Anime Trailer"
@@ -502,18 +519,22 @@ const AnimeDetails = () => {
 
             {/* Pictures/Screenshots Section */}
             {pictures.length > 0 && (
-              <section className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Pictures & Artwork</h2>
+              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Pictures & Artwork
+                </h2>
                 <ImageGallery images={pictures} />
               </section>
             )}
 
             {/* Characters Section */}
-            <section className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">Characters</h2>
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                Characters
+              </h2>
               {loadingCharacters ? (
                 <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  <div className="animate-spin rounded-full h-8 w-8 border-2 border-white/10 border-t-primary"></div>
                 </div>
               ) : characters.length > 0 ? (
                 <Carousel
@@ -527,10 +548,10 @@ const AnimeDetails = () => {
             </section>
 
             {/* Staff Section (Collapsible) */}
-            <section className="bg-dark-200 rounded-lg p-6">
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
               <button
                 onClick={() => setShowStaff(!showStaff)}
-                className="w-full flex items-center justify-between text-2xl font-bold text-white mb-4 hover:text-gray-300 transition-colors"
+                className={`w-full flex items-center justify-between text-xl sm:text-2xl font-display font-bold text-white hover:text-primary transition-colors ${showStaff ? 'mb-4 pb-3 border-b border-white/10' : ''}`}
               >
                 <span>Staff & Production {staff.length > 0 ? `(${staff.length})` : ''}</span>
                 {showStaff ? (
@@ -542,28 +563,28 @@ const AnimeDetails = () => {
               {showStaff && (
                 loadingStaff ? (
                   <div className="flex items-center justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    <div className="animate-spin rounded-full h-8 w-8 border-2 border-white/10 border-t-primary"></div>
                   </div>
                 ) : staff.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {staff.map((member, index) => {
                       const personName = member.person?.name || member.name || 'Unknown';
                       const personImg = member.person?.images?.jpg?.image_url || member.imageUrl;
                       const positions = Array.isArray(member.positions) ? member.positions.join(', ') : (member.position || member.role || 'Staff');
                       return (
-                        <div key={index} className="flex items-center gap-3 p-3 bg-dark-100 rounded-lg">
+                        <div key={index} className="flex items-center gap-3 p-3 bg-dark-100/80 border border-white/5 hover:border-white/15 rounded-xl transition-colors">
                           {personImg ? (
                             <img
                               src={personImg}
                               alt={personName}
-                              className="w-12 h-12 rounded-full object-cover"
+                              className="w-12 h-12 rounded-full object-cover ring-1 ring-white/10"
                             />
                           ) : (
-                            <div className="w-12 h-12 rounded-full bg-dark-200" />
+                            <div className="w-12 h-12 rounded-full bg-white/5 border border-white/10" />
                           )}
-                          <div className="flex-1">
-                            <p className="font-semibold text-white text-sm">{personName}</p>
-                            <p className="text-xs text-gray-400">{positions}</p>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-white text-sm truncate">{personName}</p>
+                            <p className="text-xs text-gray-400 truncate">{positions}</p>
                           </div>
                         </div>
                       );
@@ -576,28 +597,28 @@ const AnimeDetails = () => {
             </section>
 
             {/* MAL Reviews Section */}
-            <section className="bg-dark-200 rounded-lg p-6">
-              <div className="flex items-center gap-2 mb-4">
-                <h2 className="text-2xl font-bold text-white">Reviews from MyAnimeList</h2>
-                <img src="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png" alt="MAL" className="w-6 h-6" />
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-white/10">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white">Reviews from MyAnimeList</h2>
+                <img src="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png" alt="MAL" className="w-6 h-6 rounded-md" />
               </div>
               {loadingReviews ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                  <div className="animate-spin rounded-full h-10 w-10 border-2 border-white/10 border-t-primary"></div>
                 </div>
               ) : reviews.length > 0 ? (
                 <>
                   <div className="space-y-4">
                   {reviews.map((review, index) => (
-                    <div key={index} className="p-4 bg-dark-100 rounded-lg">
+                    <div key={index} className="p-4 bg-dark-100/80 border border-white/5 hover:border-white/15 rounded-xl transition-colors">
                       <div className="flex items-center gap-3 mb-3">
                         <img
                           src={review.user?.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
                           alt={review.user?.username || 'Anonymous'}
-                          className="w-10 h-10 rounded-full object-cover"
+                          className="w-10 h-10 rounded-full object-cover ring-1 ring-white/10"
                         />
-                        <div className="flex-1">
-                          <p className="font-semibold text-white">{review.user?.username || 'Anonymous'}</p>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-white text-sm truncate">{review.user?.username || 'Anonymous'}</p>
                           <p className="text-xs text-gray-400">
                             {new Date(review.date).toLocaleDateString('en-US', {
                               year: 'numeric',
@@ -606,14 +627,14 @@ const AnimeDetails = () => {
                             })}
                           </p>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <span className="text-yellow-400">⭐</span>
-                          <span className="text-white font-semibold">{review.score}/10</span>
+                        <div className="flex items-center gap-1 bg-black/50 px-2.5 py-1 rounded-full border border-white/10">
+                          <span className="text-yellow-400 text-xs">⭐</span>
+                          <span className="text-yellow-400 font-bold text-xs">{review.score}/10</span>
                         </div>
                       </div>
-                      <p className="text-gray-300 text-sm line-clamp-4">{review.review}</p>
+                      <p className="text-gray-300 text-sm leading-relaxed line-clamp-4">{review.review}</p>
                       {review.reactions?.overall && (
-                        <p className="text-xs text-gray-500 mt-2">
+                        <p className="text-xs text-gray-500 mt-3">
                           👍 {review.reactions.overall} found helpful
                         </p>
                       )}
@@ -624,13 +645,13 @@ const AnimeDetails = () => {
                   href={`https://myanimelist.net/anime/${id}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block text-center mt-4 text-primary hover:text-primary/80 font-medium"
+                  className="inline-flex items-center justify-center w-full mt-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-primary hover:text-white font-semibold text-sm transition-all"
                 >
                   View All Reviews on MyAnimeList →
                 </a>
                 </>
               ) : (
-                <p className="text-gray-400 text-center py-8">No reviews available at the moment.</p>
+                <p className="text-gray-400 text-center py-8 text-sm">No reviews available at the moment.</p>
               )}
             </section>
 
@@ -646,11 +667,13 @@ const AnimeDetails = () => {
             <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
 
             {/* Recommendations Section */}
-            <section className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">You Might Also Like</h2>
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                You Might Also Like
+              </h2>
               {loadingRecommendations ? (
                 <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+                  <div className="animate-spin rounded-full h-10 w-10 border-2 border-white/10 border-t-primary"></div>
                 </div>
               ) : recommendations.length > 0 ? (
                 <Carousel
@@ -659,7 +682,7 @@ const AnimeDetails = () => {
                   renderItem={(rec) => <AnimeCard anime={rec.entry} />}
                 />
               ) : (
-                <p className="text-gray-400 text-center py-8">No recommendations available at the moment.</p>
+                <p className="text-gray-400 text-center py-8 text-sm">No recommendations available at the moment.</p>
               )}
             </section>
           </div>
