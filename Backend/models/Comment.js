@@ -17,6 +17,12 @@ const commentSchema = new mongoose.Schema({
     ref: 'Manga',
     index: true
   },
+  episode: {
+    type: Number,
+    default: null,
+    min: 1,
+    index: true
+  },
   text: {
     type: String,
     required: [true, 'Comment text is required'],

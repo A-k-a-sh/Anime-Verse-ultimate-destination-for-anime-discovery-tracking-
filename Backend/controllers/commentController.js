@@ -42,10 +42,16 @@ const fetchTopLevelComments = async (matchFilter, sort, skip, limitNum) => {
 const getAnimeComments = async (req, res, next) => {
   try {
     const { animeId } = req.params;
-    const { sort = 'recent' } = req.query;
+    const { sort = 'recent', episode } = req.query;
     const { pageNum, limitNum, skip } = parsePagination(req.query);
 
     const matchFilter = { animeId, parentId: null };
+    if (episode !== undefined && episode !== '') {
+      const epNum = parseInt(episode, 10);
+      if (Number.isInteger(epNum) && epNum >= 1) {
+        matchFilter.episode = epNum;
+      }
+    }
     const totalComments = await Comment.countDocuments(matchFilter);
     const comments = await fetchTopLevelComments(matchFilter, sort, skip, limitNum);
 
@@ -156,7 +162,13 @@ const getMangaComments = async (req, res, next) => {
 // @access  Private
 const createComment = async (req, res, next) => {
   try {
-    const { animeId, mangaId, text, parentId } = req.body;
+    const { animeId, mangaId, text, parentId, episode } = req.body;
+    const parsedEpisode =
+      episode !== undefined && episode !== null && episode !== ''
+        ? parseInt(episode, 10)
+        : null;
+    const validEpisode =
+      Number.isInteger(parsedEpisode) && parsedEpisode >= 1 ? parsedEpisode : null;
 
     if (parentId) {
       const parentComment = await Comment.findById(parentId);
@@ -181,6 +193,7 @@ const createComment = async (req, res, next) => {
       userId: req.user._id,
       animeId,
       mangaId,
+      episode: animeId ? validEpisode : null,
       text,
       parentId: parentId || null
     });

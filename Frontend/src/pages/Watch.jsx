@@ -15,6 +15,7 @@ import EpisodeSelector from '../components/watch/EpisodeSelector';
 import CinemaOverlay from '../components/watch/CinemaOverlay';
 import RelatedAnimeList from '../components/watch/RelatedAnimeList';
 import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
+import CommentsSection from '../components/CommentsSection';
 import AdultStreamNotice from '../components/watch/AdultStreamNotice';
 
 // Icons
@@ -890,10 +891,16 @@ const Watch = () => {
                     )}
                   </button>
                 )}
-
-                {/* Disqus Thread Placeholder */}
-                <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/10" />
               </div>
+
+              {/* Per-Episode Comments */}
+              {anime?._id && (
+                <CommentsSection
+                  targetId={anime._id}
+                  type="anime"
+                  episode={isMovie ? null : currentEpisode}
+                />
+              )}
 
               {/* Seasons & Related */}
               <RelatedSeasonsSection

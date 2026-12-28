@@ -50,7 +50,7 @@ const Avatar = ({ user, isManga }) => {
   );
 };
 
-const CommentsSection = ({ targetId, type = 'anime' }) => {
+const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const isManga = type === 'manga';
@@ -100,7 +100,11 @@ const CommentsSection = ({ targetId, type = 'anime' }) => {
         const fetcher = isManga
           ? commentService.getMangaComments
           : commentService.getAnimeComments;
-        const res = await fetcher(targetId, { sort, page: pageNum, limit: 15 });
+        const params = { sort, page: pageNum, limit: 15 };
+        if (!isManga && episode) {
+          params.episode = episode;
+        }
+        const res = await fetcher(targetId, params);
         const list = Array.isArray(res?.data) ? res.data : [];
 
         setComments((prev) => (append ? [...prev, ...list] : list));
@@ -114,7 +118,7 @@ const CommentsSection = ({ targetId, type = 'anime' }) => {
         setLoadingMore(false);
       }
     },
-    [targetId, isManga, sort]
+    [targetId, isManga, sort, episode]
   );
 
   useEffect(() => {
@@ -134,7 +138,7 @@ const CommentsSection = ({ targetId, type = 'anime' }) => {
       setError(null);
       const payload = isManga
         ? { mangaId: targetId, text: trimmed }
-        : { animeId: targetId, text: trimmed };
+        : { animeId: targetId, text: trimmed, ...(episode ? { episode } : {}) };
       const res = await commentService.createComment(payload);
       if (res?.data) {
         const created = {
@@ -165,7 +169,7 @@ const CommentsSection = ({ targetId, type = 'anime' }) => {
       setError(null);
       const payload = isManga
         ? { mangaId: targetId, text: trimmed, parentId }
-        : { animeId: targetId, text: trimmed, parentId };
+        : { animeId: targetId, text: trimmed, parentId, ...(episode ? { episode } : {}) };
       const res = await commentService.createComment(payload);
       if (res?.data) {
         const createdReply = {
@@ -508,7 +512,7 @@ const CommentsSection = ({ targetId, type = 'anime' }) => {
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-display font-bold text-white">
-              Comments{' '}
+              {!isManga && episode ? `Episode ${episode} Comments` : 'Comments'}{' '}
               {totalResults > 0 && (
                 <span className="text-sm font-medium text-gray-400">({totalResults})</span>
               )}
