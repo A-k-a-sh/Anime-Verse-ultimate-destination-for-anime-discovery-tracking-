@@ -35,6 +35,13 @@ const PulseDetail = () => {
   const [copiedLink, setCopiedLink] = useState(false);
 
   const contentRef = useRef(null);
+  const shareTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+    };
+  }, []);
 
   useDocumentTitle(pulse?.title ? `${pulse.title} • Otaku Pulse ⚡` : 'Otaku Pulse ⚡');
 
@@ -89,7 +96,8 @@ const PulseDetail = () => {
       if (navigator.clipboard) {
         await navigator.clipboard.writeText(currentUrl);
         setCopiedLink(true);
-        setTimeout(() => setCopiedLink(false), 2500);
+        if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+        shareTimeoutRef.current = setTimeout(() => setCopiedLink(false), 2500);
       }
     } catch (err) {
       console.warn('Failed to copy share link:', err);
