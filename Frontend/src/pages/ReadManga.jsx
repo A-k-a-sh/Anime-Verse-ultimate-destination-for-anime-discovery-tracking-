@@ -45,6 +45,12 @@ const ReadManga = () => {
   // Auto-hide controls timer and scroll tracking
   const hideTimerRef = useRef(null);
   const lastScrollY = useRef(0);
+  const mangaTitleRef = useRef(manga?.title);
+  const chapterRequestIdRef = useRef(0);
+
+  useEffect(() => {
+    mangaTitleRef.current = manga?.title;
+  }, [manga?.title]);
 
   // Dynamic Browser Tab Title
   const mangaTitle = manga?.title || manga?.titleEnglish || 'Manga';
@@ -85,17 +91,25 @@ const ReadManga = () => {
   const loadChapterData = useCallback(async () => {
     if (!id || !chapter) return;
 
+    const requestId = ++chapterRequestIdRef.current;
+
     try {
       setLoading(true);
       setError(null);
 
+      const titleHint = mangaTitleRef.current;
+
       // Fetch chapter directory (cached in MongoDB)
-      const chaptersRes = await mangaService.getChapters(id, manga?.title);
+      const chaptersRes = await mangaService.getChapters(id, titleHint);
+      if (chapterRequestIdRef.current !== requestId) return;
+
       const allChapters = chaptersRes?.data?.chapters || [];
       setChaptersList(allChapters);
 
       // Fetch pages for target chapter
-      const pagesRes = await mangaService.getChapterPages(id, chapter, manga?.title);
+      const pagesRes = await mangaService.getChapterPages(id, chapter, titleHint);
+      if (chapterRequestIdRef.current !== requestId) return;
+
       if (pagesRes?.success && pagesRes?.data) {
         setChapterPayload(pagesRes.data);
         setCurrentPage(1);
@@ -105,15 +119,21 @@ const ReadManga = () => {
         throw new Error(pagesRes?.message || 'Failed to load chapter pages');
       }
     } catch (err) {
+      if (chapterRequestIdRef.current !== requestId) return;
       console.error('[ReadManga] Error loading chapter:', err);
       setError(err.message || 'Failed to load chapter pages. Please try again.');
     } finally {
-      setLoading(false);
+      if (chapterRequestIdRef.current === requestId) {
+        setLoading(false);
+      }
     }
-  }, [id, chapter, manga?.title]);
+  }, [id, chapter]);
 
   useEffect(() => {
     loadChapterData();
+    return () => {
+      chapterRequestIdRef.current += 1;
+    };
   }, [loadChapterData]);
 
   // 4. Immediately track visited chapter (Local Storage + Reading History + Remote Watchlist)
