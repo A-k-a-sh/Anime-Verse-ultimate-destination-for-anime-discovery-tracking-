@@ -230,15 +230,18 @@ const searchAnime = async (req, res, next) => {
 
     // Build MongoDB query
     const query = {};
+    const andConditions = [];
 
     if (trimmedQ) {
       const safeQ = escapeRegex(trimmedQ);
-      query.$or = [
-        { title: { $regex: safeQ, $options: 'i' } },
-        { titleEnglish: { $regex: safeQ, $options: 'i' } },
-        { titleRomaji: { $regex: safeQ, $options: 'i' } },
-        { titleJapanese: { $regex: safeQ, $options: 'i' } }
-      ];
+      andConditions.push({
+        $or: [
+          { title: { $regex: safeQ, $options: 'i' } },
+          { titleEnglish: { $regex: safeQ, $options: 'i' } },
+          { titleRomaji: { $regex: safeQ, $options: 'i' } },
+          { titleJapanese: { $regex: safeQ, $options: 'i' } }
+        ]
+      });
     }
 
     if (status) {
@@ -268,13 +271,19 @@ const searchAnime = async (req, res, next) => {
 
     if (rating) {
       if (isRxRating) {
-        query.$or = [
-          { rating: { $regex: 'rx', $options: 'i' } },
-          { genres: { $regex: 'hentai', $options: 'i' } }
-        ];
+        andConditions.push({
+          $or: [
+            { rating: { $regex: 'rx', $options: 'i' } },
+            { genres: { $regex: 'hentai', $options: 'i' } }
+          ]
+        });
       } else {
         query.rating = { $regex: `^${escapeRegex(rating.trim())}\\b`, $options: 'i' };
       }
+    }
+
+    if (andConditions.length > 0) {
+      query.$and = andConditions;
     }
 
     // Determine sort option
