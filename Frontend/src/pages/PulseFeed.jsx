@@ -96,7 +96,7 @@ const PulseFeed = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-24">
       {/* Platform Hero Banner */}
-      <div className="relative rounded-3xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] p-6 sm:p-10 mb-8 overflow-hidden shadow-2xl">
+      <div className="relative rounded-3xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] p-6 sm:p-10 mb-8 overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
         <div className="absolute top-0 right-0 -mt-12 -mr-12 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 -mb-12 w-64 h-64 bg-secondary/10 rounded-full blur-3xl pointer-events-none" />
@@ -120,7 +120,7 @@ const PulseFeed = () => {
             {isAuthenticated && (
               <Link
                 to="/pulse/my-pulses"
-                className="px-5 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.15] text-gray-200 hover:text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-2"
+                className="px-5 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.11] hover:border-white/[0.15] text-gray-200 hover:text-white text-xs sm:text-sm font-semibold transition-all flex items-center gap-2"
               >
                 <DocumentTextIcon className="w-4 h-4 text-secondary" />
                 <span>My Pulses</span>
@@ -140,7 +140,7 @@ const PulseFeed = () => {
       {/* Search & Sort Controls Toolbar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
         {/* Sort Tabs */}
-        <div className="flex items-center bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl p-1 gap-1 w-fit shadow-md">
+        <div className="flex items-center bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-2xl p-1 gap-1 w-fit shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
           <button
             type="button"
             onClick={() => updateParam('sort', 'trending')}
@@ -187,7 +187,7 @@ const PulseFeed = () => {
             placeholder="Search pulses by title, theory or tag..."
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="w-full pl-10 pr-20 py-2.5 rounded-2xl bg-black/40 border border-white/[0.08] text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 shadow-inner transition-all"
+            className="w-full pl-10 pr-20 py-2.5 rounded-2xl bg-[#121524]/60 border border-white/[0.10] text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 shadow-inner transition-all"
           />
           {currentSearch && (
             <button
@@ -222,7 +222,7 @@ const PulseFeed = () => {
               className={`px-4 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all border ${
                 isActive
                   ? 'bg-white text-dark-100 border-white shadow-md'
-                  : 'bg-white/[0.04] text-gray-400 hover:text-white border-white/[0.08] hover:border-white/[0.15]'
+                  : 'bg-white/[0.04] text-gray-400 hover:text-white border-white/[0.11] hover:border-white/[0.15]'
               }`}
             >
               {t.label}
@@ -260,9 +260,9 @@ const PulseFeed = () => {
           <p className="text-sm text-gray-400 font-medium">Summoning community Pulses...</p>
         </div>
       ) : feedList.length === 0 && !spotlightPulse ? (
-        <div className="py-20 px-4 rounded-3xl bg-[#0B0C15]/60 border border-dashed border-white/[0.08] text-center">
+        <div className="py-20 px-4 rounded-3xl bg-[#141728]/50 backdrop-blur-xl border border-dashed border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] text-center">
           <div className="max-w-md mx-auto flex flex-col items-center gap-3">
-            <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-primary">
+            <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/[0.11] text-primary">
               <BoltIcon className="w-8 h-8" />
             </div>
             <h3 className="text-lg font-bold text-white">No Pulses Found</h3>
@@ -294,7 +294,7 @@ const PulseFeed = () => {
             type="button"
             onClick={() => updateParam('page', String(currentPage - 1))}
             disabled={currentPage <= 1}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#0B0C15]/80 hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/[0.15] text-gray-300 hover:text-white disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#141728]/60 backdrop-blur-xl hover:bg-white/[0.06] border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/[0.15] text-gray-300 hover:text-white disabled:opacity-40 transition-colors"
           >
             Previous
           </button>
@@ -306,7 +306,7 @@ const PulseFeed = () => {
             type="button"
             onClick={() => updateParam('page', String(currentPage + 1))}
             disabled={currentPage >= pagination.pages}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#0B0C15]/80 hover:bg-white/[0.06] border border-white/[0.08] hover:border-white/[0.15] text-gray-300 hover:text-white disabled:opacity-40 transition-colors"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#141728]/60 backdrop-blur-xl hover:bg-white/[0.06] border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/[0.15] text-gray-300 hover:text-white disabled:opacity-40 transition-colors"
           >
             Next
           </button>

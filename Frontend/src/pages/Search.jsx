@@ -294,7 +294,7 @@ const Search = () => {
         {/* =====================================================================
             1. AMBIENT HEADER & IN-PAGE HERO SEARCH BAR
         ===================================================================== */}
-        <div className="relative overflow-hidden rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] p-6 sm:p-8 mb-8">
+        <div className="relative overflow-hidden rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-8 mb-8">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="absolute -bottom-24 right-0 w-72 h-72 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
@@ -316,7 +316,7 @@ const Search = () => {
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search anime, manga, characters, genres..."
-                  className="w-full bg-black/40 backdrop-blur-xl border border-white/[0.08] hover:border-white/[0.15] focus:border-primary/60 focus:ring-2 focus:ring-primary/25 rounded-2xl py-3.5 pl-12 pr-28 text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none shadow-xl transition-all duration-200"
+                  className="w-full bg-[#121524]/60 backdrop-blur-xl border border-white/[0.10] hover:border-white/[0.15] focus:border-primary/60 focus:ring-2 focus:ring-primary/25 rounded-2xl py-3.5 pl-12 pr-28 text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none shadow-xl transition-all duration-200"
                 />
                 <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 absolute left-4 pointer-events-none group-focus-within:text-primary transition-colors" />
 
@@ -430,7 +430,7 @@ const Search = () => {
             </div>
 
             {/* Surprise Me Banner */}
-            <div className="relative overflow-hidden p-6 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="relative overflow-hidden p-6 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col sm:flex-row items-center justify-between gap-4">
               <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/10 via-secondary/5 to-transparent" />
               <div className="relative space-y-1 text-center sm:text-left">
                 <h3 className="text-base font-bold text-white flex items-center justify-center sm:justify-start gap-2">
@@ -486,7 +486,7 @@ const Search = () => {
 
             {/* Expandable Filter / Sort Bar */}
             {showFilterBar && (
-              <div className="mb-8 p-5 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] shadow-xl grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
+              <div className="mb-8 p-5 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
                 {/* Sort Option */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
@@ -495,7 +495,7 @@ const Search = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
-                    className={`w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                       activeTab === 'manga'
                         ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
                         : 'focus:border-primary/60 focus:ring-primary/25'
@@ -516,7 +516,7 @@ const Search = () => {
                   <select
                     value={formatFilter}
                     onChange={(e) => setFormatFilter(e.target.value)}
-                    className={`w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                       activeTab === 'manga'
                         ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
                         : 'focus:border-primary/60 focus:ring-primary/25'
@@ -548,7 +548,7 @@ const Search = () => {
                   <select
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
-                    className={`w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                       activeTab === 'manga'
                         ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
                         : 'focus:border-primary/60 focus:ring-primary/25'

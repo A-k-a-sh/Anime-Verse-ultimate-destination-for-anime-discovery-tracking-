@@ -39,7 +39,7 @@ const Random = () => {
   if (error || !anime) {
     return (
       <div className="min-h-[calc(100vh-6rem)] flex items-center justify-center px-4 py-6 sm:py-8">
-        <div className="relative overflow-hidden max-w-md w-full bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-8 text-center">
+        <div className="relative overflow-hidden max-w-md w-full bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-8 text-center">
           <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
           <div className="relative">
@@ -72,15 +72,15 @@ const Random = () => {
   return (
     <div className="min-h-[calc(100vh-6rem)] py-6 sm:py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="relative min-h-[70vh] w-full overflow-hidden rounded-3xl border border-white/[0.08] shadow-2xl bg-[#0B0C15]/80">
+        <div className="relative min-h-[70vh] w-full overflow-hidden rounded-3xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] bg-[#141728]/60 backdrop-blur-xl">
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           {backdropUrl && (
             <div
               className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
               style={{ backgroundImage: `url(${backdropUrl})` }}
             >
-              <div className="absolute inset-0 bg-gradient-to-t from-[#06070D] via-[#06070D]/85 to-[#06070D]/60" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#06070D]/95 via-[#06070D]/75 to-[#06070D]/95" />
+              <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/85 to-dark-100/60" />
+              <div className="absolute inset-0 bg-gradient-to-r from-dark-100/95 via-dark-100/75 to-dark-100/95" />
             </div>
           )}
 

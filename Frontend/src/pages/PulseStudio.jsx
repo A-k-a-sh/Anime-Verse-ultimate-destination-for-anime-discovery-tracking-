@@ -308,7 +308,7 @@ const PulseStudio = () => {
           <button
             type="button"
             onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/pulse'))}
-            className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.08] hover:bg-white/[0.08] hover:border-white/[0.15] text-gray-400 hover:text-white transition-colors"
+            className="p-2 rounded-xl bg-white/[0.04] border border-white/[0.11] hover:bg-white/[0.08] hover:border-white/[0.15] text-gray-400 hover:text-white transition-colors"
             title="Go back"
           >
             <ArrowLeftIcon className="w-4 h-4" />
@@ -334,7 +334,7 @@ const PulseStudio = () => {
             type="button"
             onClick={() => handleSubmit('draft')}
             disabled={isSubmitting}
-            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.15] text-gray-300 hover:text-white transition-all disabled:opacity-50"
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.11] hover:border-white/[0.15] text-gray-300 hover:text-white transition-all disabled:opacity-50"
           >
             Save Draft
           </button>
@@ -397,7 +397,7 @@ const PulseStudio = () => {
         {/* Cover Image Uploader */}
         <div className="space-y-2">
           {coverImage.url ? (
-            <div className="relative group rounded-3xl overflow-hidden border border-white/[0.08] aspect-[21/9] max-h-72 bg-black/40 shadow-2xl">
+            <div className="relative group rounded-3xl overflow-hidden border border-white/[0.10] aspect-[21/9] max-h-72 bg-[#121524]/60 shadow-2xl">
               <img
                 src={coverImage.url}
                 alt="Pulse Cover"
@@ -423,10 +423,10 @@ const PulseStudio = () => {
           ) : (
             <div
               onClick={() => coverInputRef.current?.click()}
-              className="border-2 border-dashed border-white/[0.12] hover:border-primary/40 rounded-3xl p-6 sm:p-8 text-center cursor-pointer transition-all bg-[#0B0C15]/60 hover:bg-[#0B0C15]/90 group"
+              className="border-2 border-dashed border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-primary/40 rounded-3xl p-6 sm:p-8 text-center cursor-pointer transition-all bg-[#141728]/50 backdrop-blur-xl hover:bg-[#141728]/70 group"
             >
               <div className="max-w-md mx-auto flex flex-col items-center gap-2">
-                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-gray-400 group-hover:text-primary transition-colors">
+                <div className="p-3.5 rounded-2xl bg-white/[0.04] border border-white/[0.11] text-gray-400 group-hover:text-primary transition-colors">
                   {isUploadingCover ? (
                     <ArrowPathIcon className="w-6 h-6 animate-spin text-primary" />
                   ) : (
@@ -483,12 +483,12 @@ const PulseStudio = () => {
             maxLength={300}
             rows={2}
             onChange={(e) => setExcerpt(e.target.value)}
-            className="w-full px-4 py-2.5 rounded-xl bg-black/40 border border-white/[0.08] text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 resize-none transition-all"
+            className="w-full px-4 py-2.5 rounded-xl bg-[#121524]/60 border border-white/[0.10] text-sm text-gray-200 placeholder-gray-600 focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 resize-none transition-all"
           />
         </div>
 
         {/* Catalog Media Cross-Linker */}
-        <div className="p-4 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08]">
+        <div className="p-4 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
           <MediaTagSelector
             value={relatedMedia}
             onChange={setRelatedMedia}
@@ -520,7 +520,7 @@ const PulseStudio = () => {
         </div>
 
         {/* Tags & Taxonomy */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] space-y-3">
+        <div className="p-4 sm:p-5 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-sm font-semibold text-gray-200 flex items-center gap-2">
               <TagIcon className="w-4 h-4 text-primary" />
@@ -559,7 +559,7 @@ const PulseStudio = () => {
                   handleAddTag(tagInput);
                 }
               }}
-              className="px-3 py-1 bg-black/40 border border-white/[0.08] rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 disabled:opacity-50"
+              className="px-3 py-1 bg-[#121524]/60 border border-white/[0.10] rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 disabled:opacity-50"
             />
           </div>
 
@@ -594,7 +594,7 @@ const PulseStudio = () => {
             className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
               hasSpoilers
                 ? 'bg-amber-500/10 border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
-                : 'bg-[#0B0C15]/80 border-white/[0.08] hover:border-white/[0.15]'
+                : 'bg-[#141728]/60 backdrop-blur-xl border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/[0.15]'
             }`}
           >
             <div className={`p-2 rounded-xl ${hasSpoilers ? 'bg-amber-500/20 text-amber-400' : 'bg-white/[0.04] text-gray-500'}`}>
@@ -616,7 +616,7 @@ const PulseStudio = () => {
             onClick={() => setCommentsEnabled(!commentsEnabled)}
             className={`p-4 rounded-2xl border cursor-pointer transition-all flex items-start gap-3 ${
               commentsEnabled
-                ? 'bg-[#0B0C15]/80 border-white/[0.08] hover:border-white/[0.15]'
+                ? 'bg-[#141728]/60 backdrop-blur-xl border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] hover:border-white/[0.15]'
                 : 'bg-rose-500/10 border-rose-500/30 shadow-[0_0_20px_rgba(239,68,68,0.15)]'
             }`}
           >
