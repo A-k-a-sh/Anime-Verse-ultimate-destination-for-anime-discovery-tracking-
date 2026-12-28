@@ -115,16 +115,16 @@ const MangaChapterSelector = ({
   };
 
   return (
-    <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-5 sm:p-6 border border-white/[0.08] shadow-xl">
+    <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-5 sm:p-6 border border-white/[0.11] shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
       {/* 1. Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.08]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.10]">
         <div className="flex items-center gap-2.5">
           <span className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400">
             <BookOpenIcon className="w-5 h-5" />
           </span>
           <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white">Chapters</h2>
           {totalCount > 0 && (
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.04] text-gray-300 border border-white/[0.08] font-semibold">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] text-gray-300 border border-white/[0.10] font-semibold">
               {totalCount} Available
             </span>
           )}
@@ -136,7 +136,7 @@ const MangaChapterSelector = ({
             <button
               type="button"
               onClick={() => setIsAscending((prev) => !prev)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/10 text-gray-300 hover:text-white border border-white/[0.08] text-xs font-semibold transition-all active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/[0.10] text-xs font-semibold transition-all active:scale-95"
               title={`Switch to ${isAscending ? 'Latest First' : 'Oldest First'}`}
             >
               <ArrowsUpDownIcon className="w-3.5 h-3.5 text-purple-400" />
@@ -167,7 +167,7 @@ const MangaChapterSelector = ({
               placeholder="Search chapter number or title (e.g. 102, Special)..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-black/40 border border-white/[0.08] rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+              className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
             />
             {searchQuery && (
               <button
@@ -191,7 +191,7 @@ const MangaChapterSelector = ({
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                       isSelected
                         ? 'bg-purple-600 text-white border-purple-500 shadow-glow-purple-sm'
-                        : 'bg-white/[0.04] hover:bg-white/[0.08] text-gray-400 hover:text-white border-white/[0.08]'
+                        : 'bg-white/[0.05] hover:bg-white/[0.10] text-gray-400 hover:text-white border-white/[0.10]'
                     }`}
                   >
                     {tab.label}
@@ -240,7 +240,7 @@ const MangaChapterSelector = ({
                 className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all group ${
                   isCurrent
                     ? 'bg-purple-500/20 border-purple-500 text-white shadow-glow-purple-sm'
-                    : 'bg-black/40 hover:bg-white/[0.06] border-white/[0.08] hover:border-purple-500/45 text-gray-300 hover:text-white'
+                    : 'bg-[#121524]/60 hover:bg-white/[0.08] border-white/[0.10] hover:border-purple-500/45 text-gray-300 hover:text-white'
                 }`}
                 title={ch.title || `Chapter ${ch.chapter}`}
               >

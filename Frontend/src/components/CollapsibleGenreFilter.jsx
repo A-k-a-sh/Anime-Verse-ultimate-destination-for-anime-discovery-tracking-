@@ -41,7 +41,7 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
   const displayedGenres = isExpanded ? ALL_GENRES : POPULAR_GENRES;
 
   return (
-    <div className="space-y-3 pt-1 border-t border-white/[0.08]">
+    <div className="space-y-3 pt-1 border-t border-white/[0.10]">
       <div className="flex items-center justify-between pt-2">
         <div className="flex items-center gap-2">
           <label className="text-sm font-semibold text-gray-200">Genres</label>
@@ -81,7 +81,7 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
               className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer border ${
                 active
                   ? 'bg-primary text-white border-primary shadow-glow-sm font-semibold'
-                  : 'bg-white/[0.04] text-gray-300 border-white/[0.08] hover:border-primary/45 hover:text-white hover:bg-white/[0.08]'
+                  : 'bg-white/[0.05] text-gray-300 border-white/[0.10] hover:border-primary/45 hover:text-white hover:bg-white/[0.10]'
               }`}
             >
               {active && <CheckIcon className="w-3 h-3 stroke-[2.5]" />}
@@ -95,7 +95,7 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-gray-300 hover:text-white font-medium transition-colors cursor-pointer"
+        className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.10] text-xs text-gray-300 hover:text-white font-medium transition-colors cursor-pointer"
       >
         <span>{isExpanded ? 'Show Fewer' : `Show All ${ALL_GENRES.length} Genres`}</span>
         {isExpanded ? (

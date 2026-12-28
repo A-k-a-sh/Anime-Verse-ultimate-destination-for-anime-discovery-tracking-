@@ -6,7 +6,11 @@
 
 @layer base {
   body {
-    background-color: #07080F;
+    background-color: #0C0E18;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -5%, rgba(255, 107, 107, 0.06), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 85% 0%, rgba(78, 205, 196, 0.05), transparent 55%);
+    background-attachment: fixed;
     color: #f3f4f6;
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -33,22 +37,22 @@
   }
 
   ::-webkit-scrollbar-track {
-    background-color: #0C0D16;
+    background-color: #0C0E18;
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: #1C1F30;
+    background-color: #252A42;
     border-radius: 9999px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background-color: #272B40;
+    background-color: #323856;
   }
 
   /* Skeleton loading animation */
   .skeleton {
     animation: shimmer 2s infinite;
-    background: linear-gradient(90deg, #0C0D16 0%, #161829 50%, #0C0D16 100%);
+    background: linear-gradient(90deg, #141726 0%, #222740 50%, #141726 100%);
     background-size: 1000px 100%;
   }
 
@@ -60,11 +64,11 @@
   }
 
   .glass-panel {
-    @apply bg-[#0B0C15]/80 backdrop-blur-2xl border border-white/[0.08] shadow-[0_20px_50px_rgba(0,0,0,0.8)] rounded-2xl;
+    @apply bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] rounded-2xl;
   }
 
   .glass-card {
-    @apply bg-white/[0.03] backdrop-blur-xl border border-white/[0.08] shadow-xl rounded-2xl;
+    @apply bg-white/[0.045] backdrop-blur-xl border border-white/[0.10] shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] rounded-2xl;
   }
 
   .btn-primary {
@@ -76,7 +80,7 @@
   }
 
   .input-glass {
-    @apply w-full bg-black/40 border border-white/[0.08] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all;
+    @apply w-full bg-white/[0.05] border border-white/[0.12] text-white placeholder-gray-400 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all;
   }
 
   /* Hover glow effect */

@@ -21,7 +21,7 @@ class ErrorBoundary extends Component {
         <div className="min-h-screen bg-dark-100 flex items-center justify-center px-4 relative overflow-hidden">
           <div className="w-96 h-96 bg-red-500/10 rounded-full blur-[140px] pointer-events-none absolute -top-20 -left-20" />
           <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute -bottom-20 -right-20" />
-          <div className="relative max-w-md w-full bg-[#0B0C15]/95 backdrop-blur-2xl border border-white/[0.08] rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] p-8 text-center">
+          <div className="relative max-w-md w-full bg-[#141728]/80 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] p-8 text-center">
             <div className="w-16 h-16 rounded-2xl bg-red-500/15 border border-red-500/30 flex items-center justify-center mx-auto mb-5">
               <ExclamationTriangleIcon className="w-8 h-8 text-red-400" />
             </div>

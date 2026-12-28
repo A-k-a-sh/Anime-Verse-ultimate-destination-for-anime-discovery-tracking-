@@ -13,7 +13,7 @@ const AnimeGrid = ({ anime, loading = false, columns = 5, type = 'anime' }) => {
         {[...Array(10)].map((_, i) => (
           <div
             key={i}
-            className="bg-white/[0.03] border border-white/[0.08] rounded-xl overflow-hidden"
+            className="bg-white/[0.045] border border-white/[0.10] rounded-xl overflow-hidden"
           >
             <div className="skeleton aspect-[2/3] w-full" />
             <div className="p-3 space-y-2">
@@ -28,7 +28,7 @@ const AnimeGrid = ({ anime, loading = false, columns = 5, type = 'anime' }) => {
 
   if (!anime || anime.length === 0) {
     return (
-      <div className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-2xl shadow-xl text-center py-16 px-6">
+      <div className="bg-[#141728]/60 backdrop-blur-xl border border-white/[0.11] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] text-center py-16 px-6">
         <div className="text-5xl mb-4">🔍</div>
         <h3 className="text-xl font-display font-bold text-white mb-2">
           {type === 'manga' ? 'No Manga Found' : 'No Anime Found'}

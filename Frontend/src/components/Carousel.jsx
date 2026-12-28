@@ -35,7 +35,7 @@ const Carousel = ({ items, renderItem, slidesToShow = 5, className = '' }) => {
       {currentIndex > 0 && (
         <button
           onClick={prev}
-          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-[#0B0C15]/90 hover:bg-primary/90 backdrop-blur-xl border border-white/[0.08] hover:border-primary/45 text-white p-2.5 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-[#141728]/75 hover:bg-primary/90 backdrop-blur-xl border border-white/[0.12] hover:border-primary/45 text-white p-2.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
           aria-label="Previous"
         >
           <ChevronLeftIcon className="w-5 h-5" />
@@ -62,7 +62,7 @@ const Carousel = ({ items, renderItem, slidesToShow = 5, className = '' }) => {
       {currentIndex < maxIndex && (
         <button
           onClick={next}
-          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-[#0B0C15]/90 hover:bg-primary/90 backdrop-blur-xl border border-white/[0.08] hover:border-primary/45 text-white p-2.5 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-[#141728]/75 hover:bg-primary/90 backdrop-blur-xl border border-white/[0.12] hover:border-primary/45 text-white p-2.5 rounded-full shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)] opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
           aria-label="Next"
         >
           <ChevronRightIcon className="w-5 h-5" />
