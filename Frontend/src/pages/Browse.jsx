@@ -49,39 +49,45 @@ const Browse = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    fetchAnime();
-  }, [filters, page]);
+    let isMounted = true;
+    const fetchAnime = async () => {
+      try {
+        setLoading(true);
+        const params = {
+          ...filters,
+          page,
+          limit: 25,
+        };
 
-  const fetchAnime = async () => {
-    try {
-      setLoading(true);
-      const params = {
-        ...filters,
-        page,
-        limit: 25,
-      };
+        // Remove empty filters
+        Object.keys(params).forEach(key => {
+          if (!params[key]) delete params[key];
+        });
 
-      // Remove empty filters
-      Object.keys(params).forEach(key => {
-        if (!params[key]) delete params[key];
-      });
+        // Use search endpoint which supports all filters
+        const response = await animeService.search('', params);
+        if (!isMounted) return;
 
-      // Use search endpoint which supports all filters
-      const response = await animeService.search('', params);
-      
-      if (page === 1) {
-        setAnime(response.data || []);
-      } else {
-        setAnime(prev => [...prev, ...(response.data || [])]);
+        if (page === 1) {
+          setAnime(response.data || []);
+        } else {
+          setAnime(prev => [...prev, ...(response.data || [])]);
+        }
+
+        setHasNextPage(response.pagination?.has_next_page || false);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error('Error fetching anime:', error);
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      
-      setHasNextPage(response.pagination?.has_next_page || false);
-    } catch (error) {
-      console.error('Error fetching anime:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    fetchAnime();
+    return () => {
+      isMounted = false;
+    };
+  }, [filters, page]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));

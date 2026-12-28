@@ -142,11 +142,23 @@ const MangaDetails = () => {
 
   // Separate useEffect for watchlist status check
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
-      checkWatchlistStatus();
-    } else if (!authLoading && !isAuthenticated) {
-      setWatchlistEntry(null);
-    }
+    let isMounted = true;
+    const runCheck = async () => {
+      if (!authLoading && isAuthenticated) {
+        try {
+          const entry = await watchlistService.checkInWatchlist(parseInt(id));
+          if (isMounted) setWatchlistEntry(entry);
+        } catch (error) {
+          if (isMounted) console.error('Error checking watchlist:', error);
+        }
+      } else if (!authLoading && !isAuthenticated) {
+        if (isMounted) setWatchlistEntry(null);
+      }
+    };
+    runCheck();
+    return () => {
+      isMounted = false;
+    };
   }, [id, isAuthenticated, authLoading]);
 
   const checkWatchlistStatus = async () => {

@@ -18,23 +18,29 @@ const CharacterDetails = () => {
   const [showFullBio, setShowFullBio] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
     const fetchCharacterData = async () => {
       try {
         setLoading(true);
         const charData = await characterService.getCharacterById(id);
+        if (!isMounted) return;
         setCharacter(charData.data);
-        // console.log(charData.data);
 
         const picsData = await characterService.getCharacterPictures(id);
+        if (!isMounted) return;
         setPictures(picsData.data || []);
       } catch (error) {
+        if (!isMounted) return;
         console.error('Error fetching character:', error);
       } finally {
-        setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     fetchCharacterData();
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   if (loading) return <Loader fullScreen />;

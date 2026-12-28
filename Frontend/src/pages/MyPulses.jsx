@@ -26,33 +26,38 @@ const MyPulses = () => {
 
   const userId = user?._id || user?.id;
 
-  const fetchMyPulses = async () => {
-    if (authLoading) return;
-    if (!userId) {
-      setIsLoading(false);
-      return;
-    }
-    try {
-      setIsLoading(true);
-      setErrorMsg('');
-      const res = await pulseService.getAllPulses({
-        author: userId,
-        status: activeTab === 'all' ? 'all' : activeTab,
-        limit: 50
-      });
-      if (res?.success) {
-        setPulses(res.data || []);
-      }
-    } catch (err) {
-      console.error('Failed to load my pulses:', err);
-      setErrorMsg('Failed to load your Pulses.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchMyPulses();
+    let isMounted = true;
+    const loadMyPulses = async () => {
+      if (authLoading) return;
+      if (!userId) {
+        if (isMounted) setIsLoading(false);
+        return;
+      }
+      try {
+        setIsLoading(true);
+        setErrorMsg('');
+        const res = await pulseService.getAllPulses({
+          author: userId,
+          status: activeTab === 'all' ? 'all' : activeTab,
+          limit: 50
+        });
+        if (isMounted && res?.success) {
+          setPulses(res.data || []);
+        }
+      } catch (err) {
+        if (!isMounted) return;
+        console.error('Failed to load my pulses:', err);
+        setErrorMsg('Failed to load your Pulses.');
+      } finally {
+        if (isMounted) setIsLoading(false);
+      }
+    };
+
+    loadMyPulses();
+    return () => {
+      isMounted = false;
+    };
   }, [userId, activeTab, authLoading]);
 
   const handleDelete = async (id, title) => {
@@ -63,7 +68,7 @@ const MyPulses = () => {
     try {
       const res = await pulseService.deletePulse(id);
       if (res?.success) {
-        setPulses(pulses.filter(p => p._id !== id));
+        setPulses(prev => prev.filter(p => p._id !== id));
       }
     } catch (err) {
       console.error('Failed to delete pulse:', err);
@@ -75,7 +80,7 @@ const MyPulses = () => {
     try {
       const res = await pulseService.toggleComments(id, !currentEnabled);
       if (res?.success) {
-        setPulses(pulses.map(p => p._id === id ? { ...p, commentsEnabled: res.commentsEnabled } : p));
+        setPulses(prev => prev.map(p => p._id === id ? { ...p, commentsEnabled: res.commentsEnabled } : p));
       }
     } catch (err) {
       console.error('Failed to toggle comments:', err);

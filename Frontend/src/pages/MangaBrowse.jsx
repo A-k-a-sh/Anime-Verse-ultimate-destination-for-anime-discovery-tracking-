@@ -46,30 +46,36 @@ const MangaBrowse = () => {
   }, [searchParams]);
 
   useEffect(() => {
-    fetchManga();
-  }, [filters, page]);
+    let isMounted = true;
+    const fetchManga = async () => {
+      try {
+        setLoading(true);
+        const params = { ...filters, page, limit: 25 };
+        Object.keys(params).forEach(key => !params[key] && delete params[key]);
 
-  const fetchManga = async () => {
-    try {
-      setLoading(true);
-      const params = { ...filters, page, limit: 25 };
-      Object.keys(params).forEach(key => !params[key] && delete params[key]);
+        const response = await mangaService.search('', params);
+        if (!isMounted) return;
 
-      const response = await mangaService.search('', params);
-      
-      if (page === 1) {
-        setManga(response.data || []);
-      } else {
-        setManga(prev => [...prev, ...(response.data || [])]);
+        if (page === 1) {
+          setManga(response.data || []);
+        } else {
+          setManga(prev => [...prev, ...(response.data || [])]);
+        }
+
+        setHasNextPage(response.pagination?.has_next_page || false);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error('Error fetching manga:', error);
+      } finally {
+        if (isMounted) setLoading(false);
       }
-      
-      setHasNextPage(response.pagination?.has_next_page || false);
-    } catch (error) {
-      console.error('Error fetching manga:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+
+    fetchManga();
+    return () => {
+      isMounted = false;
+    };
+  }, [filters, page]);
 
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));

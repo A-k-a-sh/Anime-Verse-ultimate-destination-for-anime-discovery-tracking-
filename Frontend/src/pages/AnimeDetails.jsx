@@ -137,17 +137,26 @@ const AnimeDetails = () => {
 
   // Separate useEffect for watchlist status check
   useEffect(() => {
-    console.log('[AnimeDetails watchlist check] Auth state:', { isAuthenticated, authLoading });
-    if (!authLoading && isAuthenticated) {
-      console.log('[AnimeDetails] Checking watchlist status...');
-      checkWatchlistStatus();
-    } else {
-      console.log('[AnimeDetails] Skipping watchlist check:', { authLoading, isAuthenticated });
-      // Clear watchlist entry if not authenticated
-      if (!authLoading && !isAuthenticated) {
-        setWatchlistEntry(null);
+    let isMounted = true;
+    const runCheck = async () => {
+      if (!authLoading && isAuthenticated) {
+        try {
+          setCheckingWatchlist(true);
+          const entry = await watchlistService.checkInWatchlist(parseInt(id));
+          if (isMounted) setWatchlistEntry(entry);
+        } catch (error) {
+          if (isMounted) console.error('Error checking watchlist:', error);
+        } finally {
+          if (isMounted) setCheckingWatchlist(false);
+        }
+      } else if (!authLoading && !isAuthenticated) {
+        if (isMounted) setWatchlistEntry(null);
       }
-    }
+    };
+    runCheck();
+    return () => {
+      isMounted = false;
+    };
   }, [id, isAuthenticated, authLoading]);
 
   // Scroll to hash anchor (e.g., #trailer) after page loads

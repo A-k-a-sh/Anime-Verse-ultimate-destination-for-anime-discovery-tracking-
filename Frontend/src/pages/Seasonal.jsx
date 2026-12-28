@@ -18,7 +18,25 @@ const Seasonal = () => {
   const years = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i);
 
   useEffect(() => {
+    let isMounted = true;
+    const fetchSeasonalAnime = async () => {
+      try {
+        setLoading(true);
+        const response = await animeService.getSeasonalAnime(selectedYear, selectedSeason);
+        if (isMounted) setAnime(response.data || []);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error('Error fetching seasonal anime:', error);
+        setAnime([]);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
     fetchSeasonalAnime();
+    return () => {
+      isMounted = false;
+    };
   }, [selectedYear, selectedSeason]);
 
   function getCurrentSeason() {
@@ -28,19 +46,6 @@ const Seasonal = () => {
     if (month >= 7 && month <= 9) return 'summer';
     return 'fall';
   }
-
-  const fetchSeasonalAnime = async () => {
-    try {
-      setLoading(true);
-      const response = await animeService.getSeasonalAnime(selectedYear, selectedSeason);
-      setAnime(response.data || []);
-    } catch (error) {
-      console.error('Error fetching seasonal anime:', error);
-      setAnime([]);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="min-h-screen py-8">

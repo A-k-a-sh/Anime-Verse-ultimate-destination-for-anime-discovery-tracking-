@@ -13,7 +13,25 @@ const Watchlist = () => {
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
-    fetchWatchlist();
+    let isMounted = true;
+    const loadWatchlist = async () => {
+      try {
+        setLoading(true);
+        const response = await watchlistService.getWatchlist({ status: activeTab });
+        if (isMounted) setWatchlist(response.data || []);
+      } catch (error) {
+        if (!isMounted) return;
+        console.error('Error fetching watchlist:', error);
+        setWatchlist([]);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadWatchlist();
+    return () => {
+      isMounted = false;
+    };
   }, [activeTab]);
 
   const fetchWatchlist = async () => {
