@@ -45,33 +45,38 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
+    <div className="relative min-h-screen flex items-center justify-center px-4 py-12 overflow-hidden bg-dark-100">
+      {/* Ambient Neon Glow Blobs */}
+      <div className="absolute -top-32 -left-32 w-96 h-96 bg-primary/15 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-secondary/15 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(#ffffff10_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="max-w-md w-full"
+        className="relative z-10 max-w-md w-full"
       >
         <div className="text-center mb-8">
-          <h1 className="text-4xl font-display font-bold text-white mb-2">
-            Welcome Back!
+          <h1 className="text-4xl font-display font-black tracking-tight text-white mb-2">
+            Welcome <span className="text-gradient">Back!</span>
           </h1>
-          <p className="text-gray-400">
+          <p className="text-gray-400 text-sm">
             Sign in to continue your anime journey
           </p>
         </div>
 
-        <div className="bg-dark-200 rounded-2xl p-8 shadow-2xl border border-dark-400">
+        <div className="bg-dark-200/80 backdrop-blur-2xl rounded-3xl p-8 shadow-2xl border border-white/10">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Error Message */}
             {error && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="bg-accent-red/10 border border-accent-red rounded-lg p-4 flex items-start space-x-3"
+                className="bg-red-500/10 backdrop-blur-md border border-red-500/30 rounded-xl p-4 flex items-start space-x-3"
               >
-                <ExclamationCircleIcon className="w-5 h-5 text-accent-red flex-shrink-0 mt-0.5" />
-                <p className="text-sm text-accent-red">{error}</p>
+                <ExclamationCircleIcon className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-red-300">{error}</p>
               </motion.div>
             )}
 
@@ -81,7 +86,7 @@ const Login = () => {
                 Email Address
               </label>
               <div className="relative">
-                <EnvelopeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <EnvelopeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                 <input
                   type="email"
                   id="email"
@@ -89,7 +94,7 @@ const Login = () => {
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Enter your email"
                 />
               </div>
@@ -101,7 +106,7 @@ const Login = () => {
                 Password
               </label>
               <div className="relative">
-                <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
                 <input
                   type="password"
                   id="password"
@@ -109,7 +114,7 @@ const Login = () => {
                   value={formData.password}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-300 border border-dark-400 rounded-lg pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all duration-200"
+                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
                   placeholder="Enter your password"
                 />
               </div>
@@ -119,14 +124,14 @@ const Login = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-primary to-secondary text-white font-semibold py-3 px-6 rounded-lg hover:shadow-glow-md transform hover:scale-105 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-3 px-6 rounded-xl shadow-lg hover:shadow-glow-md hover:scale-[1.02] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
             >
               {loading ? 'Signing in...' : 'Sign In'}
             </button>
           </form>
 
           {/* Divider */}
-          <div className="mt-6 text-center">
+          <div className="mt-6 pt-6 border-t border-white/10 text-center">
             <p className="text-gray-400 text-sm">
               Don't have an account?{' '}
               <Link
