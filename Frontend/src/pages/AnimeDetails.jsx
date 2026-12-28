@@ -13,9 +13,10 @@ import AnimeCard from '../components/AnimeCard';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
-import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ClockIcon } from '@heroicons/react/24/outline';
 import { PlayIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { formatCountdownDetailed, isUpcomingAiring } from '../utils/countdown';
 
 const AnimeDetails = () => {
   const { id } = useParams();
@@ -54,6 +55,16 @@ const AnimeDetails = () => {
   const [error, setError] = useState(null);
   const [extrasError, setExtrasError] = useState(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [, setCountdownTick] = useState(0);
+
+  // Tick every 60s while there is an upcoming airing episode
+  useEffect(() => {
+    if (!isUpcomingAiring(anime?.nextAiringEpisode)) return undefined;
+    const intervalId = setInterval(() => {
+      setCountdownTick((t) => t + 1);
+    }, 60000);
+    return () => clearInterval(intervalId);
+  }, [anime?.nextAiringEpisode?.airingAt]);
 
   const loadAnimeExtras = async (animeId, isActiveCheck = () => true) => {
     setExtrasError(null);
@@ -456,6 +467,43 @@ const AnimeDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-6">
+            {/* Live Next Episode Countdown Banner */}
+            {isUpcomingAiring(anime.nextAiringEpisode) && (
+              <div className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-primary/30 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2 rounded-xl bg-primary/20 border border-primary/30 text-primary shrink-0">
+                    <ClockIcon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] uppercase tracking-wider text-primary font-semibold">
+                      Next Episode
+                    </p>
+                    <p className="text-sm sm:text-base font-bold text-white truncate">
+                      {anime.nextAiringEpisode.episode
+                        ? `Episode ${anime.nextAiringEpisode.episode}`
+                        : 'Upcoming Episode'}{' '}
+                      <span className="font-normal text-gray-300">
+                        airing in{' '}
+                        <span className="font-semibold text-white">
+                          {formatCountdownDetailed(anime.nextAiringEpisode.airingAt)}
+                        </span>
+                      </span>
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs font-medium text-gray-300 bg-white/[0.05] border border-white/[0.10] rounded-full px-3 py-1 whitespace-nowrap">
+                  {new Date(anime.nextAiringEpisode.airingAt * 1000).toLocaleString(undefined, {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </span>
+              </div>
+            )}
+
             {extrasError && (
               <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 backdrop-blur-md border border-amber-500/25 rounded-2xl px-4 py-3 text-sm text-amber-200">
                 <span>{extrasError.message}</span>
