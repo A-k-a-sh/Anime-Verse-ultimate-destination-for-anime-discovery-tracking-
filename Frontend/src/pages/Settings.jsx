@@ -209,7 +209,8 @@ const Settings = () => {
                         alt="Avatar preview"
                         className="w-16 h-16 rounded-full object-cover border-2 border-primary"
                         onError={(e) => {
-                          e.target.src = `https://ui-avatars.com/api/?background=random&name=${profileData.username}`;
+                          e.target.onerror = null;
+                          e.target.src = `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(profileData.username || 'User')}`;
                         }}
                       />
                       <span className="text-sm text-gray-400">Avatar Preview</span>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import { watchlistService } from '../services/watchlistService';
@@ -43,6 +43,13 @@ const AnimeDetails = () => {
   const [showStaff, setShowStaff] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
+  const shareTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+    };
+  }, []);
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [checkingWatchlist, setCheckingWatchlist] = useState(false);
   const [error, setError] = useState(null);
@@ -257,10 +264,15 @@ const AnimeDetails = () => {
       } catch (err) {
         console.log('Share canceled');
       }
-    } else {
-      navigator.clipboard.writeText(url);
-      setShowShareTooltip(true);
-      setTimeout(() => setShowShareTooltip(false), 2000);
+    } else if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(url);
+        setShowShareTooltip(true);
+        if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+        shareTimeoutRef.current = setTimeout(() => setShowShareTooltip(false), 2000);
+      } catch (err) {
+        console.warn('Failed to copy link:', err);
+      }
     }
   };
 
