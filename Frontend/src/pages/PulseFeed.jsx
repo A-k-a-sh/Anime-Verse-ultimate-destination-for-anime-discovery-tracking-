@@ -12,7 +12,8 @@ import {
   SparklesIcon,
   PlusIcon,
   DocumentTextIcon,
-  ArrowPathIcon
+  ArrowPathIcon,
+  XMarkIcon
 } from '@heroicons/react/24/outline';
 
 const QUICK_TAGS = [
@@ -32,6 +33,7 @@ const PulseFeed = () => {
   const currentSort = searchParams.get('sort') || 'trending';
   const currentTag = searchParams.get('tag') || '';
   const currentSearch = searchParams.get('search') || '';
+  const currentAuthor = searchParams.get('author') || '';
   const currentPage = parseInt(searchParams.get('page') || '1', 10);
 
   const [pulses, setPulses] = useState([]);
@@ -49,6 +51,7 @@ const PulseFeed = () => {
           sort: currentSort,
           tag: currentTag || undefined,
           search: currentSearch || undefined,
+          author: currentAuthor || undefined,
           page: currentPage,
           limit: 12
         });
@@ -69,7 +72,7 @@ const PulseFeed = () => {
     return () => {
       isMounted = false;
     };
-  }, [currentSort, currentTag, currentSearch, currentPage]);
+  }, [currentSort, currentTag, currentSearch, currentAuthor, currentPage]);
 
   const updateParam = (key, val) => {
     const params = new URLSearchParams(searchParams);
@@ -87,7 +90,7 @@ const PulseFeed = () => {
     updateParam('search', searchInput.trim());
   };
 
-  const spotlightPulse = !currentSearch && !currentTag && currentPage === 1 ? pulses[0] : null;
+  const spotlightPulse = !currentSearch && !currentTag && !currentAuthor && currentPage === 1 ? pulses[0] : null;
   const feedList = spotlightPulse ? pulses.slice(1) : pulses;
 
   return (
@@ -226,6 +229,25 @@ const PulseFeed = () => {
           );
         })}
       </div>
+
+      {/* Active Author Filter Chip */}
+      {currentAuthor && (
+        <div className="mb-6 flex items-center gap-2">
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-primary/15 border border-primary/30 text-xs font-bold text-primary">
+            <span>
+              Filtered by author: {pulses[0]?.author?.username ? `@${pulses[0].author.username}` : currentAuthor}
+            </span>
+            <button
+              type="button"
+              onClick={() => updateParam('author', '')}
+              aria-label="Clear author filter"
+              className="p-0.5 rounded-md hover:bg-primary/20 transition-colors"
+            >
+              <XMarkIcon className="w-3.5 h-3.5" />
+            </button>
+          </span>
+        </div>
+      )}
 
       {/* Spotlight Feature (Hero) */}
       {spotlightPulse && <PulseHeroSpotlight pulse={spotlightPulse} />}
