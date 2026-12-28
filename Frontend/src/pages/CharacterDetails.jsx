@@ -44,7 +44,26 @@ const CharacterDetails = () => {
   }, [id]);
 
   if (loading) return <Loader fullScreen />;
-  if (!character) return <div className="min-h-screen flex items-center justify-center text-white">Character not found</div>;
+  if (!character) {
+    return (
+      <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
+        <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
+        <div className="relative text-center max-w-md w-full bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
+          <div className="text-6xl mb-4">😢</div>
+          <h2 className="text-2xl font-display font-bold text-white mb-2">Character Not Found</h2>
+          <p className="text-gray-400 text-sm mb-6">
+            The character you&apos;re looking for doesn&apos;t exist or could not be loaded.
+          </p>
+          <Link
+            to="/browse"
+            className="inline-flex items-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-semibold text-sm hover:shadow-glow-md transition-all hover:scale-105 active:scale-95"
+          >
+            Browse Anime →
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const bio = character.about || 'No biography available.';
   const shouldTruncate = bio.length > 500;
@@ -124,45 +143,69 @@ const CharacterDetails = () => {
   };
 
   return (
-    <div className="min-h-screen py-12">
+    <div className="relative min-h-screen py-10 overflow-x-clip">
+      {/* Ambient Hero Glow */}
+      <div className="w-96 h-96 bg-primary/12 rounded-full blur-[140px] pointer-events-none absolute top-0 left-1/4 -z-10" />
+      <div className="w-80 h-80 bg-secondary/10 rounded-full blur-[140px] pointer-events-none absolute top-24 right-1/4 -z-10" />
+
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Left Column */}
+          {/* Left Column - Glass Portrait Card */}
           <div>
-            <div className=" bg-dark-200 rounded-lg p-6 sticky top-24">
-              <img
-                src={character.images?.jpg?.image_url || character?.imageUrl}
-                alt={character.name}
-                className="w-full rounded-lg mb-4"
-              />
-              <h1 className="text-2xl font-bold text-white mb-2">{character.name}</h1>
-              {character.name_kanji && <p className="text-gray-400 mb-4">{character.name_kanji}</p>}
+            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-5 sticky top-24">
+              <div className="p-1.5 rounded-2xl bg-white/5 border border-white/10 shadow-xl mb-5">
+                <img
+                  src={character.images?.jpg?.image_url || character?.imageUrl}
+                  alt={character.name}
+                  className="w-full rounded-xl object-cover"
+                />
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-display font-black tracking-tight text-white mb-1">
+                {character.name}
+              </h1>
+              {character.name_kanji && (
+                <p className="text-sm text-gray-400 mb-4">{character.name_kanji}</p>
+              )}
               {character.nicknames && character.nicknames.length > 0 && (
-                <div className="mb-4">
-                  <h3 className="text-sm font-semibold text-gray-400 mb-2">Nicknames</h3>
-                  {character.nicknames.map((nickname, i) => (
-                    <span key={i} className="inline-block bg-dark-100 px-2 py-1 rounded text-sm text-gray-300 mr-2 mb-2">
-                      {nickname}
-                    </span>
-                  ))}
+                <div className="mb-4 pt-4 border-t border-white/10">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2.5">
+                    Nicknames
+                  </h3>
+                  <div className="flex flex-wrap gap-1.5">
+                    {character.nicknames.map((nickname, i) => (
+                      <span
+                        key={i}
+                        className="inline-block bg-white/5 border border-white/10 px-2.5 py-1 rounded-full text-xs text-gray-200"
+                      >
+                        {nickname}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               {character.favorites && (
-                <p className="text-gray-400 text-sm">❤️ {character.favorites.toLocaleString()} favorites</p>
+                <div className="pt-4 border-t border-white/10">
+                  <span className="inline-flex items-center gap-1.5 bg-primary/10 border border-primary/25 text-primary px-3 py-1.5 rounded-full text-xs font-semibold">
+                    <span>❤️</span>
+                    <span>{character.favorites.toLocaleString()} favorites</span>
+                  </span>
+                </div>
               )}
             </div>
           </div>
 
           {/* Right Column */}
-          <div className="lg:col-span-2 space-y-8">
+          <div className="lg:col-span-2 space-y-6">
             {/* Biography */}
-            <section className="bg-dark-200 rounded-lg p-6">
-              <h2 className="text-2xl font-bold text-white mb-4">About</h2>
+            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                About
+              </h2>
               {renderBioText(bio)}
               {shouldTruncate && (
                 <button
                   onClick={() => setShowFullBio(!showFullBio)}
-                  className="mt-4 text-primary hover:text-primary/80 font-medium"
+                  className="mt-4 text-primary hover:text-primary/80 font-semibold text-sm transition-colors"
                 >
                   {showFullBio ? 'Show Less' : 'Read More'}
                 </button>
@@ -171,19 +214,26 @@ const CharacterDetails = () => {
 
             {/* Voice Actors */}
             {character.voices && character.voices.length > 0 && (
-              <section className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Voice Actors</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Voice Actors
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {character.voices.map((va, index) => (
-                    <div key={index} className="flex items-center gap-3 bg-dark-100 p-3 rounded-lg">
+                    <div
+                      key={index}
+                      className="flex items-center gap-3 bg-dark-100/80 border border-white/5 hover:border-white/15 p-3 rounded-xl transition-colors"
+                    >
                       <img
                         src={va.person?.images?.jpg?.image_url || 'https://via.placeholder.com/64'}
                         alt={va.person?.name || 'Voice Actor'}
-                        className="w-16 h-16 rounded-full object-cover"
+                        className="w-14 h-14 rounded-full object-cover ring-1 ring-white/10"
                       />
-                      <div>
-                        <p className="font-semibold text-white">{va.person?.name || 'Unknown'}</p>
-                        <p className="text-sm text-gray-400">{va.language}</p>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-white text-sm truncate">
+                          {va.person?.name || 'Unknown'}
+                        </p>
+                        <p className="text-xs text-gray-400">{va.language}</p>
                       </div>
                     </div>
                   ))}
@@ -193,8 +243,10 @@ const CharacterDetails = () => {
 
             {/* Anime Appearances */}
             {character.anime && character.anime.length > 0 && (
-              <section className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Anime Appearances</h2>
+              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Anime Appearances
+                </h2>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   {character.anime.slice(0, 8).map((anime, index) => (
                     anime?.anime ? (
@@ -207,8 +259,10 @@ const CharacterDetails = () => {
 
             {/* Pictures */}
             {pictures.length > 0 && (
-              <section className="bg-dark-200 rounded-lg p-6">
-                <h2 className="text-2xl font-bold text-white mb-4">Pictures</h2>
+              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+                  Pictures
+                </h2>
                 <ImageGallery images={pictures} />
               </section>
             )}
