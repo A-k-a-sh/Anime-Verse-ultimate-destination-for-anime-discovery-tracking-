@@ -208,8 +208,12 @@ const updateWatchlistItem = async (req, res, next) => {
 
     await watchlistItem.save();
 
-    // Return cached data to avoid rate limits
-    const anime = watchlistItem.animeData || { title: 'Unknown', malId: watchlistItem.malId };
+    // Return cached data with malId and isManga to avoid rate limits and keep shape consistent
+    const anime = {
+      ...(watchlistItem.animeData || { title: 'Unknown' }),
+      malId: watchlistItem.malId,
+      isManga: watchlistItem.isManga || false
+    };
 
     res.json({
       success: true,

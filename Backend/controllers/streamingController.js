@@ -202,37 +202,50 @@ const proxyStream = async (req, res) => {
     const isPlaylist = parsedUrl.pathname.endsWith('.m3u8') || targetUrl.includes('.m3u8');
     const isSubtitle = parsedUrl.pathname.endsWith('.vtt') || targetUrl.includes('.vtt');
 
-    // Run via streamLimiter
+    // Run via streamLimiter without new Promise(async ...) anti-pattern and with a single close handler
     await streamLimiter.run(
       () =>
-        new Promise(async (resolveTask, rejectTask) => {
+        new Promise((resolveTask, rejectTask) => {
           let taskDone = false;
+          let activeStream = null;
+          const controller = new AbortController();
+
           const finish = (err) => {
             if (!taskDone) {
               taskDone = true;
+              req.off('close', handleClientClose);
+              res.off('finish', handleFinish);
+              res.off('error', finish);
               if (err) rejectTask(err);
               else resolveTask();
             }
           };
 
-          req.on('close', () => finish());
-          res.on('finish', () => finish());
-          res.on('error', finish);
+          const handleFinish = () => finish();
+          const handleClientClose = () => {
+            controller.abort();
+            if (activeStream && !activeStream.destroyed) {
+              activeStream.destroy();
+            }
+            finish();
+          };
 
-          try {
-            const controller = new AbortController();
-            const timeoutMs = isPlaylist ? 10000 : 25000;
-            const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+          req.once('close', handleClientClose);
+          res.once('finish', handleFinish);
+          res.once('error', finish);
 
-            req.on('close', () => controller.abort());
+          (async () => {
+            try {
+              const timeoutMs = isPlaylist ? 10000 : 25000;
+              const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-            const upstreamRes = await fetch(targetUrl, {
-              headers: upstreamHeaders,
-              signal: controller.signal
-            });
-            clearTimeout(timeoutId);
+              const upstreamRes = await fetch(targetUrl, {
+                headers: upstreamHeaders,
+                signal: controller.signal
+              });
+              clearTimeout(timeoutId);
 
-            if (!upstreamRes.ok && upstreamRes.status !== 206) {
+              if (!upstreamRes.ok && upstreamRes.status !== 206) {
               if (!res.headersSent) {
                 res.status(upstreamRes.status).send(`Upstream error: ${upstreamRes.status}`);
               }
@@ -330,28 +343,25 @@ const proxyStream = async (req, res) => {
 
             res.writeHead(upstreamRes.status, responseHeaders);
 
-            if (upstreamRes.body) {
-              const stream = Readable.fromWeb(upstreamRes.body);
-              stream.on('error', (err) => {
-                // Client aborted or closed stream - gracefully handle
+              if (upstreamRes.body) {
+                activeStream = Readable.fromWeb(upstreamRes.body);
+                activeStream.on('error', () => {
+                  // Client aborted or closed stream - gracefully handle
+                  finish();
+                });
+                activeStream.pipe(res);
+              } else {
+                res.end();
                 finish();
-              });
-              req.on('close', () => {
-                stream.destroy();
-                finish();
-              });
-              stream.pipe(res);
-            } else {
-              res.end();
+              }
+            } catch (streamErr) {
+              console.error('[StreamingController] Proxy streaming error:', streamErr.message);
+              if (!res.headersSent) {
+                res.status(502).send('Upstream streaming error');
+              }
               finish();
             }
-          } catch (streamErr) {
-            console.error('[StreamingController] Proxy streaming error:', streamErr.message);
-            if (!res.headersSent) {
-              res.status(502).send('Upstream streaming error');
-            }
-            finish();
-          }
+          })();
         }),
       () => req.destroyed || req.closed
     );

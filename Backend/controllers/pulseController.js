@@ -297,7 +297,7 @@ const filterUnreferencedAssets = async (publicIds, excludePulseId = null) => {
 // @desc    Create a new Pulse
 // @route   POST /api/pulses
 // @access  Authenticated
-const createPulse = async (req, res) => {
+const createPulse = async (req, res, next) => {
   try {
     const {
       title,
@@ -325,33 +325,53 @@ const createPulse = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Pulse content contains no valid HTML content' });
     }
 
-    const slug = generateSlug(title);
     const readingTimeMinutes = calculateReadingTime(sanitizedContent);
     const resolvedExcerpt = (excerpt && excerpt.trim()) ? excerpt.trim() : extractExcerpt(sanitizedContent);
-
     const formattedTags = Array.isArray(tags)
       ? tags.map(t => String(t).trim().toLowerCase()).filter(Boolean)
       : [];
 
-    const pulse = new Pulse({
-      title: title.trim(),
-      slug,
-      excerpt: resolvedExcerpt,
-      content: sanitizedContent,
-      coverImage: {
-        url: coverImage?.url || null,
-        publicId: coverImage?.publicId || null
-      },
-      author: req.user._id,
-      tags: formattedTags,
-      relatedMedia: Array.isArray(relatedMedia) ? relatedMedia : [],
-      hasSpoilers: Boolean(hasSpoilers),
-      commentsEnabled: commentsEnabled !== undefined ? Boolean(commentsEnabled) : true,
-      readingTimeMinutes,
-      status: ['draft', 'published'].includes(status) ? status : 'published'
-    });
+    let pulse;
+    let saved = false;
+    const maxSlugAttempts = 3;
 
-    await pulse.save();
+    for (let attempt = 1; attempt <= maxSlugAttempts; attempt++) {
+      const slug = generateSlug(title);
+      pulse = new Pulse({
+        title: title.trim(),
+        slug,
+        excerpt: resolvedExcerpt,
+        content: sanitizedContent,
+        coverImage: {
+          url: coverImage?.url || null,
+          publicId: coverImage?.publicId || null
+        },
+        author: req.user._id,
+        tags: formattedTags,
+        relatedMedia: Array.isArray(relatedMedia) ? relatedMedia : [],
+        hasSpoilers: Boolean(hasSpoilers),
+        commentsEnabled: commentsEnabled !== undefined ? Boolean(commentsEnabled) : true,
+        readingTimeMinutes,
+        status: ['draft', 'published'].includes(status) ? status : 'published'
+      });
+
+      try {
+        await pulse.save();
+        saved = true;
+        break;
+      } catch (saveErr) {
+        const isSlugCollision = saveErr?.code === 11000 && (!saveErr.keyPattern || saveErr.keyPattern.slug);
+        if (isSlugCollision && attempt < maxSlugAttempts) {
+          continue;
+        }
+        throw saveErr;
+      }
+    }
+
+    if (!saved) {
+      throw new Error('Failed to generate a unique Pulse slug');
+    }
+
     await pulse.populate('author', 'username avatar');
 
     // Smart cleanup of discarded session uploads (strictly scoped to uploader & unreferenced)
@@ -382,7 +402,7 @@ const createPulse = async (req, res) => {
     });
   } catch (err) {
     console.error('createPulse error:', err);
-    res.status(500).json({ success: false, message: err.message || 'Server error creating Pulse' });
+    next(err);
   }
 };
 
