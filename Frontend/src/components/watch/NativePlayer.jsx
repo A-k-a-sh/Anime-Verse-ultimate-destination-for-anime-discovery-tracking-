@@ -117,6 +117,7 @@ const NativePlayer = ({
   const activeSkipRef = useRef(null);
   const autoSkippedRef = useRef({ intro: false, outro: false });
   const hasTriggeredCompleteRef = useRef(false);
+  const lastActiveSubLabelRef = useRef(null);
 
   const [loading, setLoading] = useState(true);
   const [streamInfo, setStreamInfo] = useState(null);
@@ -238,7 +239,7 @@ const NativePlayer = ({
       ? allSubs.find((s) => s.label === savedSubLang || s.lang === savedSubLang)
       : null;
     const subTrack = matchedSavedSub || allSubs.find((s) => s.default) || allSubs[0] || null;
-    let lastActiveSubLabel = subTrack?.label || subTrack?.lang || null;
+    lastActiveSubLabelRef.current = subTrack?.label || subTrack?.lang || null;
 
     const subtitleSelector = [
       {
@@ -416,7 +417,8 @@ const NativePlayer = ({
         onSelect: function (item) {
           if (item.action === 'upload') {
             subFileInputRef.current?.click();
-            return this.tooltip || 'Upload';
+            const currentTooltip = artInstance?.setting?.find('subtitles')?.tooltip;
+            return currentTooltip || lastActiveSubLabelRef.current || 'Off';
           }
           if (item.action === 'off') {
             artInstance.subtitle.show = false;
@@ -432,7 +434,7 @@ const NativePlayer = ({
             onVttLoad: sanitizeVtt,
           });
           artInstance.subtitle.show = true;
-          lastActiveSubLabel = item.label;
+          lastActiveSubLabelRef.current = item.label;
           setPref(PREF_KEYS.SUB_LANG, item.label);
           return item.label;
         },
@@ -662,11 +664,15 @@ const NativePlayer = ({
       });
 
       artInstance.hotkey.add('KeyC', () => {
+        if (!allSubs.length && !uploadedSubUrlRef.current) {
+          artInstance.notice.show = 'No subtitles available';
+          return;
+        }
         const nextShow = !artInstance.subtitle.show;
         artInstance.subtitle.show = nextShow;
-        if (nextShow && lastActiveSubLabel) {
-          setPref(PREF_KEYS.SUB_LANG, lastActiveSubLabel);
-          artInstance.notice.show = `Subtitles: ${lastActiveSubLabel}`;
+        if (nextShow && lastActiveSubLabelRef.current) {
+          setPref(PREF_KEYS.SUB_LANG, lastActiveSubLabelRef.current);
+          artInstance.notice.show = `Subtitles: ${lastActiveSubLabelRef.current}`;
         } else {
           setPref(PREF_KEYS.SUB_LANG, nextShow ? '' : 'off');
           artInstance.notice.show = nextShow ? 'Subtitles on' : 'Subtitles off';
@@ -802,6 +808,14 @@ const NativePlayer = ({
       onVttLoad: sanitizeVtt,
     });
     artRef.current.subtitle.show = true;
+    lastActiveSubLabelRef.current = file.name;
+    const subSetting = artRef.current.setting?.find('subtitles');
+    if (subSetting) {
+      artRef.current.setting.update({
+        ...subSetting,
+        tooltip: file.name,
+      });
+    }
     const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
     const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
     artRef.current.subtitle.style(buildSubtitleStyle(currentSize, currentBg));
