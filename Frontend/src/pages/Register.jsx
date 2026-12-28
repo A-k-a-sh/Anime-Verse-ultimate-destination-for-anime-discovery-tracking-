@@ -69,7 +69,7 @@ const Register = () => {
       >
         <div className="text-center mb-8">
           <h1 className="text-4xl font-display font-bold text-white mb-2">
-            Join AnimeSite
+            Join AnimeVerse
           </h1>
           <p className="text-gray-400">
             Create an account to start tracking your anime
