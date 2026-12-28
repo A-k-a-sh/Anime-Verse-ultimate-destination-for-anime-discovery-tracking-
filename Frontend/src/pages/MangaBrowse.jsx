@@ -6,12 +6,32 @@ import CollapsibleGenreFilter from '../components/CollapsibleGenreFilter';
 import { FunnelIcon, BookOpenIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+const BROWSE_STATE_KEY = 'animeverse_manga_browse_state';
+
+const readSavedBrowseState = (queryKey) => {
+  try {
+    const raw = sessionStorage.getItem(BROWSE_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.queryKey === queryKey && Array.isArray(parsed.manga) && parsed.manga.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
 const MangaBrowse = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [manga, setManga] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [hasNextPage, setHasNextPage] = useState(true);
+  const queryKey = searchParams.toString();
+  const saved = readSavedBrowseState(queryKey);
+
+  const [manga, setManga] = useState(() => saved?.manga || []);
+  const [loading, setLoading] = useState(() => !saved);
+  const [page, setPage] = useState(() => saved?.page || 1);
+  const [hasNextPage, setHasNextPage] = useState(() => saved?.hasNextPage ?? true);
+  const [restoredFromCache, setRestoredFromCache] = useState(() => Boolean(saved));
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
@@ -48,6 +68,10 @@ const MangaBrowse = () => {
   }, [searchParams]);
 
   useEffect(() => {
+    if (restoredFromCache) {
+      setRestoredFromCache(false);
+      return;
+    }
     let isMounted = true;
     const fetchManga = async () => {
       try {
@@ -60,16 +84,27 @@ const MangaBrowse = () => {
         if (!isMounted) return;
 
         const items = response.data || [];
-        if (page === 1) {
-          setManga(items);
-        } else {
-          setManga(prev => {
+        const nextHasNext = response.pagination?.has_next_page || false;
+        setManga((prev) => {
+          let nextList;
+          if (page === 1) {
+            nextList = items;
+          } else {
             const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
-            return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
-          });
-        }
+            nextList = [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+          }
+          try {
+            sessionStorage.setItem(
+              BROWSE_STATE_KEY,
+              JSON.stringify({ queryKey: searchParams.toString(), page, manga: nextList, hasNextPage: nextHasNext })
+            );
+          } catch {
+            // ignore quota errors
+          }
+          return nextList;
+        });
 
-        setHasNextPage(response.pagination?.has_next_page || false);
+        setHasNextPage(nextHasNext);
       } catch (err) {
         if (!isMounted) return;
         console.error('Error fetching manga:', err);
