@@ -30,6 +30,11 @@ Your ultimate destination for anime discovery, ad-free native streaming, trackin
 - **Character & Staff Database**: In-depth character profiles with Japanese voice actors and full production staff.
 - **Auto-Expanding Pagination**: Seamless infinite browsing that dynamically fetches and caches new pages from AniList when database pages are exhausted.
 - **Unified Frosted-Glass Dark UI**: Site-wide dark design system across every page and shared component — midnight-slate `#0C0E18` canvas with subtle ambient radial glow, translucent frosted-glass cards (`backdrop-blur-xl`), domain color coding (`primary` coral for anime, `purple` for manga), and full desktop/tablet/mobile responsiveness.
+- **Custom Lists (`/lists`)**: Create, rank, like, and browse public or private Top 10 / thematic anime & manga lists with live debounced search, reorderable items, and quick `Add to List` buttons on detail pages. Accessible from the Navbar dropdown, Dashboard, and Profile.
+- **Community Hub & Per-Episode Comments**: Unified tabbed Community panels on Anime Details (`Reviews` with default `MAL` + `AnimeVerse` toggle, and `Pulses & Theories`) and Manga Details (`Comments` + `Pulses & Theories`), plus dedicated per-episode comments on the Watch page (both normal and theater modes).
+- **Watchlist Export, MAL Import & Stats Charts**: Download watchlists as JSON or formula-safe CSV, import MyAnimeList XML/JSON exports, and visualize watching progress with Recharts Donut, Top Genres, and Score Distribution charts on Dashboard and Profile.
+- **Personalized Recommendations & Airing Countdowns**: Genre-affinity recommendations (`GET /api/anime/recommendations/for-me`) weighted by user favorites & ratings, plus live `nextAiringEpisode` countdown badges on Seasonal cards and Anime Details.
+- **Installable PWA & Code-Split Performance**: Configured with `vite-plugin-pwa` (manifest, 192/512 icons, `NetworkOnly` API caching) and route-level `React.lazy` + vendor chunk splitting (entry chunk reduced from ~2.23 MB to `377 kB`).
 
 ## 🚀 Tech Stack
 
@@ -45,6 +50,8 @@ Your ultimate destination for anime discovery, ad-free native streaming, trackin
 - **Axios 1** (`^1.13.2`) - HTTP client with request deduplication and in-memory caching
 - **Artplayer 5** (`^5.4.0`) - Customizable HTML5 video player UI powering the native ad-free Watch experience
 - **HLS.js 1** (`^1.7.4`) - Adaptive HTTP Live Streaming (`.m3u8`) playback engine with multi-audio and dynamic quality level switching
+- **Recharts** - Responsive SVG charts for Watchlist statistics (status donut, top genres, score distribution)
+- **vite-plugin-pwa** - PWA manifest generation and Workbox service worker integration
 
 ### Backend
 - **Node.js & Express** - Scalable REST API framework

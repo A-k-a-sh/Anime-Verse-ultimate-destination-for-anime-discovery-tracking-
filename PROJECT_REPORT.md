@@ -1426,17 +1426,17 @@ VITE_API_URL=http://localhost:3000/api
 - [ ] User profiles (public view)
 - [ ] Follow system
 - [ ] Activity feed
-- [ ] Comments on anime/manga
+- [x] Comments on anime/manga (per-episode comments on Watch page, including theater mode, plus comments on Manga Details and unified Reviews/Pulses panel on Anime Details)
 - [ ] Like/upvote system
 - [ ] Share to social media
 
 ### Phase 2 - Advanced Features
-- [ ] Anime/manga recommendations engine (ML-based)
+- [ ] Anime/manga recommendations engine (ML-based) *(genre-affinity personalized `/api/anime/recommendations/for-me` implemented; ML-based deferred)*
 - [ ] Watch party feature (synchronized viewing)
 - [ ] Notification system (new episodes, friend activity)
-- [ ] Advanced statistics (charts, trends)
-- [ ] Export watchlist (CSV, JSON)
-- [ ] Import from MyAnimeList
+- [x] Advanced statistics (charts, trends) (Recharts Status Donut, Top Genres, and 1–10 Score Distribution on Dashboard & Profile)
+- [x] Export watchlist (CSV, JSON) (RFC-4180 formula-injection-safe CSV & JSON download)
+- [x] Import from MyAnimeList (MAL XML/JSON import with status mapping & bulk upsert)
 
 ### Phase 3 - Content Expansion
 - [x] Hybrid Ad-Free Native HLS Video Player (`Artplayer` + `hls.js`, Zoko/AnimeEmbed extraction, 4h MongoDB TTL cache, zero-storage HLS proxy, and persistent server selection)
@@ -1444,12 +1444,12 @@ VITE_API_URL=http://localhost:3000/api
 - [x] Native In-Platform Manga Reader (Multi-source waterfall with MangaDex & MangaPill fallback, zero-storage streaming proxy, Webtoon/Single/Double reading modes, and deliberate choice tracking)
 - [x] News and articles section (Otaku Pulse ⚡ Community Hub, Headless TipTap Studio, Cloudinary Media Stream)
 - [x] Forum/community discussions (Nested Reddit-style threaded discussions with spoiler protection and atomic score voting)
-- [ ] User-generated lists (top 10s, thematic)
-- [ ] Seasonal anime tracker with countdowns
+- [x] User-generated lists (top 10s, thematic) (`/lists`, `/lists/new`, `/lists/:id`, `/lists/:id/edit` with live anime/manga search, ranking, likes & quick `AddToListButton`)
+- [x] Seasonal anime tracker with countdowns (`nextAiringEpisode` pill badges on Seasonal cards & live ticking banner on Anime Details)
 
 ### Phase 4 - Platform Improvements
 - [ ] Mobile app (React Native)
-- [ ] Progressive Web App (PWA)
+- [x] Progressive Web App (PWA) (`vite-plugin-pwa`, standalone manifest, 192/512 icons, `NetworkOnly` `/api/` rule)
 - [ ] Offline mode
 - [ ] Multi-language support
 - [ ] Dark/Light theme toggle
@@ -1463,7 +1463,7 @@ VITE_API_URL=http://localhost:3000/api
 - [ ] Add monitoring and logging (Sentry, LogRocket)
 - [ ] Implement GraphQL for flexible data fetching
 - [ ] Add WebSocket for real-time features
-- [ ] Optimize bundle size (code splitting, tree shaking)
+- [x] Optimize bundle size (code splitting, tree shaking) (route-level `React.lazy` + Rollup `manualChunks`; entry chunk ~2.23 MB → `377 kB`)
 
 ---
 
