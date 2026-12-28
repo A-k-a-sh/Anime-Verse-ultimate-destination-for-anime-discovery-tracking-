@@ -526,7 +526,7 @@ const MangaDetails = () => {
                   <h4 className="text-sm text-gray-400 mb-2">Genres</h4>
                   <div className="flex flex-wrap gap-2">
                     {manga.genres.map((g, index) => (
-                      <span key={typeof g === 'string' ? `${g}-${index}` : g.mal_id} className="px-2 py-1 bg-primary/20 text-primary text-xs rounded">{typeof g === 'string' ? g : g.name}</span>
+                      <span key={typeof g === 'string' ? `${g}-${index}` : (g.mal_id ?? g.name ?? index)} className="px-2 py-1 bg-primary/20 text-primary text-xs rounded">{typeof g === 'string' ? g : g.name}</span>
                     ))}
                   </div>
                 </div>
