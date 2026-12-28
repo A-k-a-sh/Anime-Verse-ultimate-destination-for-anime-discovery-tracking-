@@ -278,12 +278,29 @@ AnimeVerse is a comprehensive full-stack web application that allows users to di
   malId: Number (required, indexed),
   episode: Number (required, indexed),
   track: String ('sub' | 'dub', default: 'sub'),
-  provider: String ('zoko' | 'animeembed', required),
-  data: Mixed (required - normalized stream contract, subtitles, intro/outro),
+  provider: String ('zoko' | 'animeembed' | 'hentaimama' | 'watchhentai', required),
+  data: Mixed (required - normalized stream contract, sources, expiresAt, subtitles, intro/outro),
   createdAt: Date (default: Date.now, TTL index: 14400s - 4 hours)
 }
 // Compound unique index: { malId: 1, episode: 1, track: 1 }
 // TTL auto-expiry index: { createdAt: 1 }, expireAfterSeconds: 14400
+```
+
+### 9. StreamProviderMapping Schema (`streamprovidermappings`)
+```javascript
+{
+  malId: Number (required, indexed),
+  provider: String ('hentaimama' | 'watchhentai', required),
+  status: String ('matched' | 'not_found', default: 'matched'),
+  slug: String (resolved provider series slug),
+  seriesUrl: String,
+  episodes: Map<String, String> (episodeNumber -> postId / playerUrl),
+  confidence: Number (fuzzy match score),
+  negativeExpiresAt: Date (6-hour negative cache for not_found entries),
+  createdAt: Date,
+  updatedAt: Date
+}
+// Compound unique index: { malId: 1, provider: 1 }
 ```
 
 ### 9. Pulse Schema (`pulses`)
@@ -767,12 +784,15 @@ Desktop: 4-5 columns
 
 #### Hybrid Streaming & Extraction Architecture
 - **AnimeVerse Native (Default Primary — `AD-FREE`):**
-  - **Tier 0 (`AnimeStreamCache`):** Compound-indexed 4-hour MongoDB TTL cache (`malId + episode + track`) serving repeat requests in < 50ms.
+  - **Tier 0 (`AnimeStreamCache`):** Compound-indexed 4-hour MongoDB TTL cache (`malId + episode + track`) serving repeat requests in < 50ms, with automatic expiry re-extraction when a signed CDN URL (`expiresAt`) is within 5 minutes of expiring.
   - **Tier 1 (`zokoExtractor.js`):** Decodes ZokoAnime's `window.__P` payload via XOR deobfuscation (`otaku-embed-v1`) to extract master `.m3u8` URLs and WebVTT subtitles.
   - **Tier 2 (`animeEmbedExtractor.js`):** Fetches session tokens from AnimeEmbed and resolves adaptive HLS sources via `/internal/source?session=...` using `anilistId`.
+  - **Adult Fast-Path & Fallback (`hentaiMamaExtractor.js` & `watchHentaiExtractor.js`):**
+    - For `isAdult` / `Rx` / `Hentai` titles, `streamManager.js` routes directly to **HentaiMama** (adaptive HLS via `hentaidoge.org` with `dt_embed=hls` / `hls-mp4` fallback and signed URL `expiresAt` parsing) → **WatchHentai** (multi-quality `1080p`/`720p`/`480p` MP4 via `userfiles.net` with `whDecodeMediaUrl` XOR decoding) before trying standard embed tiers, avoiding 8s+ embed timeouts.
+    - Both extractors use persistent MongoDB slug/episode caching (`StreamProviderMapping`) with normalized fuzzy title matching (`0.78` threshold, sequel/number mismatch penalty, year tie-breaker), 1× transient retries, structured error codes, and 6-hour negative caching (`not_found`).
   - **Intro / Outro Enrichment (`aniSkipService.js`):** Fetches OP/ED intervals from the AniSkip API (`types[]=op&types[]=ed`, 4s timeout, graceful fallback) and persists them inside `AnimeStreamCache` alongside each resolved stream.
   - **Native Player Controls & Customization (`NativePlayer.jsx`):**
-    - **Adaptive Quality & Live Badge:** Dynamic `hls.levels` selector paired with a clickable control-bar quality badge (`Auto · 1080p`, `720p`, etc.) synced to `LEVEL_SWITCHED`.
+    - **Adaptive HLS & Direct MP4 Playback:** Supports both adaptive `.m3u8` streams (`hls.js` + dynamic `hls.levels` selector) and multi-quality direct `.mp4` streams (`sources[]` quality switching + `Accept-Ranges: bytes` seeking), paired with a clickable control-bar quality badge (`Auto · 1080p`, `720p`, etc.).
     - **Audio Track Switcher:** Exposes multi-audio tracks from `hls.audioTracks` inside Artplayer settings when `> 1` track is available, with `localStorage` language persistence.
     - **Subtitle Switcher & Controls:** Multi-track selector (`Off` + all available WebVTT tracks), local `.vtt`/`.srt` file upload, **Subtitle Size** (`Small` / `Normal` / `Large` / `XL`), **Subtitle Box** background toggle, built-in **Subtitle Offset** (`subtitleOffset: true`), and `localStorage` preference persistence.
     - **Skip Intro / Outro & Seekbar Highlights:** Renders shaded OP (purple) and ED (amber) range bands plus tooltip markers on the progress bar, with both instant auto-skip (when `Auto-Skip` is ON) and a floating manual `"Skip Intro"` / `"Skip Outro"` button (when OFF).
@@ -781,9 +801,9 @@ Desktop: 4-5 columns
   - **Server-Aware Auto-Skip UI (`PlayerControls.jsx`):** Reflects actual support per server (`Native` active, `Zoko` `?asi=` hint, `MegaPlay`/`AnimeEmbed` cross-origin embed note).
   - **Zero-Storage Streaming Proxy (`GET /api/anime/proxy-stream`):**
     - Exempt from `apiLimiter` in `Backend/server.js` with a dedicated 30-slot concurrency limiter and strict SSRF hostname whitelist (`ALLOWED_STREAM_HOSTS`).
-    - Injects upstream `Origin` and `Referer` headers to bypass CDN hotlink `403` blocks.
+    - Injects upstream `Origin` and `Referer` headers via a per-host header map (`UPSTREAM_HOST_HEADERS`) to bypass CDN hotlink `403` blocks (covering Zoko, AnimeEmbed, HentaiMama/`hentaidoge.org`, and WatchHentai/`userfiles.net`).
     - Rewrites master/sub-playlist manifests on the fly — including `#EXT-X-MEDIA` / `#EXT-X-KEY` / `#EXT-X-MAP` `URI="..."` attributes for multi-audio releases and all segment URLs — with `no-store` headers and `&_nocache=` query parameters to defeat browser disk-caching of failed responses.
-    - Pipes video and audio segments (`.ts`/`.ts.jpg`/`.aac`/`.m4s`) directly to clients with `Range` / HTTP `206` seeking support and client-abort stream cleanup (0 bytes stored on disk).
+    - Pipes video/audio segments (`.ts`/`.ts.jpg`/`.aac`/`.m4s`) and direct `.mp4` streams directly to clients with `Accept-Ranges: bytes` / HTTP `206` seeking support and client-abort stream cleanup (0 bytes stored on disk).
 - **Existing Iframe Fallbacks (Guaranteed Uptime):**
   - **Server 1: MegaPlay (`megaplay.buzz`):** HLS iframe fallback using MAL IDs (`/stream/mal/:id/:ep/:lang`) with `sub` and `dub` tracks.
   - **Server 2: ZokoAnime (`zokoanime.video`):** Feature-rich iframe fallback supporting custom accent (`color=8B5CF6`), Auto-Skip (`asi=1`), `autonext=1`, and `sub`/`dub`/`hsub` tracks.
@@ -1499,7 +1519,7 @@ The application serves as a comprehensive learning experience in full-stack deve
 - **Components:** 35+ reusable React components
 - **Pages:** 25+ routes
 - **API Endpoints:** 55+ endpoints
-- **Database Collections:** 9 collections (Users, Anime, Manga, Watchlist, MangaChapterIndex, MangaChapterPages, AnimeStreamCache, Pulses, PulseComments)
+- **Database Collections:** 10 collections (Users, Anime, Manga, Watchlist, MangaChapterIndex, MangaChapterPages, AnimeStreamCache, StreamProviderMapping, Pulses, PulseComments)
 - **Development Time:** [Your duration]
 - **Commits:** [Check with `git log --oneline | wc -l`]
 
