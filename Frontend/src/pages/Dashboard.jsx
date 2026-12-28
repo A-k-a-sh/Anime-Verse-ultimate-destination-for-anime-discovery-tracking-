@@ -24,21 +24,37 @@ const Dashboard = () => {
     try {
       setLoading(true);
 
-      // Fetch stats
-      const statsRes = await watchlistService.getStats();
-      setStats(statsRes.data);
+      const [statsOutcome, watchingOutcome, completedOutcome, recsOutcome] =
+        await Promise.allSettled([
+          watchlistService.getStats(),
+          watchlistService.getWatchlist({ status: 'watching', limit: 10 }),
+          watchlistService.getWatchlist({ status: 'completed', limit: 10 }),
+          animeService.getTopAnime({ limit: 10 }),
+        ]);
 
-      // Fetch continue watching (watching status)
-      const watchingRes = await watchlistService.getWatchlist({ status: 'watching', limit: 10 });
-      setContinueWatching(watchingRes.data || []);
+      if (statsOutcome.status === 'fulfilled') {
+        setStats(statsOutcome.value?.data || null);
+      } else {
+        console.error('Error fetching dashboard stats:', statsOutcome.reason);
+      }
 
-      // Fetch recently completed
-      const completedRes = await watchlistService.getWatchlist({ status: 'completed', limit: 10 });
-      setRecentlyWatched(completedRes.data || []);
+      if (watchingOutcome.status === 'fulfilled') {
+        setContinueWatching(watchingOutcome.value?.data || []);
+      } else {
+        console.error('Error fetching continue watching:', watchingOutcome.reason);
+      }
 
-      // Fetch recommendations (top anime)
-      const recsRes = await animeService.getTopAnime({ limit: 10 });
-      setRecommendations(recsRes.data || []);
+      if (completedOutcome.status === 'fulfilled') {
+        setRecentlyWatched(completedOutcome.value?.data || []);
+      } else {
+        console.error('Error fetching recently completed:', completedOutcome.reason);
+      }
+
+      if (recsOutcome.status === 'fulfilled') {
+        setRecommendations(recsOutcome.value?.data || []);
+      } else {
+        console.error('Error fetching recommendations:', recsOutcome.reason);
+      }
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
     } finally {

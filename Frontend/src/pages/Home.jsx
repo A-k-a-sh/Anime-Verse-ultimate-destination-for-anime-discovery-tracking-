@@ -110,24 +110,30 @@ const Home = () => {
         setLoading(true);
 
         // Fetch top rated (also powers Spotlight slider)
-        const [topResponse, trendingResponse, latestResponse] = await Promise.all([
+        const [topOutcome, trendingOutcome, latestOutcome] = await Promise.allSettled([
           animeService.getTopAnime({ limit: 30 }),
           animeService.getTrendingAnime({ limit: 12 }),
           animeService.getAiringAnime({ limit: 18 }),
         ]);
 
-        if (topResponse.success && topResponse.data) {
-          const safeTop = topResponse.data.filter(isNotAdult);
+        if (topOutcome.status === 'fulfilled' && topOutcome.value?.success && topOutcome.value?.data) {
+          const safeTop = topOutcome.value.data.filter(isNotAdult);
           setTopAnime(safeTop);
           setSpotlightAnime(safeTop.slice(0, 5));
+        } else if (topOutcome.status === 'rejected') {
+          console.error('Error fetching top anime:', topOutcome.reason);
         }
 
-        if (trendingResponse.success && trendingResponse.data) {
-          setTrendingAnime(trendingResponse.data.filter(isNotAdult));
+        if (trendingOutcome.status === 'fulfilled' && trendingOutcome.value?.success && trendingOutcome.value?.data) {
+          setTrendingAnime(trendingOutcome.value.data.filter(isNotAdult));
+        } else if (trendingOutcome.status === 'rejected') {
+          console.error('Error fetching trending anime:', trendingOutcome.reason);
         }
 
-        if (latestResponse.success && latestResponse.data) {
-          setLatestAnime(latestResponse.data.filter(isNotAdult));
+        if (latestOutcome.status === 'fulfilled' && latestOutcome.value?.success && latestOutcome.value?.data) {
+          setLatestAnime(latestOutcome.value.data.filter(isNotAdult));
+        } else if (latestOutcome.status === 'rejected') {
+          console.error('Error fetching airing anime:', latestOutcome.reason);
         }
       } catch (error) {
         console.error('Error fetching home data:', error);
