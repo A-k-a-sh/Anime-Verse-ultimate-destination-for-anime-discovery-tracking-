@@ -76,12 +76,16 @@ const Random = () => {
         <div className="relative min-h-[70vh] w-full overflow-hidden rounded-3xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] bg-[#141728]/60 backdrop-blur-xl">
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           {backdropUrl && (
-            <div
-              className={`absolute inset-0 bg-cover bg-center bg-no-repeat ${hasBanner ? 'scale-105' : 'scale-110 blur-md opacity-45'}`}
-              style={{ backgroundImage: `url(${backdropUrl})` }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/85 to-dark-100/60" />
-              <div className="absolute inset-0 bg-gradient-to-r from-dark-100/95 via-dark-100/75 to-dark-100/95" />
+            <div className="absolute inset-0 overflow-hidden pointer-events-none">
+              <img
+                src={backdropUrl}
+                alt={anime.title || 'Anime backdrop'}
+                className={`w-full h-full object-cover object-center ${
+                  hasBanner ? 'scale-105 opacity-75' : 'scale-110 blur-md opacity-55'
+                }`}
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/50 to-dark-100/25" />
+              <div className="absolute inset-0 bg-gradient-to-r from-dark-100/75 via-dark-100/25 to-dark-100/75" />
             </div>
           )}
 
