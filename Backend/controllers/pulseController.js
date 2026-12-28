@@ -242,6 +242,53 @@ const getPulseById = async (req, res) => {
   }
 };
 
+/**
+ * Checks whether a Cloudinary publicId is strictly scoped to the given user's Pulse upload folder
+ */
+const isAssetOwnedByUser = (publicId, userId) => {
+  if (typeof publicId !== 'string' || !userId) return false;
+  if (publicId.includes('..')) return false;
+  const userPrefix = `animeverse/pulses/${userId.toString()}/`;
+  return publicId.startsWith(userPrefix) && publicId.length > userPrefix.length;
+};
+
+/**
+ * Escapes special regex metacharacters for safe literal matching
+ */
+const escapeRegexLiteral = (str) => String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * Filters a list of Cloudinary publicIds to only those not referenced by any existing Pulse
+ */
+const filterUnreferencedAssets = async (publicIds, excludePulseId = null) => {
+  if (!Array.isArray(publicIds) || publicIds.length === 0) return [];
+  const uniqueIds = Array.from(new Set(publicIds.filter(Boolean)));
+  if (uniqueIds.length === 0) return [];
+
+  const orClauses = [
+    { 'coverImage.publicId': { $in: uniqueIds } },
+    ...uniqueIds.map(id => ({ content: { $regex: escapeRegexLiteral(id) } }))
+  ];
+
+  const query = { $or: orClauses };
+  if (excludePulseId) {
+    query._id = { $ne: excludePulseId };
+  }
+
+  const referencingPulses = await Pulse.find(query)
+    .select('coverImage.publicId content')
+    .lean();
+
+  const referencedIds = new Set();
+  for (const p of referencingPulses) {
+    if (p.coverImage?.publicId) referencedIds.add(p.coverImage.publicId);
+    const contentIds = extractCloudinaryPublicIds(p.content);
+    for (const cid of contentIds) referencedIds.add(cid);
+  }
+
+  return uniqueIds.filter(id => !referencedIds.has(id));
+};
+
 // @desc    Create a new Pulse
 // @route   POST /api/pulses
 // @access  Authenticated
@@ -297,17 +344,25 @@ const createPulse = async (req, res) => {
     await pulse.save();
     await pulse.populate('author', 'username avatar');
 
-    // Smart cleanup of discarded session uploads (e.g. backspaced images or removed banners)
+    // Smart cleanup of discarded session uploads (strictly scoped to uploader & unreferenced)
     if (Array.isArray(uploadedAssetPublicIds) && uploadedAssetPublicIds.length > 0) {
       const activeIds = extractCloudinaryPublicIds(content);
       if (coverImage?.publicId) {
         activeIds.add(coverImage.publicId);
       }
-      const orphanIds = uploadedAssetPublicIds.filter(id => !activeIds.has(id));
-      if (orphanIds.length > 0) {
-        deleteMultipleImages(orphanIds).catch(err => {
-          console.warn('Background cleanup of discarded session assets failed:', err);
-        });
+      const ownedOrphanIds = uploadedAssetPublicIds.filter(
+        id => isAssetOwnedByUser(id, req.user._id) && !activeIds.has(id)
+      );
+      if (ownedOrphanIds.length > 0) {
+        filterUnreferencedAssets(ownedOrphanIds, pulse._id)
+          .then(safeToDelete => {
+            if (safeToDelete.length > 0) {
+              return deleteMultipleImages(safeToDelete);
+            }
+          })
+          .catch(err => {
+            console.warn('Background cleanup of discarded session assets failed:', err);
+          });
       }
     }
 
@@ -391,22 +446,32 @@ const updatePulse = async (req, res) => {
     await pulse.save();
     await pulse.populate('author', 'username avatar');
 
-    // Smart cleanup of discarded assets (from previous content + new uploads during edit)
+    // Smart cleanup of discarded assets: prior assets from this verified pulse + user-owned new uploads
     const newActiveIds = extractCloudinaryPublicIds(pulse.content);
     if (pulse.coverImage?.publicId) {
       newActiveIds.add(pulse.coverImage.publicId);
     }
 
+    const ownedSessionIds = Array.isArray(uploadedAssetPublicIds)
+      ? uploadedAssetPublicIds.filter(id => isAssetOwnedByUser(id, req.user._id))
+      : [];
+
     const candidatePool = new Set([
       ...priorActiveIds,
-      ...(Array.isArray(uploadedAssetPublicIds) ? uploadedAssetPublicIds : [])
+      ...ownedSessionIds
     ]);
 
     const orphanIds = Array.from(candidatePool).filter(id => !newActiveIds.has(id));
     if (orphanIds.length > 0) {
-      deleteMultipleImages(orphanIds).catch(err => {
-        console.warn('Background cleanup of discarded update assets failed:', err);
-      });
+      filterUnreferencedAssets(orphanIds, pulse._id)
+        .then(safeToDelete => {
+          if (safeToDelete.length > 0) {
+            return deleteMultipleImages(safeToDelete);
+          }
+        })
+        .catch(err => {
+          console.warn('Background cleanup of discarded update assets failed:', err);
+        });
     }
 
     res.json({
@@ -553,7 +618,9 @@ const uploadPulseImage = async (req, res) => {
       return res.status(400).json({ success: false, message: 'No image file uploaded' });
     }
 
-    const result = await uploadImageBuffer(req.file.buffer, 'animeverse/pulses');
+    // Scope uploads under the authenticated user's folder to prevent cross-user deletion
+    const userFolder = `animeverse/pulses/${req.user._id.toString()}`;
+    const result = await uploadImageBuffer(req.file.buffer, userFolder);
 
     res.json({
       success: true,
@@ -579,15 +646,26 @@ const cleanupDiscardedAssets = async (req, res) => {
       return res.status(200).json({ success: true, message: 'No assets to clean up' });
     }
 
-    // Safety: ensure assets belong to animeverse/pulses folder
-    const safeIds = publicIds.filter(id => typeof id === 'string' && id.startsWith('animeverse/pulses/'));
+    // Ownership check: only allow deleting assets inside the requester's own upload folder
+    const ownedIds = publicIds.filter(id => isAssetOwnedByUser(id, req.user._id));
+    const rejectedCount = publicIds.length - ownedIds.length;
+    if (ownedIds.length === 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'No authorized assets to clean up'
+      });
+    }
+
+    // Reference check: never delete assets still used by any Pulse
+    const safeIds = await filterUnreferencedAssets(ownedIds);
     if (safeIds.length > 0) {
       await deleteMultipleImages(safeIds);
     }
 
     res.status(200).json({
       success: true,
-      message: `Cleaned up ${safeIds.length} discarded asset(s)`
+      message: `Cleaned up ${safeIds.length} discarded asset(s)`,
+      skipped: rejectedCount + (ownedIds.length - safeIds.length)
     });
   } catch (err) {
     console.error('cleanupDiscardedAssets error:', err);

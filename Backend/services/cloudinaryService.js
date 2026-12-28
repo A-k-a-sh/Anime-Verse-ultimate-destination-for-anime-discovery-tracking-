@@ -89,8 +89,8 @@ const deleteImageByPublicId = async (publicId) => {
 const extractCloudinaryPublicIds = (html) => {
   if (!html || typeof html !== 'string') return new Set();
   const publicIds = new Set();
-  // Match Cloudinary images stored in animeverse/pulses/
-  const regex = /res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:[a-zA-Z0-9_,-]+\/)*(?:v\d+\/)?(animeverse\/pulses\/[a-zA-Z0-9_-]+)/g;
+  // Match Cloudinary images stored in animeverse/pulses/ (optionally scoped by userId folder)
+  const regex = /res\.cloudinary\.com\/[^/]+\/image\/upload\/(?:[a-zA-Z0-9_,-]+\/)*(?:v\d+\/)?(animeverse\/pulses\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+)/g;
   let match;
   while ((match = regex.exec(html)) !== null) {
     if (match[1]) {
