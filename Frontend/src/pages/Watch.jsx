@@ -689,6 +689,15 @@ const Watch = () => {
                   <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/10" />
                 </div>
 
+                {/* Per-Episode Comments */}
+                {anime?._id && (
+                  <CommentsSection
+                    targetId={anime._id}
+                    type="anime"
+                    episode={isMovie ? null : currentEpisode}
+                  />
+                )}
+
                 {/* Seasons & Related */}
                 <RelatedSeasonsSection
                   relations={relations}
