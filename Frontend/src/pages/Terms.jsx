@@ -18,7 +18,8 @@ const Terms = () => {
           <p className="text-gray-400 text-sm">Last updated: November 26, 2025</p>
         </div>
 
-        <div className="bg-dark-200/75 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-6 sm:p-10 space-y-8">
+        <div className="relative overflow-hidden bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-2xl p-6 sm:p-10 space-y-8">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <section className="pb-6 border-b border-white/5">
             <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">1. Acceptance of Terms</h2>
             <div className="text-gray-300 space-y-3">

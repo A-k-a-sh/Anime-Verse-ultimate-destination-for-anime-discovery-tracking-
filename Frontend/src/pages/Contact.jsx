@@ -63,7 +63,7 @@ const Contact = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {/* Contact Info Cards */}
-          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+          <div className="group bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
             <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4">
               <EnvelopeIcon className="w-7 h-7" />
             </span>
@@ -71,7 +71,7 @@ const Contact = () => {
             <p className="text-gray-400 text-sm">support@animeverse.com</p>
           </div>
 
-          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-secondary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+          <div className="group bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-secondary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
             <span className="inline-flex p-3 rounded-xl bg-secondary/15 border border-secondary/20 text-secondary mb-4">
               <ChatBubbleLeftRightIcon className="w-7 h-7" />
             </span>
@@ -79,7 +79,7 @@ const Contact = () => {
             <p className="text-gray-400 text-sm">Available 24/7</p>
           </div>
 
-          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+          <div className="group bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
             <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4">
               <MapPinIcon className="w-7 h-7" />
             </span>
@@ -89,7 +89,8 @@ const Contact = () => {
         </div>
 
         {/* Contact Form */}
-        <div className="max-w-3xl mx-auto bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-8">
+        <div className="relative overflow-hidden max-w-3xl mx-auto bg-[#0B0C15]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-2xl p-8">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <h2 className="text-2xl font-display font-bold text-white mb-6 pb-3 border-b border-white/10">
             Send us a Message
           </h2>
@@ -113,7 +114,7 @@ const Contact = () => {
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                   placeholder="Your name"
                 />
               </div>
@@ -129,7 +130,7 @@ const Contact = () => {
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                  className="w-full bg-black/40 border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                   placeholder="your@email.com"
                 />
               </div>
@@ -146,7 +147,7 @@ const Contact = () => {
                 value={formData.subject}
                 onChange={handleChange}
                 required
-                className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 placeholder="How can we help?"
               />
             </div>
@@ -162,7 +163,7 @@ const Contact = () => {
                 onChange={handleChange}
                 required
                 rows={6}
-                className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all resize-none"
+                className="w-full bg-black/40 border border-white/[0.08] rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all resize-none"
                 placeholder="Tell us more about your inquiry..."
               />
             </div>
@@ -202,7 +203,7 @@ const Contact = () => {
             ].map((faq, index) => (
               <div
                 key={index}
-                className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-white/20 p-6 shadow-xl transition-colors"
+                className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-white/[0.15] p-6 shadow-xl transition-colors"
               >
                 <h3 className="text-lg font-display font-semibold text-white mb-2">{faq.q}</h3>
                 <p className="text-gray-400 text-sm leading-relaxed">{faq.a}</p>

@@ -194,7 +194,8 @@ const MangaDetails = () => {
     return (
       <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
         <div className="w-96 h-96 bg-purple-600/15 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-        <div className="relative text-center max-w-md w-full bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
+        <div className="relative overflow-hidden text-center max-w-md w-full bg-[#0B0C15]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-8 shadow-2xl">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-purple-500/35 to-transparent pointer-events-none" />
           <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
           <h2 className="text-2xl font-display font-bold text-white mb-2">
             {isRateLimited
@@ -353,7 +354,7 @@ const MangaDetails = () => {
                 <button
                   type="button"
                   disabled
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm bg-dark-300/80 backdrop-blur-md text-gray-300 border border-white/10 cursor-not-allowed opacity-85"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm bg-white/[0.04] backdrop-blur-md text-gray-300 border border-white/[0.08] cursor-not-allowed opacity-85"
                   title="This manga hasn't been published yet"
                 >
                   <BookOpenIcon className="w-5 h-5 text-gray-400" />
@@ -434,7 +435,7 @@ const MangaDetails = () => {
             </div>
 
             {/* Synopsis */}
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+            <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 Synopsis
               </h2>
@@ -453,7 +454,7 @@ const MangaDetails = () => {
 
             {/* Chapters Directory Shelf */}
             {isUpcoming ? (
-              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
+              <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.08] shadow-xl">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-2 pb-3 border-b border-white/10">
                   Chapters
                 </h2>
@@ -474,7 +475,7 @@ const MangaDetails = () => {
 
             {/* Pictures */}
             {pictures.length > 0 && (
-              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Pictures
                 </h2>
@@ -484,7 +485,7 @@ const MangaDetails = () => {
 
             {/* Characters */}
             {characters.length > 0 && (
-              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Characters
                 </h2>
@@ -510,7 +511,7 @@ const MangaDetails = () => {
             <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />
 
             {/* Recommendations */}
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+            <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 You Might Also Like
               </h2>
@@ -524,7 +525,7 @@ const MangaDetails = () => {
                     if (!recId) return null;
                     return (
                       <Link key={`${recId}-${index}`} to={`/manga/${recId}`} className="group">
-                        <div className="rounded-xl overflow-hidden border border-white/5 group-hover:border-purple-500/50 transition-all duration-200 group-hover:-translate-y-1 shadow-lg group-hover:shadow-purple-500/15">
+                        <div className="rounded-xl overflow-hidden border border-white/[0.08] group-hover:border-purple-500/40 transition-all duration-200 group-hover:-translate-y-1 shadow-lg group-hover:shadow-purple-500/15">
                           <img 
                             src={img} 
                             alt={title} 
@@ -544,7 +545,7 @@ const MangaDetails = () => {
 
           {/* Info Sidebar */}
           <div className="lg:col-span-1">
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
+            <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
               <h3 className="text-xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 Information
               </h3>

@@ -48,7 +48,8 @@ const CharacterDetails = () => {
     return (
       <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
         <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-        <div className="relative text-center max-w-md w-full bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
+        <div className="relative overflow-hidden text-center max-w-md w-full bg-[#0B0C15]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-8 shadow-2xl">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <div className="text-6xl mb-4">😢</div>
           <h2 className="text-2xl font-display font-bold text-white mb-2">Character Not Found</h2>
           <p className="text-gray-400 text-sm mb-6">
@@ -152,7 +153,7 @@ const CharacterDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Left Column - Glass Portrait Card */}
           <div>
-            <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-5 sticky top-24">
+            <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-2xl p-5 sticky top-24">
               <div className="p-1.5 rounded-2xl bg-white/5 border border-white/10 shadow-xl mb-5">
                 <img
                   src={character.images?.jpg?.image_url || character?.imageUrl}
@@ -197,7 +198,7 @@ const CharacterDetails = () => {
           {/* Right Column */}
           <div className="lg:col-span-2 space-y-6">
             {/* Biography */}
-            <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 About
               </h2>
@@ -214,7 +215,7 @@ const CharacterDetails = () => {
 
             {/* Voice Actors */}
             {character.voices && character.voices.length > 0 && (
-              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Voice Actors
                 </h2>
@@ -222,7 +223,7 @@ const CharacterDetails = () => {
                   {character.voices.map((va, index) => (
                     <div
                       key={index}
-                      className="flex items-center gap-3 bg-dark-100/80 border border-white/5 hover:border-white/15 p-3 rounded-xl transition-colors"
+                      className="flex items-center gap-3 bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.15] p-3 rounded-xl transition-colors"
                     >
                       <img
                         src={va.person?.images?.jpg?.image_url || 'https://via.placeholder.com/64'}
@@ -243,7 +244,7 @@ const CharacterDetails = () => {
 
             {/* Anime Appearances */}
             {character.anime && character.anime.length > 0 && (
-              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Anime Appearances
                 </h2>
@@ -259,7 +260,7 @@ const CharacterDetails = () => {
 
             {/* Pictures */}
             {pictures.length > 0 && (
-              <section className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-6">
+              <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Pictures
                 </h2>

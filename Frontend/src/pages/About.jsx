@@ -52,7 +52,8 @@ const About = () => {
         </div>
 
         {/* Story Section */}
-        <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-8 mb-12">
+        <div className="relative overflow-hidden bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-8 mb-12">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <div className="flex items-center gap-3 mb-6 pb-3 border-b border-white/10">
             <span className="p-2 rounded-xl bg-primary/15 text-primary">
               <HeartIcon className="w-5 h-5" />
@@ -81,7 +82,7 @@ const About = () => {
             {features.map((feature, index) => (
               <div 
                 key={index}
-                className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 p-6 shadow-xl hover:-translate-y-1 hover:shadow-primary/10 transition-all duration-300"
+                className="group bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-primary/40 p-6 shadow-xl hover:-translate-y-1 hover:shadow-primary/10 transition-all duration-300"
               >
                 <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4 group-hover:scale-105 transition-transform">
                   <feature.icon className="w-7 h-7" />
@@ -96,7 +97,7 @@ const About = () => {
         </div>
 
         {/* Stats Section */}
-        <div className="bg-gradient-to-r from-primary/15 via-dark-200/80 to-secondary/15 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-8 mb-12">
+        <div className="bg-gradient-to-r from-primary/15 via-[#0B0C15]/80 to-secondary/15 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-8 mb-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
               <div className="text-3xl sm:text-4xl font-display font-black text-primary mb-1.5">10K+</div>
@@ -118,7 +119,8 @@ const About = () => {
         </div>
 
         {/* CTA Section */}
-        <div className="text-center bg-dark-200/80 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl p-10 sm:p-12">
+        <div className="relative overflow-hidden text-center bg-[#0B0C15]/85 backdrop-blur-xl rounded-3xl border border-white/[0.08] shadow-2xl p-10 sm:p-12">
+          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-4">
             Ready to Start Your Journey?
           </h2>
