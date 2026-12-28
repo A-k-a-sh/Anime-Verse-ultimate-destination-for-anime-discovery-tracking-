@@ -1,5 +1,8 @@
+const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
+const { protect } = require('../middleware/auth');
+const { isAdmin } = require('../middleware/adminCheck');
 const {
   getAllAnime,
   searchAnime,
@@ -27,13 +30,38 @@ const {
 // Streaming routes
 router.get('/proxy-stream', proxyStream);
 
+// Require either CRON_SECRET bearer token or authenticated admin user
+const requireCronOrAdmin = (req, res, next) => {
+  const authHeader = req.headers.authorization || '';
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (cronSecret && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7);
+    const tokenBuf = Buffer.from(token);
+    const secretBuf = Buffer.from(cronSecret);
+    if (tokenBuf.length === secretBuf.length && crypto.timingSafeEqual(tokenBuf, secretBuf)) {
+      return next();
+    }
+  }
+
+  return protect(req, res, () => {
+    if (!isAdmin(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Admin access or valid CRON_SECRET required'
+      });
+    }
+    next();
+  });
+};
+
 // Order matters: specific routes before :id parameter routes
 router.get('/search', searchAnime);
 router.get('/top', getTopAnime);
 router.get('/trending', getTrendingAnime);
 router.get('/airing', getAiringAnime);
 router.get('/random', getRandomAnime);
-router.get('/sync-airing', syncAiringAnime);
+router.post('/sync-airing', requireCronOrAdmin, syncAiringAnime);
 router.get('/seasonal/:year/:season', getSeasonalAnime);
 router.get('/:id/pictures', getAnimePictures);
 router.get('/:id/characters', getAnimeCharacters);

@@ -924,8 +924,8 @@ const getRandomAnime = async (req, res, next) => {
 };
 
 // @desc    Sync currently airing anime episodes and scores (Cron / Automation)
-// @route   GET /api/anime/sync-airing
-// @access  Public
+// @route   POST /api/anime/sync-airing
+// @access  Private (Admin or CRON_SECRET)
 const syncAiringAnime = async (req, res, next) => {
   try {
     const { pages = 2 } = req.query;
