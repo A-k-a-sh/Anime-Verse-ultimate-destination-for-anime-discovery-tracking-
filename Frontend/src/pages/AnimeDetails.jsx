@@ -12,6 +12,7 @@ import Carousel from '../components/Carousel';
 import AnimeCard from '../components/AnimeCard';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
+import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
 import CommentsSection from '../components/CommentsSection';
 import ReviewsSection from '../components/ReviewsSection';
@@ -443,6 +444,14 @@ const AnimeDetails = () => {
                     </>
                   )}
                 </button>
+                <AddToListButton
+                  item={{
+                    malId: parseInt(id),
+                    isManga: false,
+                    title: anime.titleEnglish || anime.title || anime.title_english,
+                    imageUrl: anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url,
+                  }}
+                />
                 <div className="relative">
                   <button 
                     onClick={handleShare}

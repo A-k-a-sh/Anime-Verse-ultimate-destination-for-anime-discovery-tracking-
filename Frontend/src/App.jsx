@@ -35,6 +35,9 @@ const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Watchlist = lazy(() => import('./pages/Watchlist'));
+const ListsBrowse = lazy(() => import('./pages/ListsBrowse'));
+const ListDetail = lazy(() => import('./pages/ListDetail'));
+const ListEditor = lazy(() => import('./pages/ListEditor'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Settings = lazy(() => import('./pages/Settings'));
 const About = lazy(() => import('./pages/About'));
@@ -69,6 +72,8 @@ function AppLayout() {
           <Route path="/read/:id/:chapter" element={<ReadManga />} />
           <Route path="/pulse" element={<PulseFeed />} />
           <Route path="/pulse/:slug" element={<PulseDetail />} />
+          <Route path="/lists" element={<ListsBrowse />} />
+          <Route path="/lists/:id" element={<ListDetail />} />
           <Route path="/search" element={<Search />} />
           <Route path="/seasonal" element={<Seasonal />} />
           <Route path="/random" element={<Random />} />
@@ -121,6 +126,22 @@ function AppLayout() {
             element={
               <ProtectedRoute>
                 <Watchlist />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lists/new"
+            element={
+              <ProtectedRoute>
+                <ListEditor />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/lists/:id/edit"
+            element={
+              <ProtectedRoute>
+                <ListEditor />
               </ProtectedRoute>
             }
           />

@@ -7,6 +7,7 @@ import ImageGallery from '../components/ImageGallery';
 import CharacterCard from '../components/CharacterCard';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
+import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
 import CommentsSection from '../components/CommentsSection';
 import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon } from '@heroicons/react/24/outline';
@@ -419,6 +420,14 @@ const MangaDetails = () => {
                   </>
                 )}
               </button>
+              <AddToListButton
+                item={{
+                  malId: parseInt(id),
+                  isManga: true,
+                  title: manga.titleEnglish || manga.title || manga.title_english,
+                  imageUrl: manga.imageUrl || manga.images?.jpg?.large_image_url || manga.images?.jpg?.image_url,
+                }}
+              />
               <div className="relative">
                 <button
                   onClick={handleShare}
