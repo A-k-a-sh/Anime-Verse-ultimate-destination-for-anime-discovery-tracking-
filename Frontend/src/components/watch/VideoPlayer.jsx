@@ -108,7 +108,7 @@ const VideoPlayer = ({
         'https://animeembed.com',
       ];
       if (!allowedOrigins.includes(event.origin)) return;
-      if (iframeRef.current?.contentWindow && event.source !== iframeRef.current.contentWindow) {
+      if (!iframeRef.current?.contentWindow || event.source !== iframeRef.current.contentWindow) {
         return;
       }
 
