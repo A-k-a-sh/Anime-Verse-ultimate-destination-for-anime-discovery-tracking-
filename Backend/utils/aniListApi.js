@@ -2040,11 +2040,15 @@ const getMangaRecommendations = async (malId) => {
   const query = `
     query ($idMal: Int) {
       Media(idMal: $idMal, type: MANGA) {
-        recommendations(perPage: 10, sort: RATING_DESC) {
+        isAdult
+        genres
+        recommendations(perPage: 15, sort: RATING_DESC) {
           nodes {
             mediaRecommendation {
               id
               idMal
+              isAdult
+              genres
               title { english romaji }
               coverImage { large }
               averageScore
@@ -2057,9 +2061,19 @@ const getMangaRecommendations = async (malId) => {
 
   try {
     const data = await queryAniList(query, { idMal: numericId });
+    const isSourceAdult = Boolean(
+      data?.Media?.isAdult ||
+      (Array.isArray(data?.Media?.genres) && data.Media.genres.includes('Hentai'))
+    );
     const nodes = data?.Media?.recommendations?.nodes || [];
     const recs = nodes
-      .filter((n) => n.mediaRecommendation && n.mediaRecommendation.idMal)
+      .filter((n) => {
+        const m = n.mediaRecommendation;
+        if (!m || !m.idMal) return false;
+        const isRecAdult = Boolean(m.isAdult || (Array.isArray(m.genres) && m.genres.includes('Hentai')));
+        return isSourceAdult ? isRecAdult : !isRecAdult;
+      })
+      .slice(0, 10)
       .map((n) => {
         const m = n.mediaRecommendation;
         return {
@@ -2076,13 +2090,14 @@ const getMangaRecommendations = async (malId) => {
     console.warn(`AniList manga recommendation query failed for ${malId}:`, err.message);
   }
 
-  // Fallback: MongoDB genre match
+  // Fallback: MongoDB genre match (strictly isolate adult/Hentai from non-adult)
   const current = await Manga.findOne({ malId: numericId });
   if (current && current.genres?.length > 0) {
-    const recs = await Manga.find({
-      genres: { $in: current.genres },
-      malId: { $ne: numericId }
-    }).sort({ score: -1 }).limit(10);
+    const isAdultSource = current.genres.includes('Hentai');
+    const filter = isAdultSource
+      ? { genres: 'Hentai', malId: { $ne: numericId } }
+      : { genres: { $in: current.genres, $nin: ['Hentai'] }, malId: { $ne: numericId } };
+    const recs = await Manga.find(filter).sort({ score: -1 }).limit(10);
     return recs;
   }
   return [];
