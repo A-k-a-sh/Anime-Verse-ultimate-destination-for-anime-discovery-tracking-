@@ -502,8 +502,6 @@ const AnimeDetails = () => {
                     className="w-full h-full"
                     allowFullScreen
                     loading="lazy"
-                    autoplay={false}
-                    muted
                   ></iframe>
                 </div>
               </section>
