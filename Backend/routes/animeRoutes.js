@@ -11,6 +11,7 @@ const {
   getAnimeCharacters,
   getAnimeStaff,
   getAnimeEpisodes,
+  getPersonalizedRecommendations,
   getAnimeRecommendations,
   getAnimeRelations,
   getAnimeExtras,
@@ -61,6 +62,7 @@ router.get('/top', getTopAnime);
 router.get('/trending', getTrendingAnime);
 router.get('/airing', getAiringAnime);
 router.get('/random', getRandomAnime);
+router.get('/recommendations/for-me', protect, getPersonalizedRecommendations);
 router.post('/sync-airing', requireCronOrAdmin, syncAiringAnime);
 router.get('/seasonal/:year/:season', getSeasonalAnime);
 router.get('/:id/pictures', getAnimePictures);

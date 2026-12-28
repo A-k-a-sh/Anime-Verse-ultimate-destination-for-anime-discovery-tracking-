@@ -1,4 +1,5 @@
 const Anime = require('../models/Anime');
+const Watchlist = require('../models/Watchlist');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
@@ -610,6 +611,152 @@ const getAnimeRelations = async (req, res, next) => {
   }
 };
 
+// @desc    Get personalized anime recommendations based on user's watchlist genre affinity
+// @route   GET /api/anime/recommendations/for-me
+// @access  Private
+const getPersonalizedRecommendations = async (req, res, next) => {
+  try {
+    const parsedPage = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const parsedLimit = Math.min(Math.max(parseInt(req.query.limit, 10) || 25, 1), 50);
+    const skip = (parsedPage - 1) * parsedLimit;
+
+    const watchlistItems = await Watchlist.find({
+      userId: req.user._id,
+      isManga: false
+    }).lean();
+
+    const buildPagination = (total) => {
+      const totalPages = Math.ceil(total / parsedLimit) || 1;
+      const hasNextPage = parsedPage * parsedLimit < total;
+      return {
+        current_page: parsedPage,
+        last_visible_page: totalPages,
+        has_next_page: hasNextPage,
+        total_items: total,
+        currentPage: parsedPage,
+        totalPages,
+        hasNextPage
+      };
+    };
+
+    const fallbackToTopRated = async () => {
+      const query = { score: { $gt: 0 } };
+      const total = await Anime.countDocuments(query);
+      const data = await Anime.find(query)
+        .sort({ score: -1, scoredBy: -1 })
+        .skip(skip)
+        .limit(parsedLimit)
+        .lean();
+
+      return res.json({
+        success: true,
+        data,
+        topGenres: [],
+        personalized: false,
+        pagination: buildPagination(total)
+      });
+    };
+
+    if (!watchlistItems.length) {
+      return fallbackToTopRated();
+    }
+
+    const trackedMalIds = watchlistItems.map((item) => item.malId).filter((id) => typeof id === 'number');
+
+    // Look up cached Anime docs for any watchlist entries missing genres in animeData
+    const missingGenreIds = watchlistItems
+      .filter((item) => !Array.isArray(item.animeData?.genres) || item.animeData.genres.length === 0)
+      .map((item) => item.malId)
+      .filter((id) => typeof id === 'number');
+
+    const genresByMalId = new Map();
+    if (missingGenreIds.length > 0) {
+      const cachedDocs = await Anime.find({ malId: { $in: missingGenreIds } })
+        .select('malId genres')
+        .lean();
+      for (const doc of cachedDocs) {
+        if (Array.isArray(doc.genres) && doc.genres.length > 0) {
+          genresByMalId.set(doc.malId, doc.genres);
+        }
+      }
+    }
+
+    // Weight genres: +3 favorite, +2 rating >= 8, +1 otherwise
+    const genreWeights = new Map();
+    for (const item of watchlistItems) {
+      const genres = (Array.isArray(item.animeData?.genres) && item.animeData.genres.length > 0)
+        ? item.animeData.genres
+        : (genresByMalId.get(item.malId) || []);
+
+      if (!genres.length) continue;
+
+      let weight = 1;
+      if (item.isFavorite) {
+        weight = 3;
+      } else if (item.userRating !== null && item.userRating !== undefined && item.userRating >= 8) {
+        weight = 2;
+      }
+
+      for (const rawGenre of genres) {
+        const genre = typeof rawGenre === 'string' ? rawGenre.trim() : '';
+        if (!genre) continue;
+        genreWeights.set(genre, (genreWeights.get(genre) || 0) + weight);
+      }
+    }
+
+    const topGenres = Array.from(genreWeights.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 5)
+      .map(([genre]) => genre);
+
+    if (!topGenres.length) {
+      return fallbackToTopRated();
+    }
+
+    const matchStage = {
+      malId: { $nin: trackedMalIds },
+      genres: { $in: topGenres }
+    };
+
+    const total = await Anime.countDocuments(matchStage);
+    if (total === 0) {
+      return fallbackToTopRated();
+    }
+
+    const data = await Anime.aggregate([
+      { $match: matchStage },
+      {
+        $addFields: {
+          genreOverlap: {
+            $size: {
+              $setIntersection: [{ $ifNull: ['$genres', []] }, topGenres]
+            }
+          }
+        }
+      },
+      {
+        $sort: {
+          genreOverlap: -1,
+          score: -1,
+          scoredBy: -1
+        }
+      },
+      { $skip: skip },
+      { $limit: parsedLimit }
+    ]);
+
+    return res.json({
+      success: true,
+      data,
+      topGenres,
+      personalized: true,
+      pagination: buildPagination(total)
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get anime recommendations
 // @route   GET /api/anime/:id/recommendations
 // @access  Public
@@ -970,6 +1117,7 @@ module.exports = {
   getAnimeCharacters,
   getAnimeStaff,
   getAnimeEpisodes,
+  getPersonalizedRecommendations,
   getAnimeRecommendations,
   getAnimeRelations,
   getAnimeExtras,
