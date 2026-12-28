@@ -54,6 +54,11 @@ const Watch = () => {
   // Watch Progress States
   const [watchedEpisodes, setWatchedEpisodes] = useState(() => watchStorage.getWatchedEpisodes(id));
 
+  // Reset watched episodes whenever the anime changes
+  useEffect(() => {
+    setWatchedEpisodes(id ? watchStorage.getWatchedEpisodes(id) : []);
+  }, [id]);
+
   // Current Episode Number
   const currentEpisode = useMemo(() => {
     const epNum = parseInt(episode, 10);
@@ -170,11 +175,9 @@ const Watch = () => {
           for (let i = 1; i <= entry.episodesWatched; i++) {
             list.push(i);
           }
-          // Merge remote watched into local state
-          setWatchedEpisodes((prev) => {
-            const combined = Array.from(new Set([...prev, ...list]));
-            return combined;
-          });
+          // Merge remote watched with local storage for the current anime (avoids leaking prior-anime state)
+          const localForAnime = watchStorage.getWatchedEpisodes(id);
+          setWatchedEpisodes(Array.from(new Set([...localForAnime, ...list])));
         }
       } catch (err) {
         console.warn('Watchlist sync check failed:', err);
