@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { listService } from '../services/listService';
@@ -18,7 +19,6 @@ const AddToListButton = ({ item, className = '' }) => {
   const [loading, setLoading] = useState(false);
   const [busyListId, setBusyListId] = useState(null);
   const [error, setError] = useState('');
-  const containerRef = useRef(null);
 
   const malId = Number(item?.malId);
   const isManga = Boolean(item?.isManga);
@@ -26,19 +26,12 @@ const AddToListButton = ({ item, className = '' }) => {
   useEffect(() => {
     if (!open) return;
 
-    const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
-        setOpen(false);
-      }
-    };
     const handleEsc = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleEsc);
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEsc);
     };
   }, [open]);
@@ -105,7 +98,7 @@ const AddToListButton = ({ item, className = '' }) => {
     : 'hover:border-primary/40 hover:text-primary';
 
   return (
-    <div ref={containerRef} className={`relative inline-block ${className}`}>
+    <div className={`relative inline-block ${className}`}>
       <button
         type="button"
         onClick={handleOpenToggle}
@@ -115,9 +108,17 @@ const AddToListButton = ({ item, className = '' }) => {
         <span>Add to List</span>
       </button>
 
-      {open && (
-        <div className="absolute left-0 sm:left-auto sm:right-0 mt-2 w-72 z-50 bg-[#141728]/95 backdrop-blur-xl border border-white/[0.14] rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
+      {open &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            onClick={() => setOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-sm bg-[#141728]/95 backdrop-blur-xl border border-white/[0.14] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden"
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
             <h4 className="text-xs font-display font-bold uppercase tracking-wider text-gray-200">
               Save to Custom List
             </h4>
@@ -199,8 +200,10 @@ const AddToListButton = ({ item, className = '' }) => {
               Create New List
             </Link>
           </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };
