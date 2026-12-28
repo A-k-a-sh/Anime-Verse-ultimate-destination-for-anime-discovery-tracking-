@@ -111,7 +111,7 @@ const PulseStudio = () => {
     return () => {
       isMounted = false;
     };
-  }, [id, isEditMode, draftKey]);
+  }, [id, isEditMode, draftKey, location.state]);
 
   // 2. 5-Second Autosave to LocalStorage
   useEffect(() => {
@@ -307,7 +307,7 @@ const PulseStudio = () => {
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => navigate(-1)}
+            onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/pulse'))}
             className="p-2 rounded-xl bg-dark-200/80 border border-white/10 hover:bg-white/10 text-gray-400 hover:text-white transition-colors"
             title="Go back"
           >
