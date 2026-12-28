@@ -35,18 +35,17 @@ const Carousel = ({ items, renderItem, slidesToShow = 5, className = '' }) => {
       {currentIndex > 0 && (
         <button
           onClick={prev}
-          className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-black/70 hover:bg-black/90 text-white p-3 rounded-r-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-[#0E0F1E]/90 hover:bg-primary/90 backdrop-blur-xl border border-white/15 hover:border-primary/50 text-white p-2.5 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
           aria-label="Previous"
         >
-          <ChevronLeftIcon className="w-6 h-6" />
+          <ChevronLeftIcon className="w-5 h-5" />
         </button>
       )}
 
       {/* Carousel Container */}
       <div
         ref={carouselRef}
-        className="flex gap-4 overflow-x-auto scrollbar-hide scroll-smooth"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        className="flex gap-4 overflow-x-auto scrollbar-none scroll-smooth"
       >
         {items.map((item, index) => (
           <div
@@ -63,10 +62,10 @@ const Carousel = ({ items, renderItem, slidesToShow = 5, className = '' }) => {
       {currentIndex < maxIndex && (
         <button
           onClick={next}
-          className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-black/70 hover:bg-black/90 text-white p-3 rounded-l-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-[#0E0F1E]/90 hover:bg-primary/90 backdrop-blur-xl border border-white/15 hover:border-primary/50 text-white p-2.5 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95"
           aria-label="Next"
         >
-          <ChevronRightIcon className="w-6 h-6" />
+          <ChevronRightIcon className="w-5 h-5" />
         </button>
       )}
     </div>
