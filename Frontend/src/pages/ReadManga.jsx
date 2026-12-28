@@ -323,14 +323,12 @@ const ReadManga = () => {
     }
   }, [currentPage, handlePageChange, chapterPayload, handlePrevChapter]);
 
-  // 7. Fullscreen Toggle
+  // 7. Fullscreen Toggle (state synced strictly via fullscreenchange event)
   const handleToggleFullscreen = () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen?.().catch(() => {});
-      setIsFullscreen(true);
     } else {
       document.exitFullscreen?.().catch(() => {});
-      setIsFullscreen(false);
     }
   };
 
@@ -345,8 +343,15 @@ const ReadManga = () => {
   // 8. Global Keyboard Listener
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Ignore if user is typing in search input
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      // Ignore if user is typing or interacting with form controls
+      if (
+        e.target.tagName === 'INPUT' ||
+        e.target.tagName === 'TEXTAREA' ||
+        e.target.tagName === 'SELECT' ||
+        e.target.isContentEditable
+      ) {
+        return;
+      }
 
       switch (e.code) {
         case 'ArrowRight':
