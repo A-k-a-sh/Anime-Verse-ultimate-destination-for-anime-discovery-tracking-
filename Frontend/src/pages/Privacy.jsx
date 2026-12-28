@@ -18,7 +18,7 @@ const Privacy = () => {
           <p className="text-gray-400 text-sm">Last updated: November 26, 2025</p>
         </div>
 
-        <div className="relative overflow-hidden bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-2xl p-6 sm:p-10 space-y-8">
+        <div className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-10 space-y-8">
           <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <section className="pb-6 border-b border-white/5">
             <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-3">1. Information We Collect</h2>

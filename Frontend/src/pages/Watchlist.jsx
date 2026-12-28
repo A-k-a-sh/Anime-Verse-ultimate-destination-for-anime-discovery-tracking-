@@ -81,7 +81,7 @@ const Watchlist = () => {
 
         {/* Segmented Pill Tabs */}
         <div className="mb-8 overflow-x-auto pb-1">
-          <div className="inline-flex p-1 rounded-xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] gap-1 shadow-lg">
+          <div className="inline-flex p-1 rounded-xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] gap-1 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
@@ -103,7 +103,7 @@ const Watchlist = () => {
         {loading ? (
           <Loader />
         ) : watchlist.length === 0 ? (
-          <div className="bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] rounded-3xl text-center py-20 px-6 shadow-xl">
+          <div className="bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-3xl text-center py-20 px-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
             <div className="text-6xl mb-4">📁</div>
             <h3 className="text-2xl font-display font-bold text-white mb-2">No Titles Here</h3>
             <p className="text-gray-400 text-sm mb-6">Start adding anime or manga to your {activeTab} list</p>
@@ -125,7 +125,7 @@ const Watchlist = () => {
               return (
               <div
                 key={item._id}
-                className={`bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 border border-white/[0.08] transition-all duration-200 shadow-lg ${
+                className={`bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4 border border-white/[0.12] transition-all duration-200 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] ${
                   anime.isManga ? 'hover:border-purple-500/40' : 'hover:border-primary/40'
                 }`}
               >

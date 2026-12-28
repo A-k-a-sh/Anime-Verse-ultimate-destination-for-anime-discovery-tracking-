@@ -205,7 +205,7 @@ const AnimeDetails = () => {
     return (
       <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
         <div className="w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-        <div className="relative overflow-hidden text-center max-w-md w-full bg-[#0B0C15]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-8 shadow-2xl">
+        <div className="relative overflow-hidden text-center max-w-md w-full bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] p-8 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
           <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
           <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
           <h2 className="text-2xl font-display font-bold text-white mb-2">
@@ -367,7 +367,7 @@ const AnimeDetails = () => {
                   <button
                     type="button"
                     disabled
-                    className="flex items-center gap-2 bg-white/[0.04] backdrop-blur-md text-gray-300 border border-white/[0.08] px-6 py-3 rounded-xl font-semibold text-sm cursor-not-allowed opacity-85"
+                    className="flex items-center gap-2 bg-white/[0.04] backdrop-blur-md text-gray-300 border border-white/[0.11] px-6 py-3 rounded-xl font-semibold text-sm cursor-not-allowed opacity-85"
                     title="This anime hasn't aired yet"
                   >
                     <span>{anime.year ? `Coming ${anime.year}` : 'Not Yet Aired'}</span>
@@ -469,7 +469,7 @@ const AnimeDetails = () => {
               </div>
             )}
             {/* Synopsis Card */}
-            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 Synopsis
               </h2>
@@ -502,7 +502,7 @@ const AnimeDetails = () => {
 
             {/* Trailer Card */}
             {trailerUrl && (
-              <section id="trailer" className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+              <section id="trailer" className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Trailer
                 </h2>
@@ -520,7 +520,7 @@ const AnimeDetails = () => {
 
             {/* Pictures/Screenshots Section */}
             {pictures.length > 0 && (
-              <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+              <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                   Pictures & Artwork
                 </h2>
@@ -529,7 +529,7 @@ const AnimeDetails = () => {
             )}
 
             {/* Characters Section */}
-            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 Characters
               </h2>
@@ -549,7 +549,7 @@ const AnimeDetails = () => {
             </section>
 
             {/* Staff Section (Collapsible) */}
-            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
               <button
                 onClick={() => setShowStaff(!showStaff)}
                 className={`w-full flex items-center justify-between text-xl sm:text-2xl font-display font-bold text-white hover:text-primary transition-colors ${showStaff ? 'mb-4 pb-3 border-b border-white/10' : ''}`}
@@ -573,7 +573,7 @@ const AnimeDetails = () => {
                       const personImg = member.person?.images?.jpg?.image_url || member.imageUrl;
                       const positions = Array.isArray(member.positions) ? member.positions.join(', ') : (member.position || member.role || 'Staff');
                       return (
-                        <div key={index} className="flex items-center gap-3 p-3 bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.15] rounded-xl transition-colors">
+                        <div key={index} className="flex items-center gap-3 p-3 bg-white/[0.04] border border-white/[0.11] hover:border-white/[0.15] rounded-xl transition-colors">
                           {personImg ? (
                             <img
                               src={personImg}
@@ -598,7 +598,7 @@ const AnimeDetails = () => {
             </section>
 
             {/* MAL Reviews Section */}
-            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
               <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-white/10">
                 <h2 className="text-xl sm:text-2xl font-display font-bold text-white">Reviews from MyAnimeList</h2>
                 <img src="https://cdn.myanimelist.net/img/sp/icon/apple-touch-icon-256.png" alt="MAL" className="w-6 h-6 rounded-md" />
@@ -611,7 +611,7 @@ const AnimeDetails = () => {
                 <>
                   <div className="space-y-4">
                   {reviews.map((review, index) => (
-                    <div key={index} className="p-4 bg-white/[0.04] border border-white/[0.08] hover:border-white/[0.15] rounded-xl transition-colors">
+                    <div key={index} className="p-4 bg-white/[0.04] border border-white/[0.11] hover:border-white/[0.15] rounded-xl transition-colors">
                       <div className="flex items-center gap-3 mb-3">
                         <img
                           src={review.user?.images?.jpg?.image_url || 'https://via.placeholder.com/40'}
@@ -668,7 +668,7 @@ const AnimeDetails = () => {
             <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
 
             {/* Recommendations Section */}
-            <section className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6">
+            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
                 You Might Also Like
               </h2>

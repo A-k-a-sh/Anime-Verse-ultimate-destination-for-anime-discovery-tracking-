@@ -9,7 +9,7 @@ const NotFound = () => {
       <div className="w-[24rem] h-[24rem] bg-secondary/15 rounded-full blur-[150px] pointer-events-none absolute top-1/2 right-1/3 translate-x-1/2 -translate-y-1/2 -z-10" />
       <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:28px_28px] pointer-events-none -z-10" />
 
-      <div className="relative overflow-hidden text-center max-w-lg w-full bg-[#0B0C15]/85 backdrop-blur-2xl rounded-3xl border border-white/[0.08] shadow-2xl p-10 sm:p-14">
+      <div className="relative overflow-hidden text-center max-w-lg w-full bg-[#141728]/60 backdrop-blur-xl rounded-3xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-10 sm:p-14">
         <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
         <span className="inline-block px-3.5 py-1 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-extrabold uppercase tracking-widest mb-4">
           Lost in the Multiverse
