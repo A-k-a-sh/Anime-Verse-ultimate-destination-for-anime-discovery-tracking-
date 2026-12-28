@@ -90,8 +90,17 @@ const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const mangaImageProxyLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000, // 1 minute
+  max: 600, // Dedicated high limit for manga page image proxying
+  message: 'Too many image proxy requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 app.use('/api/', readApiLimiter);
 app.use('/api/', writeApiLimiter);
+app.use('/api/manga/proxy-image', mangaImageProxyLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
 

@@ -1,3 +1,5 @@
+const dns = require('dns').promises;
+const net = require('net');
 const Manga = require('../models/Manga');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
@@ -693,28 +695,141 @@ class ConcurrencyLimiter {
 
 const cdnLimiter = new ConcurrencyLimiter(6);
 
+const ALLOWED_MANGA_CDN_SUFFIXES = [
+  'mangadex.org',
+  'mangadex.network',
+  'mangapill.com',
+  'readdetectiveconan.com'
+];
+
+const MAX_PROXY_REDIRECTS = 3;
+
+const isAllowedCdnHostname = (hostname) => {
+  if (!hostname || typeof hostname !== 'string') return false;
+  const normalized = hostname.toLowerCase().replace(/\.$/, '');
+  return ALLOWED_MANGA_CDN_SUFFIXES.some(
+    (suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`)
+  );
+};
+
+const isPrivateOrReservedIpv4 = (ip) => {
+  const parts = ip.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => Number.isNaN(n) || n < 0 || n > 255)) {
+    return true;
+  }
+  const [a, b, c] = parts;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+  if (a === 169 && b === 254) return true; // link-local / cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC 1918
+  if (a === 192 && b === 0 && (c === 0 || c === 2)) return true;
+  if (a === 192 && b === 168) return true; // RFC 1918
+  if (a === 198 && (b === 18 || b === 19)) return true;
+  if (a === 198 && b === 51 && c === 100) return true;
+  if (a === 203 && b === 0 && c === 113) return true;
+  if (a >= 224) return true; // multicast & reserved
+  return false;
+};
+
+const isPrivateOrReservedIp = (ip) => {
+  if (!ip || typeof ip !== 'string') return true;
+  const clean = ip.toLowerCase();
+  const family = net.isIP(clean);
+  if (family === 4) {
+    return isPrivateOrReservedIpv4(clean);
+  }
+  if (family === 6) {
+    if (clean === '::' || clean === '::1') return true;
+    if (clean.startsWith('::ffff:')) {
+      const mapped = clean.slice(7);
+      if (net.isIP(mapped) === 4) {
+        return isPrivateOrReservedIpv4(mapped);
+      }
+      return true;
+    }
+    if (/^(fc|fd)/.test(clean)) return true; // unique local
+    if (/^fe[89ab]/.test(clean)) return true; // link-local
+    if (clean.startsWith('ff')) return true; // multicast
+    if (clean.startsWith('2001:db8:')) return true; // documentation
+    return false;
+  }
+  return true;
+};
+
+const getTrustedRefererForHost = (hostname) => {
+  const normalized = (hostname || '').toLowerCase();
+  if (normalized === 'mangadex.org' || normalized.endsWith('.mangadex.org') || normalized.endsWith('.mangadex.network')) {
+    return 'https://mangadex.org/';
+  }
+  return 'https://mangapill.com/';
+};
+
+const validateMangaImageUrl = async (rawUrl) => {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    return { ok: false, status: 400, message: 'Invalid URL format' };
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    return { ok: false, status: 400, message: 'Invalid URL protocol' };
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    return { ok: false, status: 400, message: 'URL credentials are not allowed' };
+  }
+
+  const hostname = parsedUrl.hostname.toLowerCase();
+  if (net.isIP(hostname)) {
+    return { ok: false, status: 403, message: 'Direct IP addresses are not allowed' };
+  }
+
+  if (!isAllowedCdnHostname(hostname)) {
+    return { ok: false, status: 403, message: 'Image host is not in the allowed CDN list' };
+  }
+
+  let addresses;
+  try {
+    addresses = await dns.lookup(hostname, { all: true, verbatim: true });
+  } catch {
+    return { ok: false, status: 502, message: 'Failed to resolve image host' };
+  }
+
+  if (!addresses || addresses.length === 0) {
+    return { ok: false, status: 502, message: 'No DNS records found for image host' };
+  }
+
+  for (const entry of addresses) {
+    if (isPrivateOrReservedIp(entry.address)) {
+      return { ok: false, status: 403, message: 'Resolved IP address is not allowed' };
+    }
+  }
+
+  return { ok: true, parsedUrl };
+};
+
 // @desc    Zero-storage streaming proxy for protected manga CDN images
 // @route   GET /api/manga/proxy-image
 // @access  Public
 const proxyMangaImage = async (req, res, next) => {
   try {
-    const { url, referer } = req.query;
+    const { url } = req.query;
 
-    if (!url) {
+    if (!url || typeof url !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Image URL is required'
       });
     }
 
-    // Security check: validate protocol
-    try {
-      const parsedUrl = new URL(url);
-      if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
-        return res.status(400).json({ success: false, message: 'Invalid URL protocol' });
-      }
-    } catch {
-      return res.status(400).json({ success: false, message: 'Invalid URL format' });
+    // SSRF check: enforce protocol, CDN hostname allowlist, and non-private resolved IPs
+    const initialValidation = await validateMangaImageUrl(url);
+    if (!initialValidation.ok) {
+      return res.status(initialValidation.status).json({
+        success: false,
+        message: initialValidation.message
+      });
     }
 
     // Wrap upstream fetch & streaming in cdnLimiter (max 6 parallel upstream connections)
@@ -736,43 +851,87 @@ const proxyMangaImage = async (req, res, next) => {
           res.on('error', finish);
 
           try {
+            let currentUrl = initialValidation.parsedUrl;
             let upstreamResponse = null;
-            let attempts = 0;
-            const maxAttempts = 2;
+            let redirects = 0;
 
-            while (attempts < maxAttempts) {
-              attempts++;
-              const controller = new AbortController();
-              const timeoutId = setTimeout(() => controller.abort(), 12000);
+            while (true) {
+              let attempts = 0;
+              const maxAttempts = 2;
 
-              try {
-                upstreamResponse = await fetch(url, {
-                  signal: controller.signal,
-                  headers: {
-                    'User-Agent':
-                      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                    'Referer': referer || 'https://mangapill.com/',
-                    'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+              while (attempts < maxAttempts) {
+                attempts++;
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 12000);
+
+                try {
+                  upstreamResponse = await fetch(currentUrl.toString(), {
+                    signal: controller.signal,
+                    redirect: 'manual',
+                    headers: {
+                      'User-Agent':
+                        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                      'Referer': getTrustedRefererForHost(currentUrl.hostname),
+                      'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
+                    }
+                  });
+                  clearTimeout(timeoutId);
+
+                  // If upstream CDN throttled with 429 or 503, pause and retry once
+                  if ((upstreamResponse.status === 429 || upstreamResponse.status === 503) && attempts < maxAttempts) {
+                    console.warn(`[ProxyLimiter] Upstream CDN returned ${upstreamResponse.status} for ${currentUrl.hostname}, retrying in 400ms...`);
+                    await new Promise((r) => setTimeout(r, 400));
+                    continue;
                   }
-                });
-                clearTimeout(timeoutId);
 
-                // If upstream CDN throttled with 429 or 503, pause and retry once
-                if ((upstreamResponse.status === 429 || upstreamResponse.status === 503) && attempts < maxAttempts) {
-                  console.warn(`[ProxyLimiter] Upstream CDN returned ${upstreamResponse.status} for ${url}, retrying in 400ms...`);
-                  await new Promise((r) => setTimeout(r, 400));
-                  continue;
+                  break;
+                } catch (fetchErr) {
+                  clearTimeout(timeoutId);
+                  if (attempts < maxAttempts) {
+                    await new Promise((r) => setTimeout(r, 400));
+                    continue;
+                  }
+                  throw fetchErr;
                 }
-
-                break;
-              } catch (fetchErr) {
-                clearTimeout(timeoutId);
-                if (attempts < maxAttempts) {
-                  await new Promise((r) => setTimeout(r, 400));
-                  continue;
-                }
-                throw fetchErr;
               }
+
+              // Revalidate redirects against allowlist and DNS IP checks
+              if (upstreamResponse && upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+                const location = upstreamResponse.headers.get('location');
+                if (!location || redirects >= MAX_PROXY_REDIRECTS) {
+                  if (!res.headersSent) {
+                    res.status(502).send('Too many or invalid upstream redirects');
+                  }
+                  return finish();
+                }
+
+                let nextUrlStr;
+                try {
+                  nextUrlStr = new URL(location, currentUrl).toString();
+                } catch {
+                  if (!res.headersSent) {
+                    res.status(502).send('Invalid upstream redirect location');
+                  }
+                  return finish();
+                }
+
+                const redirectValidation = await validateMangaImageUrl(nextUrlStr);
+                if (!redirectValidation.ok) {
+                  if (!res.headersSent) {
+                    res.status(redirectValidation.status).json({
+                      success: false,
+                      message: redirectValidation.message
+                    });
+                  }
+                  return finish();
+                }
+
+                currentUrl = redirectValidation.parsedUrl;
+                redirects++;
+                continue;
+              }
+
+              break;
             }
 
             if (!upstreamResponse || !upstreamResponse.ok) {
