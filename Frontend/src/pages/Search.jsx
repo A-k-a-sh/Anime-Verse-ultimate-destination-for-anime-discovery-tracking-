@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import { mangaService } from '../services/mangaService';
@@ -71,8 +71,17 @@ const Search = () => {
   // In-Page Filter States
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [sortBy, setSortBy] = useState('popularity'); // 'popularity' | 'score' | 'start_date' | 'title'
-  const [formatFilter, setFormatFilter] = useState(''); // '' | 'tv' | 'movie' | 'ova' (or manga types)
+  const [animeFormatFilter, setAnimeFormatFilter] = useState(''); // '' | 'tv' | 'movie' | 'ova' | 'special'
+  const [mangaFormatFilter, setMangaFormatFilter] = useState(''); // '' | 'manga' | 'novel' | 'manhwa'
   const [statusFilter, setStatusFilter] = useState(''); // '' | 'airing' | 'complete'
+
+  const formatFilter = activeTab === 'anime' ? animeFormatFilter : mangaFormatFilter;
+  const setFormatFilter = (val) => {
+    if (activeTab === 'anime') setAnimeFormatFilter(val);
+    else setMangaFormatFilter(val);
+  };
+
+  const searchRequestIdRef = useRef(0);
 
   // Anime Pagination States
   const [animeResults, setAnimeResults] = useState([]);
@@ -105,6 +114,8 @@ const Search = () => {
       return;
     }
 
+    const requestId = ++searchRequestIdRef.current;
+
     const fetchSearchResults = async () => {
       try {
         setInitialLoading(true);
@@ -115,7 +126,7 @@ const Search = () => {
           page: 1,
           limit: 24,
           order_by: sortBy,
-          type: formatFilter,
+          type: animeFormatFilter,
           status: statusFilter,
         };
 
@@ -123,45 +134,62 @@ const Search = () => {
           page: 1,
           limit: 24,
           order_by: sortBy,
-          type: formatFilter,
+          type: mangaFormatFilter,
           status: statusFilter,
         };
 
-        const [animeRes, mangaRes] = await Promise.all([
+        const [animeOutcome, mangaOutcome] = await Promise.allSettled([
           animeService.search(query, animeFilters),
           mangaService.search(query, mangaFilters),
         ]);
 
+        if (searchRequestIdRef.current !== requestId) return;
+
         // Process Anime Results
+        const animeRes = animeOutcome.status === 'fulfilled' ? animeOutcome.value : null;
         if (animeRes?.success && Array.isArray(animeRes.data)) {
           setAnimeResults(animeRes.data);
           setAnimeHasNextPage(Boolean(animeRes.pagination?.has_next_page));
           setAnimeTotal(animeRes.pagination?.total_items || animeRes.data.length);
         } else {
+          if (animeOutcome.status === 'rejected') {
+            console.error('Error searching anime:', animeOutcome.reason);
+          }
           setAnimeResults([]);
           setAnimeHasNextPage(false);
           setAnimeTotal(0);
         }
 
         // Process Manga Results
+        const mangaRes = mangaOutcome.status === 'fulfilled' ? mangaOutcome.value : null;
         if (mangaRes?.success && Array.isArray(mangaRes.data)) {
           setMangaResults(mangaRes.data);
           setMangaHasNextPage(Boolean(mangaRes.pagination?.has_next_page));
           setMangaTotal(mangaRes.pagination?.total_items || mangaRes.data.length);
         } else {
+          if (mangaOutcome.status === 'rejected') {
+            console.error('Error searching manga:', mangaOutcome.reason);
+          }
           setMangaResults([]);
           setMangaHasNextPage(false);
           setMangaTotal(0);
         }
       } catch (error) {
-        console.error('Error performing search:', error);
+        if (searchRequestIdRef.current === requestId) {
+          console.error('Error performing search:', error);
+        }
       } finally {
-        setInitialLoading(false);
+        if (searchRequestIdRef.current === requestId) {
+          setInitialLoading(false);
+        }
       }
     };
 
     fetchSearchResults();
-  }, [query, sortBy, formatFilter, statusFilter]);
+    return () => {
+      searchRequestIdRef.current += 1;
+    };
+  }, [query, sortBy, animeFormatFilter, mangaFormatFilter, statusFilter]);
 
   // Handle in-page search submission
   const handleSearchSubmit = (e) => {
