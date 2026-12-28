@@ -4,6 +4,7 @@ const Manga = require('../models/Manga');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
+const escapeRegex = require('../utils/escapeRegex');
 const mangaContentService = require('../services/mangaContentService');
 
 // Short-lived in-memory cache for text search responses (prevents StrictMode/repeat calls from draining AniList quota)
@@ -104,11 +105,12 @@ const searchManga = async (req, res, next) => {
     const query = {};
 
     if (trimmedQ) {
+      const safeQ = escapeRegex(trimmedQ);
       query.$or = [
-        { title: { $regex: trimmedQ, $options: 'i' } },
-        { titleEnglish: { $regex: trimmedQ, $options: 'i' } },
-        { titleRomaji: { $regex: trimmedQ, $options: 'i' } },
-        { titleJapanese: { $regex: trimmedQ, $options: 'i' } }
+        { title: { $regex: safeQ, $options: 'i' } },
+        { titleEnglish: { $regex: safeQ, $options: 'i' } },
+        { titleRomaji: { $regex: safeQ, $options: 'i' } },
+        { titleJapanese: { $regex: safeQ, $options: 'i' } }
       ];
     }
 
@@ -121,18 +123,18 @@ const searchManga = async (req, res, next) => {
       } else if (s === 'upcoming' || s === 'not yet published') {
         query.status = { $in: ['Upcoming', 'Not yet published'] };
       } else {
-        query.status = new RegExp(`^${status}$`, 'i');
+        query.status = new RegExp(`^${escapeRegex(status)}$`, 'i');
       }
     }
 
     if (type) {
-      query.type = new RegExp(`^${type}$`, 'i');
+      query.type = new RegExp(`^${escapeRegex(type)}$`, 'i');
     }
 
     if (genreParam) {
       const genreList = genreParam.split(',').map(resolveGenreName).filter(Boolean);
       if (genreList.length > 0) {
-        query.genres = { $all: genreList.map(g => new RegExp(`^${g}$`, 'i')) };
+        query.genres = { $all: genreList.map(g => new RegExp(`^${escapeRegex(g)}$`, 'i')) };
       }
     } else if (adult === 'only_adult') {
       query.genres = { $in: [/^hentai$/i, /^ecchi$/i] };

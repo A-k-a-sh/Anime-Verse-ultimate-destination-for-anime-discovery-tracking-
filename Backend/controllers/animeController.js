@@ -2,6 +2,7 @@ const Anime = require('../models/Anime');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
+const escapeRegex = require('../utils/escapeRegex');
 
 // Short-lived in-memory cache for text search responses (prevents StrictMode/repeat calls from draining AniList quota)
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -47,7 +48,7 @@ const getAllAnime = async (req, res, next) => {
     
     if (genre) {
       const genres = genre.split(',').map(resolveGenreName).filter(Boolean);
-      query.genres = { $in: genres.map(g => new RegExp(`^${g.trim()}$`, 'i')) };
+      query.genres = { $in: genres.map(g => new RegExp(`^${escapeRegex(g.trim())}$`, 'i')) };
     }
     
     if (year) query.year = parseInt(year);
@@ -61,14 +62,15 @@ const getAllAnime = async (req, res, next) => {
       } else if (s === 'upcoming' || s === 'not yet aired') {
         query.status = { $in: ['Upcoming', 'Not yet aired'] };
       } else {
-        query.status = new RegExp(`^${status}$`, 'i');
+        query.status = new RegExp(`^${escapeRegex(status)}$`, 'i');
       }
     }
     if (search) {
+      const safeSearch = escapeRegex(search);
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { titleEnglish: { $regex: search, $options: 'i' } },
-        { titleJapanese: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { titleEnglish: { $regex: safeSearch, $options: 'i' } },
+        { titleJapanese: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -230,11 +232,12 @@ const searchAnime = async (req, res, next) => {
     const query = {};
 
     if (trimmedQ) {
+      const safeQ = escapeRegex(trimmedQ);
       query.$or = [
-        { title: { $regex: trimmedQ, $options: 'i' } },
-        { titleEnglish: { $regex: trimmedQ, $options: 'i' } },
-        { titleRomaji: { $regex: trimmedQ, $options: 'i' } },
-        { titleJapanese: { $regex: trimmedQ, $options: 'i' } }
+        { title: { $regex: safeQ, $options: 'i' } },
+        { titleEnglish: { $regex: safeQ, $options: 'i' } },
+        { titleRomaji: { $regex: safeQ, $options: 'i' } },
+        { titleJapanese: { $regex: safeQ, $options: 'i' } }
       ];
     }
 
@@ -247,20 +250,20 @@ const searchAnime = async (req, res, next) => {
       } else if (s === 'upcoming' || s === 'not yet aired') {
         query.status = { $in: ['Upcoming', 'Not yet aired'] };
       } else {
-        query.status = new RegExp(`^${status}$`, 'i');
+        query.status = new RegExp(`^${escapeRegex(status)}$`, 'i');
       }
     }
 
     if (genreParam) {
       const genreList = genreParam.split(',').map(resolveGenreName).filter(Boolean);
       if (genreList.length > 0) {
-        query.genres = { $all: genreList.map(g => new RegExp(`^${g}$`, 'i')) };
+        query.genres = { $all: genreList.map(g => new RegExp(`^${escapeRegex(g)}$`, 'i')) };
       }
     }
 
     if (type) {
       // Note: AniList transformAnimeData stores media.format (TV, MOVIE, OVA, etc.) in rating
-      query.rating = new RegExp(`^${type.trim()}$`, 'i');
+      query.rating = new RegExp(`^${escapeRegex(type.trim())}$`, 'i');
     }
 
     if (rating) {
@@ -270,7 +273,7 @@ const searchAnime = async (req, res, next) => {
           { genres: { $regex: 'hentai', $options: 'i' } }
         ];
       } else {
-        query.rating = { $regex: `^${rating.trim()}\\b`, $options: 'i' };
+        query.rating = { $regex: `^${escapeRegex(rating.trim())}\\b`, $options: 'i' };
       }
     }
 

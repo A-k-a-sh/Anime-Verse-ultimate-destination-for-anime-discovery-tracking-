@@ -9,6 +9,7 @@ const {
   deleteMultipleImages
 } = require('../services/cloudinaryService');
 const { sanitizePulseHtml } = require('../utils/sanitizeHtml');
+const escapeRegex = require('../utils/escapeRegex');
 
 /**
  * Helper to generate a clean, URL-safe unique slug
@@ -96,11 +97,11 @@ const getAllPulses = async (req, res) => {
     }
 
     if (search && search.trim()) {
-      const trimmed = search.trim();
+      const safeSearch = escapeRegex(search.trim());
       query.$or = [
-        { title: { $regex: trimmed, $options: 'i' } },
-        { excerpt: { $regex: trimmed, $options: 'i' } },
-        { tags: { $regex: trimmed, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { excerpt: { $regex: safeSearch, $options: 'i' } },
+        { tags: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
