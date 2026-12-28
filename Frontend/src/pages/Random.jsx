@@ -66,7 +66,8 @@ const Random = () => {
     );
   }
 
-  const backdropUrl = anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
+  const hasBanner = Boolean(anime.bannerImage);
+  const backdropUrl = anime.bannerImage || anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
   const synopsis = anime.synopsis || 'No synopsis available.';
 
   return (
@@ -76,7 +77,7 @@ const Random = () => {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
           {backdropUrl && (
             <div
-              className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
+              className={`absolute inset-0 bg-cover bg-center bg-no-repeat ${hasBanner ? 'scale-105' : 'scale-110 blur-md opacity-45'}`}
               style={{ backgroundImage: `url(${backdropUrl})` }}
             >
               <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/85 to-dark-100/60" />
