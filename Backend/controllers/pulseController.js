@@ -63,14 +63,16 @@ const getAllPulses = async (req, res) => {
 
     const query = {};
 
-    // Status filter - only allow drafts if author is viewing their own
+    // Status filter - only allow drafts if authenticated author is viewing their own
     if (status === 'draft') {
       if (!req.user || (author && req.user._id.toString() !== author.toString())) {
         return res.status(403).json({ success: false, message: 'Not authorized to view drafts' });
       }
       query.status = 'draft';
+      query.author = req.user._id;
     } else if (status === 'all' && req.user && author && req.user._id.toString() === author.toString()) {
       // Allow author to see all their own pulses
+      query.author = req.user._id;
     } else {
       query.status = 'published';
     }
@@ -87,7 +89,7 @@ const getAllPulses = async (req, res) => {
       query['relatedMedia.type'] = mediaType;
     }
 
-    if (author) {
+    if (author && !query.author) {
       if (mongoose.Types.ObjectId.isValid(author)) {
         query.author = author;
       }
@@ -172,22 +174,22 @@ const getPulseBySlug = async (req, res) => {
   try {
     const { slug } = req.params;
 
-    const pulse = await Pulse.findOneAndUpdate(
-      { slug },
-      { $inc: { views: 1 } },
-      { new: true }
-    ).populate('author', 'username avatar createdAt favoriteGenres');
+    const pulse = await Pulse.findOne({ slug })
+      .populate('author', 'username avatar createdAt favoriteGenres');
 
     if (!pulse) {
       return res.status(404).json({ success: false, message: 'Pulse not found' });
     }
 
-    // If draft, only author can view
+    // If draft, verify author authorization BEFORE incrementing view count
     if (pulse.status === 'draft') {
       if (!req.user || !pulse.author._id.equals(req.user._id)) {
         return res.status(403).json({ success: false, message: 'This Pulse is still an unpublished draft' });
       }
     }
+
+    // Increment views only for authorized views
+    await Pulse.updateOne({ _id: pulse._id }, { $inc: { views: 1 } });
 
     const currentUserId = req.user?._id?.toString();
     let userVote = null;
@@ -198,6 +200,7 @@ const getPulseBySlug = async (req, res) => {
     }
 
     const pulseObj = pulse.toObject();
+    pulseObj.views = (pulseObj.views || 0) + 1;
     pulseObj.upvoteCount = (pulse.upvotes || []).length;
     pulseObj.downvoteCount = (pulse.downvotes || []).length;
     pulseObj.userVote = userVote;
