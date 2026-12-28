@@ -27,28 +27,35 @@ app.use(helmet({
   contentSecurityPolicy: false,
 }));
 
-// CORS configuration - Allow all origins in production
+// CORS configuration - explicit origin allowlist (supports comma-separated FRONTEND_URL / ALLOWED_ORIGINS)
+const configuredOrigins = [
+  ...(process.env.FRONTEND_URL || '').split(','),
+  ...(process.env.ALLOWED_ORIGINS || '').split(',')
+]
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+if (process.env.NODE_ENV !== 'production') {
+  configuredOrigins.push('http://localhost:5173', 'http://localhost:3000', 'http://127.0.0.1:5173');
+}
+
+const allowedOriginSet = new Set(configuredOrigins);
+
 app.use(cors({
-  origin: true, // Allow all origins
+  origin: (origin, callback) => {
+    // Allow non-browser requests with no Origin header (e.g., curl, health checks, server-to-server)
+    if (!origin) return callback(null, true);
+    const normalized = origin.trim().replace(/\/+$/, '');
+    if (allowedOriginSet.has(normalized)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
   optionsSuccessStatus: 200,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept']
 }));
-
-// Additional CORS headers middleware
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS, PATCH');
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-  res.header('Access-Control-Allow-Credentials', 'true');
-  
-  // Handle preflight requests
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
 
 // Rate limiting - separate limits for reads, writes, and auth
 const shouldSkipApiLimit = (req) => {
