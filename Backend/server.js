@@ -17,6 +17,7 @@ const watchlistRoutes = require('./routes/watchlistRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const commentRoutes = require('./routes/commentRoutes');
 const pulseRoutes = require('./routes/pulseRoutes');
+const listRoutes = require('./routes/listRoutes');
 
 // Initialize express app
 const app = express();
@@ -193,7 +194,8 @@ app.get('/', async (req, res) => {
       watchlist: '/api/watchlist',
       reviews: '/api/reviews',
       comments: '/api/comments',
-      pulses: '/api/pulses'
+      pulses: '/api/pulses',
+      lists: '/api/lists'
     },
     sampleEndpoints: {
       topAnime: '/api/anime/top',
@@ -213,6 +215,7 @@ app.use('/api/watchlist', watchlistRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/pulses', pulseRoutes);
+app.use('/api/lists', listRoutes);
 
 // 404 handler
 app.use((req, res) => {
