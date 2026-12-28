@@ -640,9 +640,9 @@ const mangaContentService = {
     const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
     let result = dexResult;
 
-    // 2b. Adult oneshot/doujin fast-path: ONLY use nhentai v2 / HentaiEra when the title is not known to be a multi-chapter series
-    //     (prevents matching a single random uploaded chapter of a 60+ ch pornhwa as "Chapter 1")
-    const allowSingleGalleryAdult = isAdultTitle && (!knownChapters || knownChapters <= 1);
+    // 2b. Adult oneshot/doujin fast-path: ONLY use nhentai v2 / HentaiEra for confirmed 1-chapter oneshots/doujinshi
+    //     (prevents matching a single random chapter of an ongoing/unknown-count or multi-chapter series as "Chapter 1")
+    const allowSingleGalleryAdult = isAdultTitle && knownChapters === 1;
     if (allowSingleGalleryAdult && (!result || !result.chapters || result.chapters.length === 0)) {
       console.log(`[mangaContentService] Adult oneshot fast-path: checking nhentai v2 for "${mangaTitle}"...`);
       const nhResult = await fetchFromNHentai(metaTitles);
