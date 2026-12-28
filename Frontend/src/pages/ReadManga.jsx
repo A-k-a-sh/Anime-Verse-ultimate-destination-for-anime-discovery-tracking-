@@ -458,7 +458,7 @@ const ReadManga = () => {
   if (error || !chapterPayload) {
     return (
       <div className={`min-h-screen flex items-center justify-center p-4 ${themeBgClasses}`}>
-        <div className="max-w-md w-full p-8 rounded-2xl bg-dark-200/80 backdrop-blur-xl border border-white/10 text-center shadow-2xl">
+        <div className="max-w-md w-full p-8 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] text-center shadow-2xl">
           <ExclamationTriangleIcon className="w-12 h-12 text-amber-500 mx-auto mb-3" />
           <h2 className="text-xl font-bold text-white mb-2">Chapter Not Available</h2>
           <p className="text-xs text-gray-400 mb-6 leading-relaxed">
@@ -467,7 +467,7 @@ const ReadManga = () => {
           <div className="flex items-center justify-center gap-3">
             <button
               onClick={() => navigate(`/manga/${id}`)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-dark-300 hover:bg-dark-100 text-gray-200 text-xs font-semibold border border-white/10 transition-colors"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 text-xs font-semibold border border-white/[0.08] hover:border-purple-500/40 transition-colors"
             >
               <ArrowLeftIcon className="w-4 h-4" />
               <span>Back to Manga</span>

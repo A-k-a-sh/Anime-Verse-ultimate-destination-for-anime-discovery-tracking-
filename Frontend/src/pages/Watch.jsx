@@ -445,7 +445,7 @@ const Watch = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-100">
+      <div className="min-h-screen flex items-center justify-center bg-[#06070D]">
         <div className="flex flex-col items-center gap-3">
           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
           <p className="text-gray-400 text-sm font-medium">Loading Anime Stream...</p>
@@ -456,8 +456,8 @@ const Watch = () => {
 
   if (error || !anime) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-100 px-4">
-        <div className="text-center max-w-md bg-dark-200/80 backdrop-blur-xl p-8 rounded-2xl border border-white/10">
+      <div className="min-h-screen flex items-center justify-center bg-[#06070D] px-4">
+        <div className="text-center max-w-md bg-[#0B0C15]/80 backdrop-blur-xl p-8 rounded-2xl border border-white/[0.08]">
           <InformationCircleIcon className="w-12 h-12 text-primary mx-auto mb-3" />
           <h2 className="text-xl font-bold text-white mb-2">Anime Not Found</h2>
           <p className="text-gray-400 text-sm mb-6">
@@ -480,7 +480,7 @@ const Watch = () => {
   const shouldTruncate = synopsis.length > 320;
 
   return (
-    <div className="min-h-screen bg-dark-100 text-gray-100 pb-16">
+    <div className="min-h-screen bg-[#06070D] text-gray-100 pb-16">
       {/* Lights-Off Cinema Backdrop */}
       <CinemaOverlay isLightsOff={isLightsOff} onClose={() => setIsLightsOff(false)} />
 
@@ -616,7 +616,7 @@ const Watch = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
               <div className="lg:col-span-8 space-y-6">
                 {/* Anime Details Card */}
-                <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10">
+                <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.08]">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h1 className="text-2xl sm:text-3xl font-bold text-white">
                       {title}
@@ -636,17 +636,17 @@ const Watch = () => {
                   {/* Metadata Tags */}
                   <div className="flex flex-wrap gap-2 mb-4 text-xs">
                     {anime.year && (
-                      <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                         📅 {anime.year}
                       </span>
                     )}
                     {anime.status && (
-                      <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                         📺 {anime.status}
                       </span>
                     )}
                     {totalEpisodes && (
-                      <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                         🎞️ {totalEpisodes} episodes
                       </span>
                     )}
@@ -823,7 +823,7 @@ const Watch = () => {
               </div>
 
               {/* Anime Meta Details Card */}
-              <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 space-y-4">
+              <div className="bg-[#0B0C15]/80 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.08] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h1 className="text-xl sm:text-2xl font-bold text-white">
                     {title}
@@ -843,17 +843,17 @@ const Watch = () => {
                 {/* Tags */}
                 <div className="flex flex-wrap gap-2 text-xs">
                   {anime.year && (
-                    <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                       📅 {anime.year}
                     </span>
                   )}
                   {anime.status && (
-                    <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                       📺 {anime.status}
                     </span>
                   )}
                   {totalEpisodes && (
-                    <span className="px-2.5 py-1 bg-dark-100 rounded text-gray-300">
+                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.08] rounded text-gray-300">
                       🎞️ {totalEpisodes} episodes
                     </span>
                   )}

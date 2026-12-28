@@ -115,7 +115,7 @@ const PulseDetail = () => {
   if (errorMsg || !pulse) {
     return (
       <div className="min-h-[60vh] max-w-2xl mx-auto px-4 py-20 text-center">
-        <div className="p-4 rounded-2xl bg-dark-200 border border-white/10 text-primary w-16 h-16 mx-auto flex items-center justify-center mb-4">
+        <div className="p-4 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] text-primary w-16 h-16 mx-auto flex items-center justify-center mb-4">
           <BoltIcon className="w-8 h-8" />
         </div>
         <h2 className="text-2xl font-black text-white mb-2">Pulse Not Found</h2>
@@ -219,7 +219,7 @@ const PulseDetail = () => {
           {isAuthor && (
             <Link
               to={`/pulse/edit/${pulse._id}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-dark-200 hover:bg-dark-300 border border-white/10 text-xs font-bold text-gray-200 hover:text-white transition-all shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.15] text-xs font-bold text-gray-200 hover:text-white transition-all shadow-sm"
             >
               <PencilSquareIcon className="w-4 h-4 text-primary" />
               <span>Edit Pulse</span>
@@ -233,7 +233,7 @@ const PulseDetail = () => {
               onClick={handleToggleComments}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all shadow-sm ${
                 pulse.commentsEnabled
-                  ? 'bg-dark-200 hover:bg-dark-300 text-gray-300 hover:text-white border-white/10'
+                  ? 'bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border-white/[0.08] hover:border-white/[0.15]'
                   : 'bg-rose-500/20 text-rose-300 border-rose-500/30'
               }`}
               title={pulse.commentsEnabled ? 'Lock comments' : 'Unlock comments'}
@@ -327,7 +327,7 @@ const PulseDetail = () => {
             <button
               type="button"
               onClick={handleShare}
-              className="p-2.5 rounded-2xl bg-dark-200 hover:bg-dark-300 border border-white/10 text-gray-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold shadow-sm"
+              className="p-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-white/[0.15] text-gray-300 hover:text-white transition-all flex items-center gap-1.5 text-xs font-semibold shadow-sm"
               title="Copy link to clipboard"
             >
               {copiedLink ? (
@@ -356,7 +356,7 @@ const PulseDetail = () => {
 
       {/* Linked Anime / Manga Catalog Banner */}
       {primaryMedia && (
-        <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-dark-200 via-dark-200/90 to-dark-100 border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+        <div className="mb-8 p-4 sm:p-5 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] hover:border-white/[0.15] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl transition-colors">
           <div className="flex items-center gap-3 min-w-0">
             {primaryMedia.imageUrl ? (
               <img
@@ -365,7 +365,7 @@ const PulseDetail = () => {
                 className="w-12 h-16 rounded-xl object-cover shadow-md flex-shrink-0"
               />
             ) : (
-              <div className="w-12 h-16 rounded-xl bg-dark-100 border border-white/10 flex items-center justify-center flex-shrink-0">
+              <div className="w-12 h-16 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center flex-shrink-0">
                 {primaryMedia.type === 'anime' ? <FilmIcon className="w-6 h-6 text-primary" /> : <BookOpenIcon className="w-6 h-6 text-secondary" />}
               </div>
             )}
@@ -388,7 +388,7 @@ const PulseDetail = () => {
 
       {/* Featured Cover Image */}
       {pulse.coverImage?.url && (
-        <div className="mb-10 rounded-3xl overflow-hidden border border-white/10 shadow-2xl aspect-[21/9] max-h-[440px] bg-dark-100">
+        <div className="mb-10 rounded-3xl overflow-hidden border border-white/[0.08] shadow-2xl aspect-[21/9] max-h-[440px] bg-black/40">
           <img
             src={pulse.coverImage.url}
             alt={pulse.title}
@@ -405,7 +405,7 @@ const PulseDetail = () => {
       />
 
       {/* Author Bio Footer Card */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-dark-200/80 border border-white/10 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left mb-16 shadow-xl">
+      <div className="p-6 sm:p-8 rounded-3xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left mb-16 shadow-xl">
         <img
           src={pulse.author?.avatar || `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(pulse.author?.username || 'O')}`}
           alt={pulse.author?.username}

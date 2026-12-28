@@ -128,7 +128,7 @@ const MyPulses = () => {
             className={`px-4 py-1.5 rounded-xl text-xs font-bold capitalize transition-all border ${
               activeTab === tab
                 ? 'bg-white text-dark-100 border-white shadow-md'
-                : 'bg-dark-200/60 text-gray-400 hover:text-white border-white/10'
+                : 'bg-white/[0.04] text-gray-400 hover:text-white border-white/[0.08] hover:border-white/[0.15]'
             }`}
           >
             {tab}
@@ -150,9 +150,9 @@ const MyPulses = () => {
           <p className="text-sm text-gray-400">Loading your Pulses...</p>
         </div>
       ) : pulses.length === 0 ? (
-        <div className="py-20 px-4 rounded-3xl bg-dark-200/30 border border-dashed border-white/10 text-center">
+        <div className="py-20 px-4 rounded-3xl bg-[#0B0C15]/60 border border-dashed border-white/[0.08] text-center">
           <div className="max-w-sm mx-auto flex flex-col items-center gap-3">
-            <div className="p-4 rounded-2xl bg-dark-100 border border-white/10 text-primary">
+            <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/[0.08] text-primary">
               <BoltIcon className="w-8 h-8" />
             </div>
             <h3 className="text-base font-bold text-white">No {activeTab !== 'all' ? activeTab : ''} Pulses found</h3>
@@ -172,7 +172,7 @@ const MyPulses = () => {
           {pulses.map((pulse) => (
             <div
               key={pulse._id}
-              className="p-4 rounded-2xl bg-dark-200/60 border border-white/10 hover:border-white/20 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+              className="p-4 rounded-2xl bg-[#0B0C15]/80 backdrop-blur-xl border border-white/[0.08] hover:border-white/[0.15] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               {/* Pulse Details */}
               <div className="flex items-center gap-4 min-w-0">
@@ -183,7 +183,7 @@ const MyPulses = () => {
                     className="w-16 h-12 rounded-xl object-cover flex-shrink-0 border border-white/10"
                   />
                 ) : (
-                  <div className="w-16 h-12 rounded-xl bg-dark-100 border border-white/10 flex items-center justify-center text-primary font-bold text-xs flex-shrink-0">
+                  <div className="w-16 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-primary font-bold text-xs flex-shrink-0">
                     ⚡
                   </div>
                 )}
@@ -230,7 +230,7 @@ const MyPulses = () => {
                   title={pulse.commentsEnabled ? 'Lock comments' : 'Unlock comments'}
                   className={`p-2 rounded-xl border text-xs transition-colors ${
                     pulse.commentsEnabled
-                      ? 'bg-dark-100 text-gray-300 hover:text-white border-white/10'
+                      ? 'bg-white/[0.04] text-gray-300 hover:text-white border-white/[0.08] hover:border-white/[0.15]'
                       : 'bg-rose-500/20 text-rose-400 border-rose-500/30'
                   }`}
                 >
@@ -240,7 +240,7 @@ const MyPulses = () => {
                 {/* Edit Button */}
                 <Link
                   to={`/pulse/edit/${pulse._id}`}
-                  className="p-2 rounded-xl bg-dark-100 hover:bg-dark-300 text-gray-300 hover:text-white border border-white/10 transition-colors"
+                  className="p-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-gray-300 hover:text-white border border-white/[0.08] hover:border-white/[0.15] transition-colors"
                   title="Edit Pulse"
                 >
                   <PencilSquareIcon className="w-4 h-4" />
@@ -250,7 +250,7 @@ const MyPulses = () => {
                 <button
                   type="button"
                   onClick={() => handleDelete(pulse._id, pulse.title)}
-                  className="p-2 rounded-xl bg-dark-100 hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 border border-white/10 transition-colors"
+                  className="p-2 rounded-xl bg-white/[0.04] hover:bg-rose-500/20 text-gray-400 hover:text-rose-400 border border-white/[0.08] hover:border-rose-500/30 transition-colors"
                   title="Delete Pulse"
                 >
                   <TrashIcon className="w-4 h-4" />
