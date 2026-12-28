@@ -704,7 +704,13 @@ const ALLOWED_MANGA_CDN_SUFFIXES = [
   'mangadex.org',
   'mangadex.network',
   'mangapill.com',
-  'readdetectiveconan.com'
+  'readdetectiveconan.com',
+  'planeptune.us',
+  'lowee.us',
+  'weebcentral.com',
+  'mangakatana.com',
+  'nhentai.net',
+  'hentaiera.com'
 ];
 
 const MAX_PROXY_REDIRECTS = 3;
@@ -766,6 +772,25 @@ const getTrustedRefererForHost = (hostname) => {
   const normalized = (hostname || '').toLowerCase();
   if (normalized === 'mangadex.org' || normalized.endsWith('.mangadex.org') || normalized.endsWith('.mangadex.network')) {
     return 'https://mangadex.org/';
+  }
+  if (normalized === 'mangakatana.com' || normalized.endsWith('.mangakatana.com')) {
+    return 'https://mangakatana.com/';
+  }
+  if (normalized === 'nhentai.net' || normalized.endsWith('.nhentai.net')) {
+    return 'https://nhentai.net/';
+  }
+  if (normalized === 'hentaiera.com' || normalized.endsWith('.hentaiera.com')) {
+    return 'https://hentaiera.com/';
+  }
+  if (
+    normalized === 'planeptune.us' ||
+    normalized.endsWith('.planeptune.us') ||
+    normalized === 'lowee.us' ||
+    normalized.endsWith('.lowee.us') ||
+    normalized === 'weebcentral.com' ||
+    normalized.endsWith('.weebcentral.com')
+  ) {
+    return 'https://weebcentral.com/';
   }
   return 'https://mangapill.com/';
 };
@@ -948,7 +973,14 @@ const proxyMangaImage = async (req, res, next) => {
               return finish();
             }
 
-            const contentType = upstreamResponse.headers.get('content-type') || 'image/jpeg';
+            const rawContentType = upstreamResponse.headers.get('content-type');
+            const currentHost = currentUrl.hostname.toLowerCase();
+            const isOctetOrMissing =
+              !rawContentType || rawContentType.toLowerCase().includes('application/octet-stream');
+            const contentType =
+              isOctetOrMissing && (currentHost === 'mangakatana.com' || currentHost.endsWith('.mangakatana.com'))
+                ? 'image/jpeg'
+                : rawContentType || 'image/jpeg';
             const contentLengthHeader = upstreamResponse.headers.get('content-length');
             const parsedLength = contentLengthHeader ? parseInt(contentLengthHeader, 10) : NaN;
 
