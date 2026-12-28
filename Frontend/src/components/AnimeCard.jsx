@@ -28,12 +28,20 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
 
   const mediaType = isManga ? 'manga' : (type || 'anime');
 
+  const epOrChLabel = isManga
+    ? anime.chapters ? `${anime.chapters} ch` : (anime.volumes ? `${anime.volumes} vol` : 'Manga')
+    : anime.episodes ? `${anime.episodes} ep` : (anime.year ? `${anime.year}` : null);
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="group relative bg-dark-200 rounded-xl overflow-hidden hover:shadow-glow-md transition-all duration-300 transform hover:scale-105"
+      transition={{ duration: 0.3, delay: index * 0.04 }}
+      className={`group relative bg-dark-200/80 backdrop-blur-sm border border-white/5 rounded-xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl ${
+        isManga
+          ? 'hover:border-purple-500/50 hover:shadow-purple-500/10'
+          : 'hover:border-primary/50 hover:shadow-primary/10'
+      }`}
     >
       <Link to={`/${mediaType}/${anime.malId || anime.mal_id}`}>
         {/* Image Container */}
@@ -42,8 +50,8 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
           {!imageLoaded && (anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url) && (
             <div className="absolute inset-0 skeleton" />
           )}
-          
-          {/* Anime Image */}
+
+          {/* Anime/Manga Image */}
           <img
             src={anime.imageUrl || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url || 'https://via.placeholder.com/300x450?text=No+Cover'}
             alt={anime.title || anime.titleEnglish}
@@ -51,26 +59,35 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
             onError={() => setImageLoaded(true)}
             className={`w-full h-full object-cover transition-all duration-500 ${
               imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
-            } group-hover:scale-110`}
+            } group-hover:scale-105`}
           />
 
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
 
-          {/* Score Badge */}
+          {/* Score Badge (Top-Right) */}
           {(anime.score || anime.rating) && (
-            <div className="absolute top-2 right-2 bg-dark-200/90 backdrop-blur-sm rounded-lg px-2 py-1 flex items-center space-x-1">
-              <StarIcon className="w-4 h-4 text-yellow-400" />
-              <span className="text-sm font-semibold text-white">
+            <div className="absolute top-2 right-2 bg-black/75 backdrop-blur-sm border border-white/10 rounded-md px-2 py-0.5 flex items-center gap-1">
+              <StarIcon className="w-3 h-3 text-yellow-400" />
+              <span className="text-[11px] font-bold text-yellow-400">
                 {formatScore(anime.score || anime.rating)}
               </span>
             </div>
           )}
 
-          {/* Status Badge */}
+          {/* Status Badge (Top-Left) */}
           {anime.status && (
-            <div className={`absolute top-2 left-2 text-xs font-medium px-2 py-1 rounded bg-dark-200/90 backdrop-blur-sm ${getStatusColor(anime.status)}`}>
+            <div className={`absolute top-2 left-2 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-sm border border-white/10 ${getStatusColor(anime.status)}`}>
               {anime.status}
+            </div>
+          )}
+
+          {/* Ep/Ch Badge (Bottom-Left) */}
+          {epOrChLabel && (
+            <div className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-white text-[10px] font-extrabold uppercase tracking-wide shadow-md ${
+              isManga ? 'bg-purple-600' : 'bg-primary'
+            }`}>
+              {epOrChLabel}
             </div>
           )}
 
@@ -82,7 +99,12 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
                   e.preventDefault();
                   setShowModal(true);
                 }}
-                className="p-3 bg-primary/90 backdrop-blur-sm rounded-full text-white hover:bg-primary transform hover:scale-110 transition-all duration-200"
+                aria-label="Add to watchlist"
+                className={`p-3 backdrop-blur-md rounded-full text-white border border-white/20 transform hover:scale-110 active:scale-95 transition-all duration-200 shadow-lg ${
+                  isManga
+                    ? 'bg-purple-600/90 hover:bg-purple-500 hover:shadow-glow-purple-sm'
+                    : 'bg-primary/90 hover:bg-primary hover:shadow-glow-sm'
+                }`}
               >
                 <PlusIcon className="w-5 h-5" />
               </button>
@@ -91,24 +113,22 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
         </div>
 
         {/* Info Section */}
-        <div className="p-4">
-          <h3 className="text-white font-semibold text-sm line-clamp-2 mb-1 group-hover:text-primary transition-colors duration-200">
+        <div className="p-3">
+          <h3 className={`text-white font-semibold text-xs line-clamp-2 mb-1 transition-colors duration-200 ${
+            isManga ? 'group-hover:text-purple-400' : 'group-hover:text-primary'
+          }`}>
             {anime.title || anime.titleEnglish}
           </h3>
           {anime.titleRomaji &&
             anime.titleRomaji.toLowerCase() !== (anime.title || anime.titleEnglish || '').toLowerCase() && (
-              <p className="text-[11px] text-gray-400 italic truncate mb-2" title={anime.titleRomaji}>
+              <p className="text-[11px] text-gray-400 italic truncate mb-1.5" title={anime.titleRomaji}>
                 {anime.titleRomaji}
               </p>
             )}
-          
-          <div className="flex items-center justify-between text-xs text-gray-400">
+
+          <div className="flex items-center justify-between text-[11px] text-gray-400">
             <span>{anime.type || (isManga ? 'Manga' : 'TV')}</span>
-            <span>
-              {isManga
-                ? anime.chapters ? `${anime.chapters} chs` : (anime.volumes ? `${anime.volumes} vols` : 'Manga')
-                : anime.episodes ? `${anime.episodes} eps` : anime.year || 'N/A'}
-            </span>
+            <span>{anime.year || (isManga ? (anime.volumes ? `${anime.volumes} vols` : 'Manga') : 'N/A')}</span>
           </div>
 
           {/* Genres */}
@@ -117,13 +137,13 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
               {anime.genres.slice(0, 2).map((genre, idx) => (
                 <span
                   key={idx}
-                  className="text-xs px-2 py-1 bg-dark-300 text-gray-300 rounded"
+                  className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/10 text-gray-300 rounded-md"
                 >
                   {typeof genre === 'string' ? genre : genre.name}
                 </span>
               ))}
               {anime.genres.length > 2 && (
-                <span className="text-xs px-2 py-1 bg-dark-300 text-gray-300 rounded">
+                <span className="text-[10px] font-medium px-1.5 py-0.5 bg-white/[0.04] border border-white/10 text-gray-400 rounded-md">
                   +{anime.genres.length - 2}
                 </span>
               )}
