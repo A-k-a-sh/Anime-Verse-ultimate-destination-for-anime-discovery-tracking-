@@ -29,7 +29,7 @@ const ReaderFooter = ({
           disabled={!navigation.hasPrev}
           className={`flex items-center gap-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
             !navigation.hasPrev
-              ? 'bg-dark-100/50 text-gray-600 border border-white/5 cursor-not-allowed opacity-50'
+              ? 'bg-dark-100/50 text-gray-600 border border-white/10 cursor-not-allowed opacity-50'
               : 'bg-dark-200/90 hover:bg-dark-300 text-gray-200 hover:text-white border border-white/10 active:scale-95 shadow-lg'
           }`}
           title={navigation.hasPrev ? `Jump to Chapter ${navigation.prevChapter} ([)` : 'First Chapter'}
@@ -50,7 +50,7 @@ const ReaderFooter = ({
               Page <strong className="text-white text-sm">{currentPage}</strong> of{' '}
               <span className="text-gray-400">{totalPages || 1}</span>
             </span>
-            <span className="text-[11px] text-primary font-semibold">{progressPercent}%</span>
+            <span className="text-[11px] text-purple-400 font-semibold">{progressPercent}%</span>
           </div>
 
           <div className="w-full relative flex items-center">
@@ -60,7 +60,7 @@ const ReaderFooter = ({
               max={totalPages || 1}
               value={currentPage}
               onChange={(e) => onPageChange(parseInt(e.target.value, 10))}
-              className="w-full h-1.5 bg-dark-300 rounded-lg appearance-none cursor-pointer accent-primary focus:outline-none"
+              className="w-full h-1.5 bg-dark-300 rounded-lg appearance-none cursor-pointer accent-purple-500 focus:outline-none"
             />
           </div>
         </div>
@@ -71,8 +71,8 @@ const ReaderFooter = ({
           disabled={!navigation.hasNext}
           className={`flex items-center gap-1 px-3 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
             !navigation.hasNext
-              ? 'bg-dark-100/50 text-gray-600 border border-white/5 cursor-not-allowed opacity-50'
-              : 'bg-primary/90 hover:bg-primary text-white border border-primary/30 active:scale-95 shadow-lg'
+              ? 'bg-dark-100/50 text-gray-600 border border-white/10 cursor-not-allowed opacity-50'
+              : 'bg-purple-600/90 hover:bg-purple-500 text-white border border-purple-400/30 active:scale-95 shadow-lg shadow-purple-500/20'
           }`}
           title={navigation.hasNext ? `Jump to Chapter ${navigation.nextChapter} (])` : 'Latest Chapter'}
         >

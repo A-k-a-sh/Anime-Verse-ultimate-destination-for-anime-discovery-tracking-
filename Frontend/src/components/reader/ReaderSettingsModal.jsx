@@ -74,12 +74,12 @@ const ReaderSettingsModal = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full max-w-lg bg-[#0E101A] border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-10 flex flex-col max-h-[90vh]"
+            className="relative w-full max-w-lg bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-10 flex flex-col max-h-[90vh]"
           >
             {/* Header */}
             <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <AdjustmentsHorizontalIcon className="w-5 h-5 text-primary" />
+                <AdjustmentsHorizontalIcon className="w-5 h-5 text-purple-400" />
                 <h2 className="text-base sm:text-lg font-bold text-white">Reader Settings</h2>
               </div>
               <button
@@ -104,8 +104,8 @@ const ReaderSettingsModal = ({
                       onClick={() => onUpdateSettings({ mode: m.id })}
                       className={`w-full p-3 rounded-xl text-left border transition-all flex items-center justify-between ${
                         settings.mode === m.id
-                          ? 'bg-primary/20 border-primary text-white shadow-[0_0_15px_rgba(255,107,107,0.2)]'
-                          : 'bg-dark-200/50 hover:bg-dark-200 border-white/5 text-gray-300'
+                          ? 'bg-purple-500/20 border-purple-500 text-white shadow-[0_0_15px_rgba(168,85,247,0.2)]'
+                          : 'bg-dark-200/50 hover:bg-dark-200 border-white/10 text-gray-300'
                       }`}
                     >
                       <div>
@@ -113,7 +113,7 @@ const ReaderSettingsModal = ({
                         <div className="text-xs text-gray-400 mt-0.5">{m.desc}</div>
                       </div>
                       {settings.mode === m.id && (
-                        <div className="w-2.5 h-2.5 rounded-full bg-primary" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-purple-400" />
                       )}
                     </button>
                   ))}
@@ -135,7 +135,7 @@ const ReaderSettingsModal = ({
                         className={`p-2.5 rounded-xl text-left border transition-all ${
                           settings.direction === d.id
                             ? 'bg-secondary/20 border-secondary text-white'
-                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/5 text-gray-300'
+                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/10 text-gray-300'
                         }`}
                       >
                         <div className="font-semibold text-xs">{d.label}</div>
@@ -150,7 +150,7 @@ const ReaderSettingsModal = ({
               {settings.mode !== 'webtoon' && (
                 <div>
                   <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">
-                    <ArrowsPointingOutIcon className="w-4 h-4 text-primary" />
+                    <ArrowsPointingOutIcon className="w-4 h-4 text-purple-400" />
                     Page Fit
                   </label>
                   <div className="grid grid-cols-3 gap-2">
@@ -160,8 +160,8 @@ const ReaderSettingsModal = ({
                         onClick={() => onUpdateSettings({ fit: f.id })}
                         className={`p-2.5 rounded-xl text-center border text-xs font-semibold transition-all ${
                           settings.fit === f.id
-                            ? 'bg-primary/20 border-primary text-white'
-                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/5 text-gray-300'
+                            ? 'bg-purple-500/20 border-purple-500 text-white'
+                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/10 text-gray-300'
                         }`}
                       >
                         {f.label}
@@ -174,7 +174,7 @@ const ReaderSettingsModal = ({
               {/* 4. Canvas Theme */}
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2.5">
-                  <SwatchIcon className="w-4 h-4 text-primary" />
+                  <SwatchIcon className="w-4 h-4 text-purple-400" />
                   Canvas Background Theme
                 </label>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -184,7 +184,7 @@ const ReaderSettingsModal = ({
                       onClick={() => onUpdateSettings({ theme: t.id })}
                       className={`p-2.5 rounded-xl flex items-center gap-2 border transition-all ${
                         settings.theme === t.id
-                          ? 'border-primary bg-dark-200 text-white ring-1 ring-primary'
+                          ? 'border-purple-500 bg-dark-200 text-white ring-1 ring-purple-500'
                           : 'border-white/10 bg-dark-200/50 hover:bg-dark-200 text-gray-300'
                       }`}
                     >
@@ -211,8 +211,8 @@ const ReaderSettingsModal = ({
                         onClick={() => onUpdateSettings({ maxWidth: w.id })}
                         className={`p-2 rounded-xl text-center border text-xs font-semibold transition-all ${
                           settings.maxWidth === w.id
-                            ? 'bg-primary/20 border-primary text-white'
-                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/5 text-gray-400'
+                            ? 'bg-purple-500/20 border-purple-500 text-white'
+                            : 'bg-dark-200/50 hover:bg-dark-200 border-white/10 text-gray-400'
                         }`}
                       >
                         {w.label}
@@ -227,7 +227,7 @@ const ReaderSettingsModal = ({
             <div className="p-4 border-t border-white/10 bg-dark-100 flex justify-end">
               <button
                 onClick={onClose}
-                className="px-5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-white font-semibold text-xs shadow-lg transition-all"
+                className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs shadow-lg shadow-purple-500/20 transition-all"
               >
                 Done
               </button>

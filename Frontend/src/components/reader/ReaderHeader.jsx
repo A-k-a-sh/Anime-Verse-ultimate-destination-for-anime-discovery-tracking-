@@ -45,7 +45,7 @@ const ReaderHeader = ({
           </button>
 
           <div className="flex flex-col min-w-0">
-            <span className="text-xs text-primary font-medium tracking-wide uppercase truncate hidden sm:block">
+            <span className="text-xs text-purple-400 font-medium tracking-wide uppercase truncate hidden sm:block">
               {mangaTitle || 'Manga Reader'}
             </span>
             <div className="flex items-center gap-2">
@@ -65,7 +65,7 @@ const ReaderHeader = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-dark-200/80 hover:bg-dark-300 text-gray-200 hover:text-white border border-white/10 transition-all text-xs font-semibold active:scale-95"
             title="View Chapters List"
           >
-            <QueueListIcon className="w-4 h-4 text-primary" />
+            <QueueListIcon className="w-4 h-4 text-purple-400" />
             <span className="hidden sm:inline">Chapters</span>
           </button>
 
@@ -95,7 +95,7 @@ const ReaderHeader = ({
             title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
           >
             {isFullscreen ? (
-              <ArrowsPointingInIcon className="w-5 h-5 text-primary" />
+              <ArrowsPointingInIcon className="w-5 h-5 text-purple-400" />
             ) : (
               <ArrowsPointingOutIcon className="w-5 h-5" />
             )}

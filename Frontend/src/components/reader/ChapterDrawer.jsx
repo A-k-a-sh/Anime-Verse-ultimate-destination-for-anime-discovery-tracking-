@@ -69,16 +69,16 @@ const ChapterDrawer = ({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-            className="relative w-full max-w-sm sm:max-w-md h-full bg-[#0B0C15] border-l border-white/10 shadow-2xl flex flex-col z-10"
+            className="relative w-full max-w-sm sm:max-w-md h-full bg-[#0E0F1E]/95 backdrop-blur-2xl border-l border-white/10 shadow-2xl flex flex-col z-10"
           >
             {/* Drawer Header */}
             <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <BookOpenIcon className="w-5 h-5 text-primary" />
+                <BookOpenIcon className="w-5 h-5 text-purple-400" />
                 <h2 className="text-base sm:text-lg font-bold text-white">
                   Chapter Directory
                 </h2>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-dark-200 text-gray-400 font-semibold border border-white/5">
+                <span className="text-xs px-2 py-0.5 rounded-full bg-dark-200 text-gray-400 font-semibold border border-white/10">
                   {chapters.length}
                 </span>
               </div>
@@ -93,7 +93,7 @@ const ChapterDrawer = ({
             </div>
 
             {/* Search Input Filter */}
-            <div className="p-3 sm:p-4 border-b border-white/5">
+            <div className="p-3 sm:p-4 border-b border-white/10">
               <div className="relative">
                 <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -101,7 +101,7 @@ const ChapterDrawer = ({
                   placeholder="Filter chapters (e.g. 12, special)..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full bg-dark-200/80 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-primary/50 transition-colors"
+                  className="w-full bg-dark-200/80 border border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-500 focus:outline-none focus:border-purple-500/50 transition-colors"
                 />
                 {searchQuery && (
                   <button
@@ -135,15 +135,15 @@ const ChapterDrawer = ({
                       }}
                       className={`w-full text-left p-3 rounded-xl flex items-center justify-between gap-3 transition-all ${
                         isActive
-                          ? 'bg-primary/20 border border-primary/50 text-white shadow-[0_0_20px_rgba(255,107,107,0.2)]'
-                          : 'bg-dark-200/50 hover:bg-dark-200 text-gray-300 hover:text-white border border-white/5'
+                          ? 'bg-purple-500/20 border border-purple-500/50 text-white shadow-[0_0_20px_rgba(168,85,247,0.2)]'
+                          : 'bg-dark-200/50 hover:bg-dark-200 text-gray-300 hover:text-white border border-white/10'
                       }`}
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
                           <span
                             className={`font-semibold text-sm ${
-                              isActive ? 'text-primary' : 'text-gray-200'
+                              isActive ? 'text-purple-400' : 'text-gray-200'
                             }`}
                           >
                             Chapter {ch.chapter}
@@ -171,7 +171,7 @@ const ChapterDrawer = ({
                           </span>
                         )}
                         {isActive && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/30 text-primary font-bold">
+                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-300 font-bold">
                             Current
                           </span>
                         )}
