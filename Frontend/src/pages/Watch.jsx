@@ -268,37 +268,40 @@ const Watch = () => {
   );
 
   // Toggle Handlers
-  const handleServerChange = (server) => {
-    setActiveServer(server);
-    watchStorage.setServerPreference(server);
-    if (server !== 'server2' && track === 'hsub') {
-      setTrack('sub');
-      watchStorage.setTrackPreference('sub');
-    }
-  };
+  const handleServerChange = useCallback(
+    (server) => {
+      setActiveServer(server);
+      watchStorage.setServerPreference(server);
+      if (server !== 'server2' && track === 'hsub') {
+        setTrack('sub');
+        watchStorage.setTrackPreference('sub');
+      }
+    },
+    [track]
+  );
 
-  const handleTrackChange = (newTrack) => {
+  const handleTrackChange = useCallback((newTrack) => {
     setTrack(newTrack);
     watchStorage.setTrackPreference(newTrack);
-  };
+  }, []);
 
-  const handleToggleAutoNext = () => {
+  const handleToggleAutoNext = useCallback(() => {
     setAutoNext((prev) => {
       const nextVal = !prev;
       watchStorage.setAutoNext(nextVal);
       return nextVal;
     });
-  };
+  }, []);
 
-  const handleToggleAutoSkip = () => {
+  const handleToggleAutoSkip = useCallback(() => {
     setAutoSkip((prev) => {
       const nextVal = !prev;
       watchStorage.setAutoSkip(nextVal);
       return nextVal;
     });
-  };
+  }, []);
 
-  const handleToggleTheater = () => {
+  const handleToggleTheater = useCallback(() => {
     setIsTheater((prev) => {
       const nextVal = !prev;
       watchStorage.setTheaterMode(nextVal);
@@ -307,20 +310,20 @@ const Watch = () => {
       }
       return nextVal;
     });
-  };
+  }, []);
 
-  const handleToggleLights = () => {
+  const handleToggleLights = useCallback(() => {
     setIsLightsOff((prev) => !prev);
-  };
+  }, []);
 
-  const handleToggleFullscreen = () => {
+  const handleToggleFullscreen = useCallback(() => {
     if (!playerContainerRef.current) return;
     if (document.fullscreenElement) {
       document.exitFullscreen?.();
     } else {
       playerContainerRef.current.requestFullscreen?.();
     }
-  };
+  }, []);
 
   // Keyboard Shortcuts Listener
   useEffect(() => {
@@ -382,6 +385,10 @@ const Watch = () => {
   }, [
     handleNextEpisode,
     handlePrevEpisode,
+    handleServerChange,
+    handleToggleTheater,
+    handleToggleLights,
+    handleToggleFullscreen,
     activeServer,
     isLightsOff,
   ]);
