@@ -65,35 +65,50 @@ const Dashboard = () => {
   if (loading) return <Loader fullScreen />;
 
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
+      {/* Ambient Neon Glow */}
+      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-32 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Welcome Header */}
-        <div className="mb-12">
-          <h1 className="text-3xl md:text-4xl font-bold text-white mb-2">
-            Welcome back, {user?.username}! 👋
-          </h1>
-          <p className="text-gray-400">Here's what's happening with your anime</p>
+        <div className="mb-10 bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
+                Welcome back, <span className="text-gradient">{user?.username}</span>!
+              </h1>
+              <p className="text-gray-400 text-sm">Here&apos;s what&apos;s happening with your anime</p>
+            </div>
+            <Link
+              to="/watchlist"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200 shrink-0"
+            >
+              My Watchlist →
+            </Link>
+          </div>
         </div>
 
         {/* Stats Overview */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-          <div className="bg-gradient-to-br from-primary/20 to-primary/5 border border-primary/30 rounded-lg p-6">
-            <div className="text-3xl font-bold text-primary mb-2">{stats?.completed || 0}</div>
-            <p className="text-gray-300">Completed</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/15 to-transparent border border-white/10 hover:border-emerald-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+            <div className="text-3xl font-display font-black text-emerald-400 mb-1">{stats?.completed || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Completed</p>
           </div>
-          <div className="bg-gradient-to-br from-blue-500/20 to-blue-500/5 border border-blue-500/30 rounded-lg p-6">
-            <div className="text-3xl font-bold text-blue-400 mb-2">{stats?.watching || 0}</div>
-            <p className="text-gray-300">Watching</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-primary/15 to-transparent border border-white/10 hover:border-primary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+            <div className="text-3xl font-display font-black text-primary mb-1">{stats?.watching || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Watching</p>
           </div>
-          <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-500/5 border border-yellow-500/30 rounded-lg p-6">
-            <div className="text-3xl font-bold text-yellow-400 mb-2">{stats?.planToWatch || 0}</div>
-            <p className="text-gray-300">Plan to Watch</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-secondary/15 to-transparent border border-white/10 hover:border-secondary/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+            <div className="text-3xl font-display font-black text-secondary mb-1">{stats?.planToWatch || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Plan to Watch</p>
           </div>
-          <div className="bg-gradient-to-br from-green-500/20 to-green-500/5 border border-green-500/30 rounded-lg p-6">
-            <div className="text-3xl font-bold text-green-400 mb-2">
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/15 to-transparent border border-white/10 hover:border-amber-500/30 rounded-2xl p-6 shadow-xl transition-all duration-200">
+            <div className="text-3xl font-display font-black text-amber-400 mb-1">
               {stats?.averageRating > 0 ? stats.averageRating : 'N/A'}
             </div>
-            <p className="text-gray-300">Avg Rating</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
           </div>
         </div>
 
@@ -115,14 +130,18 @@ const Dashboard = () => {
                     anime={item.anime}
                     type={isMangaItem ? 'manga' : 'anime'}
                   />
-                  <div className="mt-2">
-                    <div className="flex items-center justify-between text-xs text-gray-400 mb-1">
+                  <div className="mt-2.5 bg-dark-200/60 backdrop-blur-sm border border-white/5 rounded-xl p-2.5">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-gray-400 mb-1.5">
                       <span>{isMangaItem ? 'Chapter' : 'Episode'} {item.episodesWatched || 0}</span>
-                      <span>{item.anime?.episodes || '?'}</span>
+                      <span className="text-gray-300">{item.anime?.episodes || '?'}</span>
                     </div>
-                    <div className="w-full bg-dark-300 rounded-full h-1.5">
+                    <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
                       <div
-                        className="bg-primary h-1.5 rounded-full"
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          isMangaItem
+                            ? 'bg-gradient-to-r from-purple-500 to-purple-400'
+                            : 'bg-gradient-to-r from-primary to-secondary'
+                        }`}
                         style={{
                           width: `${
                             item.anime?.episodes > 0
@@ -164,13 +183,13 @@ const Dashboard = () => {
 
         {/* Empty State */}
         {continueWatching.length === 0 && recentlyWatched.length === 0 && (
-          <div className="text-center py-20">
+          <div className="bg-dark-200/80 backdrop-blur-xl border border-white/10 rounded-3xl text-center py-16 px-6 mb-12 shadow-xl">
             <div className="text-6xl mb-4">🍿</div>
-            <h3 className="text-2xl font-semibold text-white mb-2">Your Dashboard is Empty</h3>
-            <p className="text-gray-400 mb-6">Start watching anime to see your activity here</p>
+            <h3 className="text-2xl font-display font-bold text-white mb-2">Your Dashboard is Empty</h3>
+            <p className="text-gray-400 text-sm mb-6 max-w-md mx-auto">Start watching anime to see your activity, progress, and stats here</p>
             <Link
               to="/browse"
-              className="inline-block bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg font-semibold"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200"
             >
               Explore Anime
             </Link>
