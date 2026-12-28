@@ -6,6 +6,7 @@ import AnimeCard from '../components/AnimeCard';
 import Carousel from '../components/Carousel';
 import SectionHeader from '../components/SectionHeader';
 import Loader from '../components/Loader';
+import StatsCharts from '../components/StatsCharts';
 import { Link } from 'react-router-dom';
 
 const Dashboard = () => {
@@ -82,12 +83,20 @@ const Dashboard = () => {
               </h1>
               <p className="text-gray-400 text-sm">Here&apos;s what&apos;s happening with your anime</p>
             </div>
-            <Link
-              to="/watchlist"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200 shrink-0"
-            >
-              My Watchlist →
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/lists"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200"
+              >
+                Custom Lists
+              </Link>
+              <Link
+                to="/watchlist"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200"
+              >
+                My Watchlist →
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -112,6 +121,9 @@ const Dashboard = () => {
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
           </div>
         </div>
+
+        {/* Stats Charts */}
+        <StatsCharts stats={stats} />
 
         {/* Continue Watching */}
         {continueWatching.length > 0 && (

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { watchlistService } from '../services/watchlistService';
+import StatsCharts from '../components/StatsCharts';
 import { UserCircleIcon, CameraIcon } from '@heroicons/react/24/solid';
 
 const Profile = () => {
@@ -155,15 +156,23 @@ const Profile = () => {
                 <>
                   <h1 className="text-3xl font-display font-black tracking-tight text-white mb-1">{user?.username}</h1>
                   <p className="text-gray-400 text-sm mb-4">{user?.email}</p>
-                  <button
-                    onClick={() => {
-                      setMessage({ type: '', text: '' });
-                      setEditing(true);
-                    }}
-                    className="bg-gradient-to-r from-primary to-secondary text-white px-5 py-2 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all"
-                  >
-                    Edit Profile
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                    <button
+                      onClick={() => {
+                        setMessage({ type: '', text: '' });
+                        setEditing(true);
+                      }}
+                      className="bg-gradient-to-r from-primary to-secondary text-white px-5 py-2 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all"
+                    >
+                      Edit Profile
+                    </button>
+                    <Link
+                      to="/lists"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all"
+                    >
+                      Custom Lists
+                    </Link>
+                  </div>
                 </>
               )}
             </div>
@@ -189,6 +198,9 @@ const Profile = () => {
             <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
           </div>
         </div>
+
+        {/* Stats Charts */}
+        <StatsCharts stats={stats} />
 
         {/* Preferences */}
         <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
