@@ -4,6 +4,8 @@ const Manga = require('../models/Manga');
 const aniListApi = require('../utils/aniListApi');
 const { fetchFromWeebCentral, fetchWeebCentralPages } = require('./mangaProviders/weebCentralProvider');
 const { fetchFromMangaKatana, fetchMangaKatanaPages } = require('./mangaProviders/mangaKatanaProvider');
+const { fetchFromNHentai, fetchNHentaiPages } = require('./mangaProviders/nhentaiProvider');
+const { fetchFromHentaiEra, fetchHentaiEraPages } = require('./mangaProviders/hentaiEraProvider');
 
 const MANGADEX_BASE = 'https://api.mangadex.org';
 const MANGAPILL_BASE = 'https://mangapill.com';
@@ -597,7 +599,13 @@ const mangaContentService = {
       mangaMeta?.titleEnglish,
       mangaMeta?.titleJapanese
     ].filter((t, i, arr) => t && String(t).trim() && arr.indexOf(t) === i);
-    const fullMeta = mangaMeta?.anilistId ? mangaMeta : await Manga.findOne({ malId: numMalId }, 'anilistId title titleEnglish titleJapanese').lean();
+    const fullMeta = (mangaMeta?.anilistId && typeof mangaMeta?.isAdult === 'boolean')
+      ? mangaMeta
+      : await Manga.findOne({ malId: numMalId }, 'anilistId isAdult title titleEnglish titleJapanese genres').lean();
+    const isAdultTitle = Boolean(
+      fullMeta?.isAdult ||
+      (Array.isArray(fullMeta?.genres) && fullMeta.genres.some((g) => String(g).toLowerCase() === 'hentai'))
+    );
     const anilistId = fullMeta?.anilistId || null;
     if (fullMeta) {
       for (const t of [fullMeta.title, fullMeta.titleEnglish, fullMeta.titleJapanese]) {
@@ -632,8 +640,23 @@ const mangaContentService = {
     const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
     let result = dexResult;
 
+    // 2b. Adult fast-path: when isAdult / Hentai and MangaDex has 0 chapters, try nhentai v2 -> HentaiEra
+    if (isAdultTitle && (!result || !result.chapters || result.chapters.length === 0)) {
+      console.log(`[mangaContentService] Adult fast-path: checking nhentai v2 for "${mangaTitle}"...`);
+      const nhResult = await fetchFromNHentai(metaTitles);
+      if (nhResult?.chapters?.length > 0) {
+        result = nhResult;
+      } else {
+        console.log(`[mangaContentService] Adult fast-path: checking HentaiEra for "${mangaTitle}"...`);
+        const heResult = await fetchFromHentaiEra(metaTitles);
+        if (heResult?.chapters?.length > 0) {
+          result = heResult;
+        }
+      }
+    }
+
     // 3. Provider 2: WeebCentral (fast HTML/HTMX, strong manhwa & manga coverage)
-    if (isResultSparse(result)) {
+    if (isResultSparse(result) && !(isAdultTitle && (result?.provider === 'nhentai' || result?.provider === 'hentaiera'))) {
       console.log(`[mangaContentService] Checking WeebCentral for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
       const wcResult = await fetchFromWeebCentral(metaTitles);
       if (wcResult?.chapters?.length > (result?.chapters?.length || 0)) {
@@ -642,7 +665,7 @@ const mangaContentService = {
     }
 
     // 4. Provider 3: MangaPill (HTML scraper fallback for Jump / classic manga)
-    if (isResultSparse(result)) {
+    if (isResultSparse(result) && !(isAdultTitle && (result?.provider === 'nhentai' || result?.provider === 'hentaiera'))) {
       console.log(`[mangaContentService] Checking MangaPill for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
       const pillResult = await fetchFromMangaPill(metaTitles);
       if (pillResult?.chapters?.length > (result?.chapters?.length || 0)) {
@@ -651,7 +674,7 @@ const mangaContentService = {
     }
 
     // 5. Provider 4: MangaKatana (final fallback for long-running manhwa/manga)
-    if (isResultSparse(result)) {
+    if (isResultSparse(result) && !(isAdultTitle && (result?.provider === 'nhentai' || result?.provider === 'hentaiera'))) {
       console.log(`[mangaContentService] Checking MangaKatana for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
       const mkResult = await fetchFromMangaKatana(metaTitles);
       if (mkResult?.chapters?.length > (result?.chapters?.length || 0)) {
@@ -788,6 +811,10 @@ const mangaContentService = {
       pages = await fetchMangaPillPages(targetChapterItem.id);
     } else if (provider === 'mangakatana') {
       pages = await fetchMangaKatanaPages(targetChapterItem.id);
+    } else if (provider === 'nhentai') {
+      pages = await fetchNHentaiPages(targetChapterItem.id);
+    } else if (provider === 'hentaiera') {
+      pages = await fetchHentaiEraPages(targetChapterItem.id);
     } else {
       throw new Error(`Unsupported manga content provider: ${provider}`);
     }
