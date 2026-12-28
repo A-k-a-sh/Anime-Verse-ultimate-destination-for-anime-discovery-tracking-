@@ -41,45 +41,61 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen py-12">
+    <div className="relative min-h-screen py-12 overflow-x-clip">
+      {/* Ambient Glow Backdrop */}
+      <div className="w-[26rem] h-[26rem] bg-primary/12 rounded-full blur-[140px] pointer-events-none absolute top-0 right-1/4 -z-10" />
+      <div className="w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none absolute top-48 left-1/4 -z-10" />
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-5xl font-bold text-white mb-4">
+        <div className="text-center mb-12 py-8 rounded-3xl bg-[radial-gradient(#ffffff10_1px,transparent_1px)] [background-size:24px_24px]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/15 border border-primary/25 text-primary text-xs font-extrabold uppercase tracking-wider mb-5">
+            <EnvelopeIcon className="w-4 h-4" />
+            <span>Support</span>
+          </div>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-black tracking-tight text-white mb-4">
             Get in <span className="text-gradient">Touch</span>
           </h1>
-          <p className="text-xl text-gray-400 max-w-2xl mx-auto">
+          <p className="text-lg sm:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed">
             Have a question or feedback? We'd love to hear from you. Send us a message and we'll respond as soon as possible.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
           {/* Contact Info Cards */}
-          <div className="bg-dark-200 rounded-lg p-6 text-center hover:bg-dark-300 transition-colors duration-300">
-            <EnvelopeIcon className="w-12 h-12 text-primary mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">Email Us</h3>
+          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+            <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4">
+              <EnvelopeIcon className="w-7 h-7" />
+            </span>
+            <h3 className="text-lg font-display font-bold text-white mb-1.5">Email Us</h3>
             <p className="text-gray-400 text-sm">support@animeverse.com</p>
           </div>
 
-          <div className="bg-dark-200 rounded-lg p-6 text-center hover:bg-dark-300 transition-colors duration-300">
-            <ChatBubbleLeftRightIcon className="w-12 h-12 text-secondary mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">Live Chat</h3>
+          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-secondary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+            <span className="inline-flex p-3 rounded-xl bg-secondary/15 border border-secondary/20 text-secondary mb-4">
+              <ChatBubbleLeftRightIcon className="w-7 h-7" />
+            </span>
+            <h3 className="text-lg font-display font-bold text-white mb-1.5">Live Chat</h3>
             <p className="text-gray-400 text-sm">Available 24/7</p>
           </div>
 
-          <div className="bg-dark-200 rounded-lg p-6 text-center hover:bg-dark-300 transition-colors duration-300">
-            <MapPinIcon className="w-12 h-12 text-primary mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-white mb-2">Location</h3>
+          <div className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 hover:-translate-y-1 shadow-xl p-6 text-center transition-all duration-300">
+            <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4">
+              <MapPinIcon className="w-7 h-7" />
+            </span>
+            <h3 className="text-lg font-display font-bold text-white mb-1.5">Location</h3>
             <p className="text-gray-400 text-sm">Global Service</p>
           </div>
         </div>
 
         {/* Contact Form */}
-        <div className="max-w-3xl mx-auto bg-dark-200 rounded-lg p-8">
-          <h2 className="text-2xl font-bold text-white mb-6">Send us a Message</h2>
+        <div className="max-w-3xl mx-auto bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-2xl p-8">
+          <h2 className="text-2xl font-display font-bold text-white mb-6 pb-3 border-b border-white/10">
+            Send us a Message
+          </h2>
           
           {submitted && (
-            <div className="mb-6 p-4 bg-green-500/20 border border-green-500 rounded-lg text-green-300">
+            <div className="mb-6 p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-xl text-emerald-300 text-sm font-medium backdrop-blur-sm">
               ✓ Thank you! Your message has been sent successfully. We'll get back to you soon.
             </div>
           )}
@@ -97,7 +113,7 @@ const Contact = () => {
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                   placeholder="Your name"
                 />
               </div>
@@ -113,7 +129,7 @@ const Contact = () => {
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full bg-dark-100 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                   placeholder="your@email.com"
                 />
               </div>
@@ -130,7 +146,7 @@ const Contact = () => {
                 value={formData.subject}
                 onChange={handleChange}
                 required
-                className="w-full bg-dark-100 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                 placeholder="How can we help?"
               />
             </div>
@@ -146,14 +162,14 @@ const Contact = () => {
                 onChange={handleChange}
                 required
                 rows={6}
-                className="w-full bg-dark-100 border border-gray-700 rounded-lg px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+                className="w-full bg-dark-100/80 border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all resize-none"
                 placeholder="Tell us more about your inquiry..."
               />
             </div>
 
             <button
               type="submit"
-              className="w-full px-6 py-3 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg hover:shadow-glow-md transform hover:scale-[1.02] transition-all duration-200"
+              className="w-full px-6 py-3.5 bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-glow-md transform hover:scale-[1.01] active:scale-[0.99] transition-all duration-200"
             >
               Send Message
             </button>
@@ -162,7 +178,7 @@ const Contact = () => {
 
         {/* FAQ Section */}
         <div className="mt-16 max-w-3xl mx-auto">
-          <h2 className="text-3xl font-bold text-white mb-8 text-center">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-8 text-center">
             Frequently Asked Questions
           </h2>
           <div className="space-y-4">
@@ -184,9 +200,12 @@ const Contact = () => {
                 a: 'Absolutely! We love hearing from our users. Use the contact form above to share your ideas.'
               }
             ].map((faq, index) => (
-              <div key={index} className="bg-dark-200 rounded-lg p-6">
-                <h3 className="text-lg font-semibold text-white mb-2">{faq.q}</h3>
-                <p className="text-gray-400">{faq.a}</p>
+              <div
+                key={index}
+                className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-white/20 p-6 shadow-xl transition-colors"
+              >
+                <h3 className="text-lg font-display font-semibold text-white mb-2">{faq.q}</h3>
+                <p className="text-gray-400 text-sm leading-relaxed">{faq.a}</p>
               </div>
             ))}
           </div>
