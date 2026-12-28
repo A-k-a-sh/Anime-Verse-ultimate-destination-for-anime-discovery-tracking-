@@ -46,7 +46,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],
           'vendor-motion': ['framer-motion'],
           'vendor-player': ['artplayer', 'hls.js'],
-          'vendor-editor': ['@tiptap/react', '@tiptap/starter-kit', '@tiptap/pm'],
+          'vendor-editor': ['@tiptap/react', '@tiptap/starter-kit'],
           'vendor-charts': ['recharts'],
         },
       },
