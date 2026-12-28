@@ -16,6 +16,7 @@ import {
   BookOpenIcon,
   StarIcon,
   BoltIcon,
+  QueueListIcon,
 } from '@heroicons/react/24/outline';
 import { motion, AnimatePresence } from 'framer-motion';
 import SearchAutocomplete from './SearchAutocomplete';
@@ -146,6 +147,7 @@ const Navbar = () => {
     { name: 'Profile', path: '/profile', icon: UserCircleIcon },
     { name: 'My Pulses ⚡', path: '/pulse/my-pulses', icon: BoltIcon },
     { name: 'Watchlist & History', path: '/watchlist', icon: BookmarkIcon },
+    { name: 'Custom Lists', path: '/lists', icon: QueueListIcon },
     { name: 'Dashboard', path: '/dashboard', icon: Squares2X2Icon },
     { name: 'Settings', path: '/settings', icon: Cog6ToothIcon },
   ];
@@ -555,13 +557,22 @@ const Navbar = () => {
                   </div>
                 </div>
 
-                {/* Recommendations */}
-                <Link
-                  to="/recommendations"
-                  className="block p-2 rounded-xl bg-white/5 text-center text-xs font-medium text-gray-200 hover:bg-white/10"
-                >
-                  Recommendations
-                </Link>
+                {/* Recommendations & Custom Lists */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <Link
+                    to="/recommendations"
+                    className="block p-2 rounded-xl bg-white/5 text-center text-xs font-medium text-gray-200 hover:bg-white/10"
+                  >
+                    Recommendations
+                  </Link>
+                  <Link
+                    to="/lists"
+                    className="flex items-center justify-center gap-1.5 p-2 rounded-xl bg-white/5 text-xs font-medium text-gray-200 hover:bg-white/10"
+                  >
+                    <QueueListIcon className="w-3.5 h-3.5 text-primary" />
+                    <span>Custom Lists</span>
+                  </Link>
+                </div>
               </div>
             </motion.div>
           )}
