@@ -258,6 +258,90 @@ const removeFromWatchlist = async (req, res, next) => {
   }
 };
 
+// Escape a value for CSV following RFC-4180 and neutralize formula injection
+const escapeCsvCell = (value) => {
+  if (value === null || value === undefined) return '';
+  let str = String(value);
+  if (/^[=+\-@]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+};
+
+// @desc    Export user's watchlist as JSON or CSV
+// @route   GET /api/watchlist/export?format=json|csv
+// @access  Private
+const exportWatchlist = async (req, res, next) => {
+  try {
+    const format = String(req.query.format || 'json').toLowerCase();
+    if (format !== 'json' && format !== 'csv') {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid export format. Use "json" or "csv".'
+      });
+    }
+
+    const items = await Watchlist.find({ userId: req.user._id })
+      .sort({ updatedAt: -1 })
+      .lean();
+
+    const exportRows = items.map((item) => ({
+      malId: item.malId,
+      title: item.animeData?.title || '',
+      type: item.isManga ? 'manga' : 'anime',
+      status: item.status,
+      episodesWatched: item.episodesWatched || 0,
+      totalEpisodes: item.animeData?.episodes || 0,
+      userRating: item.userRating ?? '',
+      isFavorite: Boolean(item.isFavorite),
+      imageUrl: item.animeData?.imageUrl || '',
+      startedAt: item.startedAt ? new Date(item.startedAt).toISOString() : '',
+      completedAt: item.completedAt ? new Date(item.completedAt).toISOString() : '',
+      updatedAt: item.updatedAt ? new Date(item.updatedAt).toISOString() : ''
+    }));
+
+    const dateStamp = new Date().toISOString().slice(0, 10);
+
+    if (format === 'csv') {
+      const headers = [
+        'malId',
+        'title',
+        'type',
+        'status',
+        'episodesWatched',
+        'totalEpisodes',
+        'userRating',
+        'isFavorite',
+        'imageUrl',
+        'startedAt',
+        'completedAt',
+        'updatedAt'
+      ];
+      const csvLines = [
+        headers.join(','),
+        ...exportRows.map((row) => headers.map((h) => escapeCsvCell(row[h])).join(','))
+      ];
+
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="watchlist-${dateStamp}.csv"`);
+      return res.status(200).send(csvLines.join('\r\n'));
+    }
+
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="watchlist-${dateStamp}.json"`);
+    return res.status(200).send(JSON.stringify({
+      exportedAt: new Date().toISOString(),
+      count: exportRows.length,
+      entries: exportRows
+    }, null, 2));
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get user's watchlist stats
 // @route   GET /api/watchlist/stats
 // @access  Private
@@ -298,5 +382,6 @@ module.exports = {
   addToWatchlist,
   updateWatchlistItem,
   removeFromWatchlist,
+  exportWatchlist,
   getWatchlistStats
 };

@@ -8,6 +8,7 @@ const {
   addToWatchlist,
   updateWatchlistItem,
   removeFromWatchlist,
+  exportWatchlist,
   getWatchlistStats
 } = require('../controllers/watchlistController');
 
@@ -59,6 +60,7 @@ const updateWatchlistValidation = [
 router.use(protect);
 
 router.get('/stats', getWatchlistStats);
+router.get('/export', exportWatchlist);
 router.get('/', getWatchlist);
 router.post('/', addToWatchlistValidation, validate, addToWatchlist);
 router.put('/:id', updateWatchlistValidation, validate, updateWatchlistItem);
