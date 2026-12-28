@@ -1,17 +1,30 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { authService } from '../services/authService';
 import { watchlistService } from '../services/watchlistService';
 import { UserCircleIcon, CameraIcon } from '@heroicons/react/24/solid';
 
 const Profile = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState({ type: '', text: '' });
   const [formData, setFormData] = useState({
     username: user?.username || '',
     email: user?.email || '',
   });
+
+  useEffect(() => {
+    if (user) {
+      setFormData({
+        username: user.username || '',
+        email: user.email || '',
+      });
+    }
+  }, [user]);
 
   useEffect(() => {
     fetchStats();
@@ -29,7 +42,37 @@ const Profile = () => {
   };
 
   const handleSave = async () => {
-    // Implement profile update
+    setSaving(true);
+    setMessage({ type: '', text: '' });
+    try {
+      const response = await authService.updateProfile({
+        username: formData.username,
+        email: formData.email,
+        avatar: user?.avatar || '',
+      });
+      if (response.success) {
+        updateUser(response.data);
+        setMessage({ type: 'success', text: 'Profile updated successfully!' });
+        setEditing(false);
+      } else {
+        setMessage({ type: 'error', text: response.message || 'Update failed' });
+      }
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to update profile',
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setFormData({
+      username: user?.username || '',
+      email: user?.email || '',
+    });
+    setMessage({ type: '', text: '' });
     setEditing(false);
   };
 
@@ -45,11 +88,27 @@ const Profile = () => {
               ) : (
                 <UserCircleIcon className="w-24 h-24 text-gray-600" />
               )}
-              <button className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full transition-colors">
+              <Link
+                to="/settings"
+                title="Change avatar in Settings"
+                aria-label="Change avatar in Settings"
+                className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full transition-colors"
+              >
                 <CameraIcon className="w-4 h-4" />
-              </button>
+              </Link>
             </div>
             <div className="flex-1">
+              {message.text && (
+                <div
+                  className={`mb-3 px-4 py-2 rounded-lg text-sm ${
+                    message.type === 'success'
+                      ? 'bg-green-500/20 text-green-400 border border-green-500/30'
+                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                  }`}
+                >
+                  {message.text}
+                </div>
+              )}
               {editing ? (
                 <div className="space-y-3">
                   <input
@@ -67,10 +126,18 @@ const Profile = () => {
                     placeholder="Email"
                   />
                   <div className="flex gap-2">
-                    <button onClick={handleSave} className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-semibold">
-                      Save Changes
+                    <button
+                      onClick={handleSave}
+                      disabled={saving}
+                      className="bg-primary hover:bg-primary/90 disabled:opacity-50 text-white px-4 py-2 rounded-lg font-semibold"
+                    >
+                      {saving ? 'Saving...' : 'Save Changes'}
                     </button>
-                    <button onClick={() => setEditing(false)} className="bg-dark-100 hover:bg-dark-300 text-white px-4 py-2 rounded-lg">
+                    <button
+                      onClick={handleCancel}
+                      disabled={saving}
+                      className="bg-dark-100 hover:bg-dark-300 text-white px-4 py-2 rounded-lg"
+                    >
                       Cancel
                     </button>
                   </div>
@@ -79,7 +146,13 @@ const Profile = () => {
                 <>
                   <h1 className="text-3xl font-bold text-white mb-2">{user?.username}</h1>
                   <p className="text-gray-400 mb-4">{user?.email}</p>
-                  <button onClick={() => setEditing(true)} className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-semibold">
+                  <button
+                    onClick={() => {
+                      setMessage({ type: '', text: '' });
+                      setEditing(true);
+                    }}
+                    className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-semibold"
+                  >
                     Edit Profile
                   </button>
                 </>
@@ -113,15 +186,16 @@ const Profile = () => {
           <h2 className="text-2xl font-bold text-white mb-4">Preferences</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Favorite Genres</label>
+              <label className="block text-sm font-medium text-gray-300 mb-2">Explore Genres</label>
               <div className="flex flex-wrap gap-2">
                 {['Action', 'Comedy', 'Drama', 'Fantasy', 'Romance', 'Sci-Fi'].map((genre) => (
-                  <button
+                  <Link
                     key={genre}
+                    to={`/browse?genre=${encodeURIComponent(genre)}`}
                     className="px-3 py-1 bg-dark-100 hover:bg-primary/20 text-gray-300 hover:text-primary rounded-full text-sm transition-colors border border-gray-700 hover:border-primary"
                   >
                     {genre}
-                  </button>
+                  </Link>
                 ))}
               </div>
             </div>
