@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -6,38 +7,41 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import TitleManager from './components/TitleManager';
 import ScrollToTop from './components/ScrollToTop';
+import Loader from './components/Loader';
 
-// Pages
+// Eager Pages
 import Landing from './pages/Landing';
 import Home from './pages/Home';
-import Browse from './pages/Browse';
-import AnimeDetails from './pages/AnimeDetails';
-import Watch from './pages/Watch';
-import CharacterDetails from './pages/CharacterDetails';
-import MangaBrowse from './pages/MangaBrowse';
-import MangaDetails from './pages/MangaDetails';
-import ReadManga from './pages/ReadManga';
-import TopManga from './pages/TopManga';
-import Search from './pages/Search';
-import Seasonal from './pages/Seasonal';
-import Random from './pages/Random';
-import Recommendations from './pages/Recommendations';
-import TopAnime from './pages/TopAnime';
-import PulseFeed from './pages/PulseFeed';
-import PulseDetail from './pages/PulseDetail';
-import PulseStudio from './pages/PulseStudio';
-import MyPulses from './pages/MyPulses';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Profile from './pages/Profile';
-import Watchlist from './pages/Watchlist';
-import Dashboard from './pages/Dashboard';
-import Settings from './pages/Settings';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Privacy from './pages/Privacy';
-import Terms from './pages/Terms';
-import NotFound from './pages/NotFound';
+
+// Lazy Pages
+const Browse = lazy(() => import('./pages/Browse'));
+const AnimeDetails = lazy(() => import('./pages/AnimeDetails'));
+const Watch = lazy(() => import('./pages/Watch'));
+const CharacterDetails = lazy(() => import('./pages/CharacterDetails'));
+const MangaBrowse = lazy(() => import('./pages/MangaBrowse'));
+const MangaDetails = lazy(() => import('./pages/MangaDetails'));
+const ReadManga = lazy(() => import('./pages/ReadManga'));
+const TopManga = lazy(() => import('./pages/TopManga'));
+const Search = lazy(() => import('./pages/Search'));
+const Seasonal = lazy(() => import('./pages/Seasonal'));
+const Random = lazy(() => import('./pages/Random'));
+const Recommendations = lazy(() => import('./pages/Recommendations'));
+const TopAnime = lazy(() => import('./pages/TopAnime'));
+const PulseFeed = lazy(() => import('./pages/PulseFeed'));
+const PulseDetail = lazy(() => import('./pages/PulseDetail'));
+const PulseStudio = lazy(() => import('./pages/PulseStudio'));
+const MyPulses = lazy(() => import('./pages/MyPulses'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Watchlist = lazy(() => import('./pages/Watchlist'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Settings = lazy(() => import('./pages/Settings'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const Terms = lazy(() => import('./pages/Terms'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 function AppLayout() {
   const location = useLocation();
@@ -47,7 +51,8 @@ function AppLayout() {
     <div className="min-h-screen bg-dark-100 flex flex-col">
       {!isReader && <Navbar />}
       <main className={`flex-1 ${isReader ? 'pt-0' : 'pt-20 sm:pt-24'}`}>
-        <Routes>
+        <Suspense fallback={<Loader fullScreen />}>
+          <Routes>
           {/* Public Routes */}
           <Route path="/" element={<Landing />} />
           <Route path="/home" element={<Home />} />
@@ -138,7 +143,8 @@ function AppLayout() {
 
           {/* 404 */}
           <Route path="*" element={<NotFound />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </main>
       {!isReader && <Footer />}
     </div>
