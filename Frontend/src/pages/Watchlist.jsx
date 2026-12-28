@@ -3,7 +3,13 @@ import { Link } from 'react-router-dom';
 import { watchlistService } from '../services/watchlistService';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
-import { TrashIcon, PencilIcon } from '@heroicons/react/24/outline';
+import WatchlistImportExportModal from '../components/WatchlistImportExportModal';
+import {
+  TrashIcon,
+  PencilIcon,
+  ArrowDownTrayIcon,
+  ArrowUpTrayIcon,
+} from '@heroicons/react/24/outline';
 
 const Watchlist = () => {
   const [activeTab, setActiveTab] = useState('watching');
@@ -11,6 +17,19 @@ const Watchlist = () => {
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [exportingFormat, setExportingFormat] = useState(null);
+
+  const handleExport = async (format) => {
+    try {
+      setExportingFormat(format);
+      await watchlistService.exportWatchlist(format);
+    } catch (error) {
+      console.error(`Error exporting watchlist as ${format}:`, error);
+    } finally {
+      setExportingFormat(null);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -72,11 +91,41 @@ const Watchlist = () => {
       <div className="absolute top-40 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-[140px] pointer-events-none" />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
-            My <span className="text-gradient">Watchlist</span>
-          </h1>
-          <p className="text-gray-400 text-sm">Track your anime and manga progress in one place</p>
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
+              My <span className="text-gradient">Watchlist</span>
+            </h1>
+            <p className="text-gray-400 text-sm">Track your anime and manga progress in one place</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleExport('json')}
+              disabled={exportingFormat !== null}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141728]/60 hover:bg-white/10 backdrop-blur-xl border border-white/[0.12] text-gray-200 hover:text-white text-xs font-semibold transition-all disabled:opacity-50"
+            >
+              <ArrowDownTrayIcon className="w-4 h-4 text-primary" />
+              <span>{exportingFormat === 'json' ? 'Exporting...' : 'Export JSON'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExport('csv')}
+              disabled={exportingFormat !== null}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#141728]/60 hover:bg-white/10 backdrop-blur-xl border border-white/[0.12] text-gray-200 hover:text-white text-xs font-semibold transition-all disabled:opacity-50"
+            >
+              <ArrowDownTrayIcon className="w-4 h-4 text-primary" />
+              <span>{exportingFormat === 'csv' ? 'Exporting...' : 'Export CSV'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary/15 hover:bg-primary/25 border border-primary/35 text-primary hover:text-white text-xs font-semibold transition-all"
+            >
+              <ArrowUpTrayIcon className="w-4 h-4" />
+              <span>Import MAL</span>
+            </button>
+          </div>
         </div>
 
         {/* Segmented Pill Tabs */}
@@ -241,6 +290,14 @@ const Watchlist = () => {
           fetchWatchlist();
         }}
         isManga={editingItem?.anime?.isManga || editingItem?.isManga || false}
+      />
+
+      <WatchlistImportExportModal
+        isOpen={showImportModal}
+        onClose={() => setShowImportModal(false)}
+        onSuccess={() => {
+          fetchWatchlist();
+        }}
       />
     </div>
   );

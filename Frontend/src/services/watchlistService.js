@@ -31,6 +31,33 @@ export const watchlistService = {
     return response.data;
   },
 
+  // Export watchlist as downloadable JSON or CSV file
+  exportWatchlist: async (format = 'json') => {
+    const normalized = format === 'csv' ? 'csv' : 'json';
+    const response = await api.get('/watchlist/export', {
+      params: { format: normalized },
+      responseType: 'blob',
+    });
+    const mimeType = normalized === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8';
+    const blob = new Blob([response.data], { type: mimeType });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.setAttribute('download', `watchlist-${dateStamp}.${normalized}`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+    return { success: true };
+  },
+
+  // Import watchlist entries from MAL XML or JSON payload
+  importMAL: async (payload) => {
+    const response = await api.post('/watchlist/import/mal', payload);
+    return response.data;
+  },
+
   // Check if anime is in watchlist
   checkInWatchlist: async (malId) => {
     try {
