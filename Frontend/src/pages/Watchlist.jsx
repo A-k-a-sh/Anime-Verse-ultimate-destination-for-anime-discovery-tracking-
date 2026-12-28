@@ -132,7 +132,13 @@ const Watchlist = () => {
                       <div className="w-full bg-dark-100 rounded-full h-2">
                         <div
                           className="bg-primary h-2 rounded-full transition-all"
-                          style={{ width: `${Math.min(((item.episodesWatched || 0) / (anime.episodes || 1)) * 100, 100)}%` }}
+                          style={{
+                            width: `${
+                              anime.episodes > 0
+                                ? Math.min(((item.episodesWatched || 0) / anime.episodes) * 100, 100)
+                                : 0
+                            }%`,
+                          }}
                         ></div>
                       </div>
                     </div>

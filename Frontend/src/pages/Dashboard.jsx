@@ -107,7 +107,13 @@ const Dashboard = () => {
                     <div className="w-full bg-dark-300 rounded-full h-1.5">
                       <div
                         className="bg-primary h-1.5 rounded-full"
-                        style={{ width: `${Math.min(((item.episodesWatched || 0) / (item.anime?.episodes || 1)) * 100, 100)}%` }}
+                        style={{
+                          width: `${
+                            item.anime?.episodes > 0
+                              ? Math.min(((item.episodesWatched || 0) / item.anime.episodes) * 100, 100)
+                              : 0
+                          }%`,
+                        }}
                       ></div>
                     </div>
                   </div>
