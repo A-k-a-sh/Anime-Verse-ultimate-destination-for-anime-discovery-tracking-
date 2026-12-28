@@ -1,4 +1,40 @@
+const mongoose = require('mongoose');
 const Comment = require('../models/Comment');
+
+const parsePagination = (query) => {
+  const pageNum = Math.max(1, parseInt(query.page, 10) || 1);
+  const limitNum = Math.min(50, Math.max(1, parseInt(query.limit, 10) || 20));
+  return { pageNum, limitNum, skip: (pageNum - 1) * limitNum };
+};
+
+const fetchTopLevelComments = async (matchFilter, sort, skip, limitNum) => {
+  if (sort === 'liked') {
+    const aggFilter = { ...matchFilter };
+    if (typeof aggFilter.animeId === 'string' && mongoose.Types.ObjectId.isValid(aggFilter.animeId)) {
+      aggFilter.animeId = new mongoose.Types.ObjectId(aggFilter.animeId);
+    }
+    if (typeof aggFilter.mangaId === 'string' && mongoose.Types.ObjectId.isValid(aggFilter.mangaId)) {
+      aggFilter.mangaId = new mongoose.Types.ObjectId(aggFilter.mangaId);
+    }
+
+    const aggregated = await Comment.aggregate([
+      { $match: aggFilter },
+      { $addFields: { likesCount: { $size: { $ifNull: ['$likes', []] } } } },
+      { $sort: { likesCount: -1, createdAt: -1 } },
+      { $skip: skip },
+      { $limit: limitNum }
+    ]);
+
+    return Comment.populate(aggregated, { path: 'userId', select: 'username avatar' });
+  }
+
+  const sortOption = sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 };
+  return Comment.find(matchFilter)
+    .populate('userId', 'username avatar')
+    .sort(sortOption)
+    .skip(skip)
+    .limit(limitNum);
+};
 
 // @desc    Get comments for anime
 // @route   GET /api/comments/anime/:animeId
@@ -6,46 +42,20 @@ const Comment = require('../models/Comment');
 const getAnimeComments = async (req, res, next) => {
   try {
     const { animeId } = req.params;
-    const { sort = 'recent', page = 1, limit = 20 } = req.query;
+    const { sort = 'recent' } = req.query;
+    const { pageNum, limitNum, skip } = parsePagination(req.query);
 
-    // Determine sort order
-    let sortOption = {};
-    switch (sort) {
-      case 'recent':
-        sortOption = { createdAt: -1 };
-        break;
-      case 'oldest':
-        sortOption = { createdAt: 1 };
-        break;
-      default:
-        sortOption = { createdAt: -1 };
-    }
-
-    // Get top-level comments (no parent)
-    const skip = (page - 1) * limit;
-    const totalComments = await Comment.countDocuments({ animeId, parentId: null });
-    
-    let comments = await Comment.find({ animeId, parentId: null })
-      .populate('userId', 'username avatar')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(parseInt(limit));
-
-    // If sorting by likes, do it manually
-    if (sort === 'liked') {
-      comments = await Comment.find({ animeId, parentId: null })
-        .populate('userId', 'username avatar');
-      comments = comments.sort((a, b) => b.likes.length - a.likes.length)
-        .slice(skip, skip + parseInt(limit));
-    }
+    const matchFilter = { animeId, parentId: null };
+    const totalComments = await Comment.countDocuments(matchFilter);
+    const comments = await fetchTopLevelComments(matchFilter, sort, skip, limitNum);
 
     // Get replies for each comment
     const commentsWithReplies = await Promise.all(
       comments.map(async (comment) => {
-        const commentObj = comment.toObject();
+        const commentObj = typeof comment.toObject === 'function' ? comment.toObject() : { ...comment };
         
         // Get replies
-        const replies = await Comment.find({ parentId: comment._id })
+        const replies = await Comment.find({ parentId: commentObj._id })
           .populate('userId', 'username avatar')
           .sort({ createdAt: 1 });
 
@@ -61,7 +71,7 @@ const getAnimeComments = async (req, res, next) => {
 
         // Add isLikedByCurrentUser for comment
         if (req.user) {
-          commentObj.isLikedByCurrentUser = comment.likes.some(
+          commentObj.isLikedByCurrentUser = (commentObj.likes || []).some(
             userId => userId.toString() === req.user._id.toString()
           );
         }
@@ -74,10 +84,10 @@ const getAnimeComments = async (req, res, next) => {
       success: true,
       data: commentsWithReplies,
       pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(totalComments / limit),
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalComments / limitNum) || 1,
         totalResults: totalComments,
-        hasNextPage: page * limit < totalComments
+        hasNextPage: pageNum * limitNum < totalComments
       }
     });
   } catch (error) {
@@ -91,41 +101,18 @@ const getAnimeComments = async (req, res, next) => {
 const getMangaComments = async (req, res, next) => {
   try {
     const { mangaId } = req.params;
-    const { sort = 'recent', page = 1, limit = 20 } = req.query;
+    const { sort = 'recent' } = req.query;
+    const { pageNum, limitNum, skip } = parsePagination(req.query);
 
-    let sortOption = {};
-    switch (sort) {
-      case 'recent':
-        sortOption = { createdAt: -1 };
-        break;
-      case 'oldest':
-        sortOption = { createdAt: 1 };
-        break;
-      default:
-        sortOption = { createdAt: -1 };
-    }
-
-    const skip = (page - 1) * limit;
-    const totalComments = await Comment.countDocuments({ mangaId, parentId: null });
-    
-    let comments = await Comment.find({ mangaId, parentId: null })
-      .populate('userId', 'username avatar')
-      .sort(sortOption)
-      .skip(skip)
-      .limit(parseInt(limit));
-
-    if (sort === 'liked') {
-      comments = await Comment.find({ mangaId, parentId: null })
-        .populate('userId', 'username avatar');
-      comments = comments.sort((a, b) => b.likes.length - a.likes.length)
-        .slice(skip, skip + parseInt(limit));
-    }
+    const matchFilter = { mangaId, parentId: null };
+    const totalComments = await Comment.countDocuments(matchFilter);
+    const comments = await fetchTopLevelComments(matchFilter, sort, skip, limitNum);
 
     const commentsWithReplies = await Promise.all(
       comments.map(async (comment) => {
-        const commentObj = comment.toObject();
+        const commentObj = typeof comment.toObject === 'function' ? comment.toObject() : { ...comment };
         
-        const replies = await Comment.find({ parentId: comment._id })
+        const replies = await Comment.find({ parentId: commentObj._id })
           .populate('userId', 'username avatar')
           .sort({ createdAt: 1 });
 
@@ -140,7 +127,7 @@ const getMangaComments = async (req, res, next) => {
         });
 
         if (req.user) {
-          commentObj.isLikedByCurrentUser = comment.likes.some(
+          commentObj.isLikedByCurrentUser = (commentObj.likes || []).some(
             userId => userId.toString() === req.user._id.toString()
           );
         }
@@ -153,10 +140,10 @@ const getMangaComments = async (req, res, next) => {
       success: true,
       data: commentsWithReplies,
       pagination: {
-        currentPage: parseInt(page),
-        totalPages: Math.ceil(totalComments / limit),
+        currentPage: pageNum,
+        totalPages: Math.ceil(totalComments / limitNum) || 1,
         totalResults: totalComments,
-        hasNextPage: page * limit < totalComments
+        hasNextPage: pageNum * limitNum < totalComments
       }
     });
   } catch (error) {
