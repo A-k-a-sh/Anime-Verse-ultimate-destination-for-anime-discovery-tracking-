@@ -31,21 +31,34 @@ const About = () => {
   ];
 
   return (
-    <div className="min-h-screen py-12">
+    <div className="relative min-h-screen py-12 overflow-x-clip">
+      {/* Ambient Glow Backdrop */}
+      <div className="w-[26rem] h-[26rem] bg-primary/12 rounded-full blur-[140px] pointer-events-none absolute top-0 left-1/4 -z-10" />
+      <div className="w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none absolute top-40 right-1/4 -z-10" />
+
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl font-bold text-white mb-4">
+        <div className="text-center mb-14 py-8 rounded-3xl bg-[radial-gradient(#ffffff10_1px,transparent_1px)] [background-size:24px_24px]">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/15 border border-primary/25 text-primary text-xs font-extrabold uppercase tracking-wider mb-5">
+            <SparklesIcon className="w-4 h-4" />
+            <span>Our Mission</span>
+          </div>
+          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-black tracking-tight text-white mb-4">
             About <span className="text-gradient">AnimeVerse</span>
           </h1>
-          <p className="text-xl text-gray-400 max-w-3xl mx-auto">
+          <p className="text-lg sm:text-xl text-gray-400 max-w-3xl mx-auto leading-relaxed">
             Your ultimate destination for anime discovery, tracking, and community engagement.
           </p>
         </div>
 
         {/* Story Section */}
-        <div className="bg-dark-200 rounded-lg p-8 mb-12">
-          <h2 className="text-3xl font-bold text-white mb-6">Our Story</h2>
+        <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-8 mb-12">
+          <div className="flex items-center gap-3 mb-6 pb-3 border-b border-white/10">
+            <span className="p-2 rounded-xl bg-primary/15 text-primary">
+              <HeartIcon className="w-5 h-5" />
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-white">Our Story</h2>
+          </div>
           <div className="space-y-4 text-gray-300 leading-relaxed">
             <p>
               AnimeVerse was born from a passion for anime and a desire to create the perfect platform for fans to discover, track, and share their love for Japanese animation. We understand that finding your next favorite anime can be overwhelming with thousands of titles available.
@@ -61,59 +74,67 @@ const About = () => {
 
         {/* Features Grid */}
         <div className="mb-12">
-          <h2 className="text-3xl font-bold text-white mb-8 text-center">What We Offer</h2>
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-8 text-center">
+            What We Offer
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {features.map((feature, index) => (
               <div 
                 key={index}
-                className="bg-dark-200 rounded-lg p-6 hover:bg-dark-300 transition-colors duration-300"
+                className="group bg-dark-200/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-primary/40 p-6 shadow-xl hover:-translate-y-1 hover:shadow-primary/10 transition-all duration-300"
               >
-                <feature.icon className="w-12 h-12 text-primary mb-4" />
-                <h3 className="text-xl font-semibold text-white mb-3">{feature.title}</h3>
-                <p className="text-gray-400">{feature.description}</p>
+                <span className="inline-flex p-3 rounded-xl bg-primary/15 border border-primary/20 text-primary mb-4 group-hover:scale-105 transition-transform">
+                  <feature.icon className="w-7 h-7" />
+                </span>
+                <h3 className="text-xl font-display font-bold text-white mb-2 group-hover:text-primary transition-colors">
+                  {feature.title}
+                </h3>
+                <p className="text-gray-400 text-sm leading-relaxed">{feature.description}</p>
               </div>
             ))}
           </div>
         </div>
 
         {/* Stats Section */}
-        <div className="bg-gradient-to-r from-primary/20 to-secondary/20 rounded-lg p-8 mb-12">
+        <div className="bg-gradient-to-r from-primary/15 via-dark-200/80 to-secondary/15 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl p-8 mb-12">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <div className="text-4xl font-bold text-primary mb-2">10K+</div>
-              <p className="text-gray-300">Anime Titles</p>
+              <div className="text-3xl sm:text-4xl font-display font-black text-primary mb-1.5">10K+</div>
+              <p className="text-gray-300 text-sm font-medium">Anime Titles</p>
             </div>
             <div>
-              <div className="text-4xl font-bold text-secondary mb-2">5K+</div>
-              <p className="text-gray-300">Manga Titles</p>
+              <div className="text-3xl sm:text-4xl font-display font-black text-secondary mb-1.5">5K+</div>
+              <p className="text-gray-300 text-sm font-medium">Manga Titles</p>
             </div>
             <div>
-              <div className="text-4xl font-bold text-primary mb-2">24/7</div>
-              <p className="text-gray-300">Access</p>
+              <div className="text-3xl sm:text-4xl font-display font-black text-primary mb-1.5">24/7</div>
+              <p className="text-gray-300 text-sm font-medium">Access</p>
             </div>
             <div>
-              <div className="text-4xl font-bold text-secondary mb-2">100%</div>
-              <p className="text-gray-300">Free</p>
+              <div className="text-3xl sm:text-4xl font-display font-black text-secondary mb-1.5">100%</div>
+              <p className="text-gray-300 text-sm font-medium">Free</p>
             </div>
           </div>
         </div>
 
         {/* CTA Section */}
-        <div className="text-center bg-dark-200 rounded-lg p-12">
-          <h2 className="text-3xl font-bold text-white mb-4">Ready to Start Your Journey?</h2>
-          <p className="text-gray-400 mb-8 max-w-2xl mx-auto">
+        <div className="text-center bg-dark-200/80 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl p-10 sm:p-12">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-4">
+            Ready to Start Your Journey?
+          </h2>
+          <p className="text-gray-400 mb-8 max-w-2xl mx-auto text-sm sm:text-base">
             Join AnimeVerse today and discover your next favorite anime. Track your progress, get recommendations, and connect with the community.
           </p>
-          <div className="flex gap-4 justify-center">
+          <div className="flex flex-wrap gap-3 justify-center">
             <Link
               to="/register"
-              className="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white font-semibold rounded-lg hover:shadow-glow-md transform hover:scale-105 transition-all duration-200"
+              className="px-8 py-3 bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm rounded-xl shadow-lg hover:shadow-glow-md transform hover:scale-105 active:scale-95 transition-all duration-200"
             >
               Get Started
             </Link>
             <Link
               to="/browse"
-              className="px-8 py-3 bg-dark-300 text-white font-semibold rounded-lg hover:bg-dark-400 transition-colors duration-200"
+              className="px-8 py-3 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 hover:border-white/25 text-white font-semibold text-sm rounded-xl transition-all duration-200"
             >
               Browse Anime
             </Link>
