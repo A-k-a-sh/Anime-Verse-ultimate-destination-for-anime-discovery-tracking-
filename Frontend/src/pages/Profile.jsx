@@ -74,33 +74,44 @@ const Profile = () => {
   };
 
   return (
-    <div className="min-h-screen py-12">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
+      {/* Ambient Neon Glow */}
+      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute top-32 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
+
+      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Profile Header */}
-        <div className="bg-dark-200 rounded-lg p-8 mb-8">
-          <div className="flex items-center gap-6">
-            <div className="relative">
+        <div className="relative bg-dark-200/80 backdrop-blur-2xl rounded-3xl p-6 sm:p-8 mb-8 border border-white/10 shadow-2xl overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+          <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-6">
+            <div className="relative shrink-0">
               {user?.avatar ? (
-                <img src={user.avatar} alt={user.username} className="w-24 h-24 rounded-full object-cover" />
+                <img
+                  src={user.avatar}
+                  alt={user.username}
+                  className="w-24 h-24 rounded-full object-cover ring-2 ring-primary/50 shadow-glow-sm"
+                />
               ) : (
-                <UserCircleIcon className="w-24 h-24 text-gray-600" />
+                <div className="w-24 h-24 rounded-full ring-2 ring-primary/50 shadow-glow-sm bg-dark-100 flex items-center justify-center">
+                  <UserCircleIcon className="w-24 h-24 text-gray-500" />
+                </div>
               )}
               <Link
                 to="/settings"
                 title="Change avatar in Settings"
                 aria-label="Change avatar in Settings"
-                className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full transition-colors"
+                className="absolute bottom-0 right-0 bg-primary hover:bg-primary/90 text-white p-2 rounded-full shadow-lg border-2 border-dark-200 transition-all hover:scale-110"
               >
                 <CameraIcon className="w-4 h-4" />
               </Link>
             </div>
-            <div className="flex-1">
+            <div className="flex-1 w-full text-center sm:text-left">
               {message.text && (
                 <div
-                  className={`mb-3 px-4 py-2 rounded-lg text-sm ${
+                  className={`mb-4 px-4 py-2.5 rounded-xl text-sm backdrop-blur-md ${
                     message.type === 'success'
-                      ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                      : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
+                      : 'bg-red-500/10 text-red-400 border border-red-500/30'
                   }`}
                 >
                   {message.text}
@@ -112,28 +123,28 @@ const Profile = () => {
                     type="text"
                     value={formData.username}
                     onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:border-primary"
+                    className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                     placeholder="Username"
                   />
                   <input
                     type="email"
                     value={formData.email}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    className="w-full bg-dark-100 border border-gray-700 text-white rounded-lg px-4 py-2 focus:outline-none focus:border-primary"
+                    className="w-full bg-dark-100/80 border border-white/10 text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
                     placeholder="Email"
                   />
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap justify-center sm:justify-start gap-2 pt-1">
                     <button
                       onClick={handleSave}
                       disabled={saving}
-                      className="bg-primary hover:bg-primary/90 disabled:opacity-50 text-white px-4 py-2 rounded-lg font-semibold"
+                      className="bg-gradient-to-r from-primary to-secondary text-white px-5 py-2 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100"
                     >
                       {saving ? 'Saving...' : 'Save Changes'}
                     </button>
                     <button
                       onClick={handleCancel}
                       disabled={saving}
-                      className="bg-dark-100 hover:bg-dark-300 text-white px-4 py-2 rounded-lg"
+                      className="bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 hover:text-white px-5 py-2 rounded-xl font-semibold text-sm transition-all"
                     >
                       Cancel
                     </button>
@@ -141,14 +152,14 @@ const Profile = () => {
                 </div>
               ) : (
                 <>
-                  <h1 className="text-3xl font-bold text-white mb-2">{user?.username}</h1>
-                  <p className="text-gray-400 mb-4">{user?.email}</p>
+                  <h1 className="text-3xl font-display font-black tracking-tight text-white mb-1">{user?.username}</h1>
+                  <p className="text-gray-400 text-sm mb-4">{user?.email}</p>
                   <button
                     onClick={() => {
                       setMessage({ type: '', text: '' });
                       setEditing(true);
                     }}
-                    className="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg font-semibold"
+                    className="bg-gradient-to-r from-primary to-secondary text-white px-5 py-2 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all"
                   >
                     Edit Profile
                   </button>
@@ -160,36 +171,36 @@ const Profile = () => {
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          <div className="bg-dark-200 rounded-lg p-6 text-center">
-            <div className="text-3xl font-bold text-primary mb-2">{stats?.completed || 0}</div>
-            <p className="text-gray-400">Completed</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-emerald-500/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-emerald-500/30 shadow-xl transition-all">
+            <div className="text-3xl font-display font-black text-emerald-400 mb-1">{stats?.completed || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Completed</p>
           </div>
-          <div className="bg-dark-200 rounded-lg p-6 text-center">
-            <div className="text-3xl font-bold text-blue-400 mb-2">{stats?.watching || 0}</div>
-            <p className="text-gray-400">Watching</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-primary/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-primary/30 shadow-xl transition-all">
+            <div className="text-3xl font-display font-black text-primary mb-1">{stats?.watching || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Watching</p>
           </div>
-          <div className="bg-dark-200 rounded-lg p-6 text-center">
-            <div className="text-3xl font-bold text-yellow-400 mb-2">{stats?.planToWatch || 0}</div>
-            <p className="text-gray-400">Plan to Watch</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-secondary/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-secondary/30 shadow-xl transition-all">
+            <div className="text-3xl font-display font-black text-secondary mb-1">{stats?.planToWatch || 0}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Plan to Watch</p>
           </div>
-          <div className="bg-dark-200 rounded-lg p-6 text-center">
-            <div className="text-3xl font-bold text-green-400 mb-2">{stats?.averageRating ? parseFloat(stats.averageRating).toFixed(1) : 'N/A'}</div>
-            <p className="text-gray-400">Avg Rating</p>
+          <div className="bg-dark-200/80 backdrop-blur-xl bg-gradient-to-br from-amber-500/10 to-transparent rounded-2xl p-6 text-center border border-white/10 hover:border-amber-500/30 shadow-xl transition-all">
+            <div className="text-3xl font-display font-black text-amber-400 mb-1">{stats?.averageRating ? parseFloat(stats.averageRating).toFixed(1) : 'N/A'}</div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
           </div>
         </div>
 
         {/* Preferences */}
-        <div className="bg-dark-200 rounded-lg p-6">
-          <h2 className="text-2xl font-bold text-white mb-4">Preferences</h2>
+        <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-6 border border-white/10 shadow-xl">
+          <h2 className="text-xl font-display font-bold text-white mb-4">Preferences</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-300 mb-2">Explore Genres</label>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">Explore Genres</label>
               <div className="flex flex-wrap gap-2">
                 {['Action', 'Comedy', 'Drama', 'Fantasy', 'Romance', 'Sci-Fi'].map((genre) => (
                   <Link
                     key={genre}
                     to={`/browse?genre=${encodeURIComponent(genre)}`}
-                    className="px-3 py-1 bg-dark-100 hover:bg-primary/20 text-gray-300 hover:text-primary rounded-full text-sm transition-colors border border-gray-700 hover:border-primary"
+                    className="px-3.5 py-1.5 bg-white/[0.04] hover:bg-primary/20 text-gray-300 hover:text-white rounded-xl text-xs font-semibold transition-all border border-white/10 hover:border-primary/40 hover:scale-105"
                   >
                     {genre}
                   </Link>
