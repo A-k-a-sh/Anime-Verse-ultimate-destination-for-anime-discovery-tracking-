@@ -531,23 +531,85 @@ const importFromMAL = async (req, res, next) => {
 // @access  Private
 const getWatchlistStats = async (req, res, next) => {
   try {
-    const watchlist = await Watchlist.find({ userId: req.user._id });
+    const watchlist = await Watchlist.find({ userId: req.user._id }).lean();
+
+    const mangaCount = watchlist.filter(item => item.isManga).length;
+    const animeCount = watchlist.length - mangaCount;
 
     const stats = {
       totalAnime: watchlist.length,
+      animeCount,
+      mangaCount,
       watching: watchlist.filter(item => item.status === 'watching').length,
       completed: watchlist.filter(item => item.status === 'completed').length,
       planToWatch: watchlist.filter(item => item.status === 'plan-to-watch').length,
       dropped: watchlist.filter(item => item.status === 'dropped').length,
-      totalEpisodesWatched: watchlist.reduce((sum, item) => sum + item.episodesWatched, 0),
+      totalEpisodesWatched: watchlist.reduce((sum, item) => sum + (item.episodesWatched || 0), 0),
       favoriteCount: watchlist.filter(item => item.isFavorite).length
     };
 
-    // Calculate average rating (only for rated anime)
-    const ratedAnime = watchlist.filter(item => item.userRating !== null && item.userRating > 0);
+    // Calculate average rating and 1–10 score distribution (only for rated entries)
+    const ratedAnime = watchlist.filter(item => item.userRating !== null && item.userRating !== undefined && item.userRating > 0);
     stats.averageRating = ratedAnime.length > 0
       ? (ratedAnime.reduce((sum, item) => sum + item.userRating, 0) / ratedAnime.length).toFixed(1)
       : 0;
+
+    const scoreBuckets = new Map();
+    for (let s = 1; s <= 10; s++) {
+      scoreBuckets.set(s, 0);
+    }
+    for (const item of ratedAnime) {
+      const bucket = Math.min(10, Math.max(1, Math.round(item.userRating)));
+      scoreBuckets.set(bucket, (scoreBuckets.get(bucket) || 0) + 1);
+    }
+    stats.scoreDistribution = Array.from(scoreBuckets.entries()).map(([score, count]) => ({
+      score,
+      count
+    }));
+
+    // Build top 6 genre distribution from animeData.genres (falling back to cached Anime/Manga docs)
+    const missingAnimeIds = watchlist
+      .filter(item => !item.isManga && (!Array.isArray(item.animeData?.genres) || item.animeData.genres.length === 0))
+      .map(item => item.malId);
+    const missingMangaIds = watchlist
+      .filter(item => item.isManga && (!Array.isArray(item.animeData?.genres) || item.animeData.genres.length === 0))
+      .map(item => item.malId);
+
+    const animeGenresMap = new Map();
+    if (missingAnimeIds.length > 0) {
+      const Anime = require('../models/Anime');
+      const docs = await Anime.find({ malId: { $in: missingAnimeIds } }).select('malId genres').lean();
+      for (const doc of docs) {
+        if (Array.isArray(doc.genres)) animeGenresMap.set(doc.malId, doc.genres);
+      }
+    }
+
+    const mangaGenresMap = new Map();
+    if (missingMangaIds.length > 0) {
+      const Manga = require('../models/Manga');
+      const docs = await Manga.find({ malId: { $in: missingMangaIds } }).select('malId genres').lean();
+      for (const doc of docs) {
+        if (Array.isArray(doc.genres)) mangaGenresMap.set(doc.malId, doc.genres);
+      }
+    }
+
+    const genreCounts = new Map();
+    for (const item of watchlist) {
+      const genres = (Array.isArray(item.animeData?.genres) && item.animeData.genres.length > 0)
+        ? item.animeData.genres
+        : (item.isManga ? mangaGenresMap.get(item.malId) : animeGenresMap.get(item.malId)) || [];
+
+      for (const rawGenre of genres) {
+        const genre = typeof rawGenre === 'string' ? rawGenre.trim() : '';
+        if (!genre) continue;
+        genreCounts.set(genre, (genreCounts.get(genre) || 0) + 1);
+      }
+    }
+
+    stats.genreDistribution = Array.from(genreCounts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 6)
+      .map(([genre, count]) => ({ genre, count }));
 
     // Calculate total days watched (assuming 24 min per episode)
     stats.totalDaysWatched = ((stats.totalEpisodesWatched * 24) / 60 / 24).toFixed(1);
