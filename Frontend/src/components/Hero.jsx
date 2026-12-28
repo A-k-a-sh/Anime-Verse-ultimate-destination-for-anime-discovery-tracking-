@@ -19,59 +19,59 @@ const Hero = ({ anime }) => {
           backgroundImage: `url(${backdropUrl})`,
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-transparent"></div>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0f0f23] via-transparent to-transparent"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-dark-100 via-dark-100/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/20 to-transparent" />
       </div>
 
       {/* Content */}
       <div className="relative h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center">
         <div className="max-w-2xl">
           {/* Title */}
-          <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-lg">
+          <h1 className="text-4xl md:text-6xl font-display font-black tracking-tight text-white mb-3 drop-shadow-lg">
             {anime.title}
           </h1>
 
           {/* Japanese Title */}
           {anime.title_japanese && anime.title_japanese !== anime.title && (
-            <p className="text-xl text-gray-300 mb-4">{anime.title_japanese}</p>
+            <p className="text-base md:text-lg text-gray-300/90 mb-4 font-medium">{anime.title_japanese}</p>
           )}
 
           {/* Stats */}
-          <div className="flex flex-wrap items-center gap-4 mb-6 text-sm md:text-base">
-            <div className="flex items-center gap-2 bg-yellow-500/20 backdrop-blur-sm px-3 py-1 rounded-full border border-yellow-500/30">
+          <div className="flex flex-wrap items-center gap-3 mb-6 text-xs md:text-sm">
+            <div className="flex items-center gap-1.5 bg-black/75 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10">
               <span className="text-yellow-400">⭐</span>
-              <span className="text-white font-semibold">{score}</span>
+              <span className="text-yellow-400 font-bold">{score}</span>
             </div>
-            <div className="flex items-center gap-2 text-gray-300">
+            <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10 text-gray-200 font-medium">
               <span>📺</span>
               <span>{episodes} eps</span>
             </div>
-            <div className="flex items-center gap-2 text-gray-300">
+            <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-sm px-3 py-1 rounded-full border border-white/10 text-gray-200 font-medium">
               <span>📅</span>
               <span>{year}</span>
             </div>
-            <div className="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-300 text-sm">
+            <div className="px-3 py-1 rounded-full bg-primary/20 backdrop-blur-sm border border-primary/30 text-primary text-xs font-extrabold uppercase tracking-wider">
               {status}
             </div>
           </div>
 
           {/* Synopsis */}
-          <p className="text-gray-300 text-base md:text-lg mb-8 line-clamp-3">
+          <p className="text-gray-300 text-sm md:text-base leading-relaxed mb-8 line-clamp-3">
             {anime.synopsis || 'No synopsis available.'}
           </p>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-3">
             <Link
               to={`/watch/${anime.mal_id || anime.malId}/1`}
-              className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 hover:scale-105 shadow-lg hover:shadow-xl"
+              className="btn-primary"
             >
               <PlayIcon className="w-5 h-5" />
               <span>Watch Now</span>
             </Link>
             <Link
               to={`/anime/${anime.mal_id || anime.malId}`}
-              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 backdrop-blur-sm text-white px-6 py-3 rounded-lg font-semibold transition-all duration-300 border border-white/20"
+              className="btn-secondary"
             >
               <InformationCircleIcon className="w-5 h-5" />
               <span>Details</span>
@@ -84,7 +84,7 @@ const Hero = ({ anime }) => {
               {anime.genres.slice(0, 5).map((genre) => (
                 <span
                   key={genre.mal_id}
-                  className="px-3 py-1 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full text-sm text-gray-300"
+                  className="px-3 py-1 bg-white/[0.06] backdrop-blur-sm border border-white/10 rounded-full text-xs font-medium text-gray-200"
                 >
                   {genre.name}
                 </span>

@@ -213,7 +213,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
       {/* Floating Suggestions Dropdown */}
       {isOpen && (
         <div
-          className={`absolute left-0 right-0 z-50 bg-[#0B0C15]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden transition-all duration-200 ${
+          className={`absolute left-0 right-0 z-50 bg-[#0E0F1E]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.8)] overflow-hidden transition-all duration-200 ${
             isMobile
               ? 'top-full rounded-2xl mt-1.5 max-h-[70vh]'
               : 'top-full rounded-2xl mt-1.5 max-h-[480px]'
@@ -222,7 +222,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
           {results.length > 0 ? (
             <div
               onMouseLeave={() => setSelectedIndex(-1)}
-              className="py-1 divide-y divide-white/5 overflow-y-auto max-h-[380px] scrollbar-thin scrollbar-thumb-white/10"
+              className="py-1 divide-y divide-white/5 overflow-y-auto max-h-[380px] scrollbar-thin"
             >
               {results.map((anime, idx) => {
                 const targetId = anime.malId || anime.mal_id || anime.id;
@@ -238,12 +238,12 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={`flex items-center gap-3 px-3.5 py-2.5 cursor-pointer transition-colors group ${
                       isSelected
-                        ? 'bg-primary/25 text-white border-l-4 border-primary pl-2.5'
-                        : 'hover:bg-dark-100 text-gray-200'
+                        ? 'bg-primary/20 text-white border-l-4 border-primary pl-2.5'
+                        : 'hover:bg-white/[0.05] text-gray-200'
                     }`}
                   >
                     {/* Poster Thumbnail */}
-                    <div className="w-10 h-14 bg-dark-100 rounded-md overflow-hidden shrink-0 shadow-md">
+                    <div className="w-10 h-14 bg-dark-100 border border-white/5 rounded-md overflow-hidden shrink-0 shadow-md">
                       {anime.imageUrl ? (
                         <img
                           src={anime.imageUrl}
@@ -259,18 +259,18 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
 
                     {/* Meta Details */}
                     <div className="flex-1 min-w-0">
-                      <h4 className="text-sm font-semibold truncate group-hover:text-primary transition-colors">
+                      <h4 className="text-xs font-semibold truncate group-hover:text-primary transition-colors">
                         {anime.title || anime.titleEnglish}
                       </h4>
                       {anime.titleJapanese && (
-                        <p className="text-xs text-gray-500 truncate">
+                        <p className="text-[11px] text-gray-400 truncate">
                           {anime.titleJapanese}
                         </p>
                       )}
 
                       <div className="flex items-center gap-2 mt-1 text-[11px] text-gray-400">
                         {format && (
-                          <span className="px-1.5 py-0.5 rounded bg-dark-100 text-gray-300 font-medium">
+                          <span className="px-1.5 py-0.5 rounded-md bg-white/[0.05] border border-white/10 text-gray-300 font-medium text-[10px]">
                             {format}
                           </span>
                         )}
@@ -301,7 +301,7 @@ const SearchAutocomplete = ({ isMobile = false, onSelect }) => {
             <button
               type="button"
               onClick={handleViewAllResults}
-              className="w-full flex items-center justify-between px-4 py-2.5 bg-dark-300/80 hover:bg-primary/20 text-xs font-semibold text-primary hover:text-white border-t border-white/5 transition-colors cursor-pointer"
+              className="w-full flex items-center justify-between px-4 py-2.5 bg-white/[0.04] hover:bg-primary/20 text-xs font-semibold text-primary hover:text-white border-t border-white/10 transition-colors cursor-pointer"
             >
               <span>View all results for &ldquo;{query.trim()}&rdquo;</span>
               <ArrowRightIcon className="w-3.5 h-3.5" />
