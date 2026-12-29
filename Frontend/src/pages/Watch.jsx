@@ -51,17 +51,25 @@ const Watch = () => {
   const [autoSkip, setAutoSkip] = useState(() => watchStorage.getAutoSkip());
   const [isTheater, setIsTheater] = useState(() => watchStorage.getTheaterMode());
   const [isLightsOff, setIsLightsOff] = useState(false);
+  const [isCinema, setIsCinema] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const lightsOffEnteredFullscreenRef = useRef(false);
 
-  // Sync fullscreen state for PlayerControls icon
+  // Sync fullscreen state for PlayerControls icon and Cinema exit
   useEffect(() => {
     const handleFullscreenChange = () => {
       setIsFullscreen(
         Boolean(
           document.fullscreenElement &&
+            document.fullscreenElement !== document.documentElement &&
             playerContainerRef.current?.contains(document.fullscreenElement)
         )
       );
+      if (lightsOffEnteredFullscreenRef.current && !document.fullscreenElement) {
+        lightsOffEnteredFullscreenRef.current = false;
+        setIsCinema(false);
+        setIsLightsOff(false);
+      }
     };
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
@@ -362,9 +370,44 @@ const Watch = () => {
     });
   }, []);
 
-  const handleToggleLights = useCallback(() => {
-    setIsLightsOff((prev) => !prev);
+  const handleCloseLights = useCallback(() => {
+    setIsLightsOff(false);
+    setIsCinema(false);
+    if (
+      lightsOffEnteredFullscreenRef.current &&
+      document.fullscreenElement === document.documentElement
+    ) {
+      lightsOffEnteredFullscreenRef.current = false;
+      document.exitFullscreen?.().catch?.(() => {});
+    }
   }, []);
+
+  const handleToggleLights = useCallback(() => {
+    if (isCinema) {
+      // Switch from Cinema (fullscreen) back to normal Lights Off? Or turn off?
+      // Turning off completely keeps behavior predictable.
+      handleCloseLights();
+      return;
+    }
+    setIsLightsOff((prev) => !prev);
+  }, [isCinema, handleCloseLights]);
+
+  const handleToggleCinema = useCallback(() => {
+    if (isCinema) {
+      handleCloseLights();
+      return;
+    }
+    setIsLightsOff(true);
+    setIsCinema(true);
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      document.documentElement
+        .requestFullscreen()
+        .then(() => {
+          lightsOffEnteredFullscreenRef.current = true;
+        })
+        .catch(() => {});
+    }
+  }, [isCinema, handleCloseLights]);
 
   const handleToggleFullscreen = useCallback(() => {
     if (!playerContainerRef.current) return;
@@ -425,7 +468,7 @@ const Watch = () => {
           handleToggleFullscreen();
           break;
         case 'escape':
-          if (isLightsOff) setIsLightsOff(false);
+          if (isLightsOff) handleCloseLights();
           break;
         default:
           break;
@@ -440,6 +483,7 @@ const Watch = () => {
     handleServerChange,
     handleToggleTheater,
     handleToggleLights,
+    handleCloseLights,
     handleToggleFullscreen,
     activeServer,
     isLightsOff,
@@ -484,7 +528,7 @@ const Watch = () => {
   return (
     <div className="min-h-screen bg-dark-100 text-gray-100 pb-16">
       {/* Lights-Off Cinema Backdrop */}
-      <CinemaOverlay isLightsOff={isLightsOff} onClose={() => setIsLightsOff(false)} />
+      <CinemaOverlay isLightsOff={isLightsOff} onClose={handleCloseLights} />
 
       {/* Main Container */}
       <div
@@ -607,6 +651,8 @@ const Watch = () => {
               onToggleTheater={handleToggleTheater}
               isLightsOff={isLightsOff}
               onToggleLights={handleToggleLights}
+              isCinema={isCinema}
+              onToggleCinema={handleToggleCinema}
               isFullscreen={isFullscreen}
               onToggleFullscreen={handleToggleFullscreen}
             />
@@ -814,6 +860,8 @@ const Watch = () => {
                 onToggleTheater={handleToggleTheater}
                 isLightsOff={isLightsOff}
                 onToggleLights={handleToggleLights}
+                isCinema={isCinema}
+                onToggleCinema={handleToggleCinema}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={handleToggleFullscreen}
               />

@@ -4,6 +4,7 @@ import {
   TvIcon,
   LightBulbIcon,
   ForwardIcon,
+  FilmIcon,
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
 } from '@heroicons/react/24/solid';
@@ -26,6 +27,8 @@ const PlayerControls = ({
   onToggleTheater,
   isLightsOff = false,
   onToggleLights,
+  isCinema = false,
+  onToggleCinema,
   isFullscreen = false,
   onToggleFullscreen,
 }) => {
@@ -154,18 +157,32 @@ const PlayerControls = ({
           <span>Theater</span>
         </button>
 
-        {/* Lights Off (Cinema Mode) */}
+        {/* Lights Off (Normal) */}
         <button
           onClick={onToggleLights}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            isLightsOff
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            isLightsOff && !isCinema
               ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
               : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
           }`}
-          title="Lights On/Off (L / Esc)"
+          title="Lights Off / On (L)"
         >
           <LightBulbIcon className="w-3.5 h-3.5" />
-          <span>{isLightsOff ? 'Lights On' : 'Lights Off'}</span>
+          <span>Light</span>
+        </button>
+
+        {/* Lights Off + Fullscreen Page (No Browser Tabs) */}
+        <button
+          onClick={onToggleCinema}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+            isCinema
+              ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
+              : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
+          }`}
+          title="Cinema: Lights Off & Hide Browser Tabs (Esc)"
+        >
+          <FilmIcon className="w-3.5 h-3.5" />
+          <span>Cinema</span>
         </button>
 
         {/* Fullscreen Button */}
