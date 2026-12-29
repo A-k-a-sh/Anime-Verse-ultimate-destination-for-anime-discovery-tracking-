@@ -12,7 +12,7 @@ const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 // Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -145,7 +145,12 @@ const isExactTitleMatch = (targetTitle, candidateTitle) => {
   return Boolean(normTarget && normCand && normTarget === normCand);
 };
 
-// Prevent loose collisions (e.g. "Attack on Titan Anthology" matching "Attack on Titan")
+const TITLE_STOPWORDS = new Set([
+  'the', 'of', 'a', 'an', 'in', 'on', 'to', 'and', 'for', 'at', 'by', 'is', 'my',
+  'no', 'ga', 'wo', 'wa', 'ni', 'de', 'to'
+]);
+
+// Prevent loose collisions (e.g. "The Garden of Words" matching "The Garden of Sinners")
 const isStrongTitleMatch = (targetTitle, candidateTitle) => {
   const normTarget = normalizeTitle(targetTitle);
   const normCand = normalizeTitle(candidateTitle);
@@ -159,10 +164,20 @@ const isStrongTitleMatch = (targetTitle, candidateTitle) => {
     return normCand === normTarget;
   }
 
+  // Strip stopwords before computing overlap so "The Garden of X" can't match "The Garden of Y"
+  const meaningfulTarget = targetWords.filter((w) => !TITLE_STOPWORDS.has(w));
+  const meaningfulCand = candWords.filter((w) => !TITLE_STOPWORDS.has(w));
+  if (meaningfulTarget.length > 0 && meaningfulCand.length > 0) {
+    const meaningfulCandSet = new Set(meaningfulCand);
+    const meaningfulOverlap = meaningfulTarget.filter((w) => meaningfulCandSet.has(w)).length;
+    const meaningfulRatio = meaningfulOverlap / Math.max(meaningfulTarget.length, meaningfulCand.length);
+    if (meaningfulRatio < 0.8) return false;
+  }
+
   const candSet = new Set(candWords);
   const overlap = targetWords.filter((w) => candSet.has(w)).length;
   const ratio = overlap / Math.max(targetWords.length, candWords.length);
-  return targetWords.length <= 3 ? ratio >= 0.85 : ratio >= 0.75;
+  return targetWords.length <= 3 ? ratio >= 0.85 : ratio >= 0.8;
 };
 
 // =========================================================================
@@ -197,6 +212,14 @@ async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
       return titles.length > 0 && titles.every((t) => hasDisallowedNoise(titleVariants, t));
     };
 
+    const hasConflictingId = (m) => {
+      const malLink = m.attributes?.links?.mal;
+      const alLink = m.attributes?.links?.al;
+      if (malLink && String(malLink) !== String(malId)) return true;
+      if (anilistId && alLink && String(alLink) !== String(anilistId)) return true;
+      return false;
+    };
+
     const pickBestDexMatch = (list) => {
       // 1. Exact MAL link match
       let found = list.find((m) => m.attributes?.links?.mal === String(malId));
@@ -208,16 +231,18 @@ async function fetchFromMangaDex(malId, mangaTitleOrTitles, anilistId = null) {
         if (found) return found;
       }
 
-      // 3. Exact normalized title match (excluding novels/anthologies/spin-offs)
+      // 3. Exact normalized title match (excluding novels/anthologies/spin-offs and conflicting IDs)
       found = list.find((m) => {
+        if (hasConflictingId(m)) return false;
         const titles = getDexTitles(m);
         if (hasNoisyDexTagOrTitle(m, titles)) return false;
         return titles.some((t) => titleVariants.some((v) => isExactTitleMatch(v, t)));
       });
       if (found) return found;
 
-      // 4. Strong title match (excluding novels/anthologies/spin-offs)
+      // 4. Strong title match (excluding novels/anthologies/spin-offs and conflicting IDs)
       found = list.find((m) => {
+        if (hasConflictingId(m)) return false;
         const titles = getDexTitles(m);
         if (hasNoisyDexTagOrTitle(m, titles)) return false;
         return titles.some((t) => titleVariants.some((v) => isStrongTitleMatch(v, t)));
