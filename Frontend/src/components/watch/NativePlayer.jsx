@@ -16,7 +16,11 @@ const PREF_KEYS = {
   SUB_LANG: 'animeverse_sub_lang',
   SUB_SIZE: 'animeverse_sub_size',
   SUB_BG: 'animeverse_sub_bg',
+  SUB_COLOR: 'animeverse_sub_color',
+  SUB_POS: 'animeverse_sub_pos',
+  SUB_EDGE: 'animeverse_sub_edge',
   AUDIO_LANG: 'animeverse_audio_lang',
+  PLAYBACK_RATE: 'animeverse_playback_rate',
   VOLUME: 'animeverse_player_volume',
   MUTED: 'animeverse_player_muted',
 };
@@ -38,13 +42,35 @@ const setPref = (key, value) => {
   }
 };
 
-const buildSubtitleStyle = (size, hasBg) => ({
-  color: '#FFFFFF',
+const SUB_EDGE_SHADOWS = {
+  shadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
+  outline: '-1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000, 0 2px 6px rgba(0,0,0,0.95)',
+  none: 'none',
+};
+
+const getSavedSubPrefs = () => ({
+  size: getPref(PREF_KEYS.SUB_SIZE, '22px'),
+  hasBg: getPref(PREF_KEYS.SUB_BG, 'false') === 'true',
+  color: getPref(PREF_KEYS.SUB_COLOR, '#FFFFFF'),
+  pos: getPref(PREF_KEYS.SUB_POS, '40px'),
+  edge: getPref(PREF_KEYS.SUB_EDGE, 'shadow'),
+});
+
+const buildSubtitleStyle = ({
+  size = '22px',
+  hasBg = false,
+  color = '#FFFFFF',
+  pos = '40px',
+  edge = 'shadow',
+} = {}) => ({
+  color,
   fontSize: size,
-  textShadow: '0 2px 4px rgba(0,0,0,0.9), 0 0 2px #000',
+  lineHeight: '1.35',
+  bottom: pos,
+  textShadow: SUB_EDGE_SHADOWS[edge] ?? SUB_EDGE_SHADOWS.shadow,
   fontWeight: '600',
-  backgroundColor: hasBg ? 'rgba(0, 0, 0, 0.65)' : 'transparent',
-  padding: hasBg ? '2px 10px' : '0',
+  backgroundColor: hasBg ? 'rgba(0, 0, 0, 0.7)' : 'transparent',
+  padding: hasBg ? '4px 12px' : '0',
   borderRadius: hasBg ? '6px' : '0',
 });
 
@@ -229,12 +255,16 @@ const NativePlayer = ({
       ? Math.min(1, Math.max(0, savedVolumeRaw))
       : 0.8;
     const savedMuted = getPref(PREF_KEYS.MUTED, 'false') === 'true';
+    const savedRateRaw = parseFloat(getPref(PREF_KEYS.PLAYBACK_RATE, '1'));
+    const savedPlaybackRate = Number.isFinite(savedRateRaw)
+      ? Math.min(3, Math.max(0.25, Math.round(savedRateRaw * 20) / 20))
+      : 1;
+    const formatSpeedLabel = (r) => (Math.abs(r - 1) < 0.001 ? 'Normal' : `${r.toFixed(2).replace(/\.00$/, '')}x`);
 
     // Subtitle setup
     const allSubs = Array.isArray(streamInfo.subtitles) ? streamInfo.subtitles : [];
     const savedSubLang = getPref(PREF_KEYS.SUB_LANG, '');
-    const savedSubSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
-    const savedSubBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
+    const savedSubPrefs = getSavedSubPrefs();
     const isSubInitiallyOff = savedSubLang === 'off';
 
     const matchedSavedSub = !isSubInitiallyOff && savedSubLang
@@ -268,7 +298,32 @@ const NativePlayer = ({
       { html: 'Normal', value: '22px' },
       { html: 'Large', value: '26px' },
       { html: 'XL', value: '30px' },
-    ].map((opt) => ({ ...opt, default: opt.value === savedSubSize }));
+      { html: '2XL', value: '38px' },
+      { html: '3XL', value: '48px' },
+      { html: '4XL', value: '58px' },
+    ].map((opt) => ({ ...opt, default: opt.value === savedSubPrefs.size }));
+
+    const subColorOptions = [
+      { html: '<span style="color:#FFFFFF">●</span> White', label: 'White', value: '#FFFFFF' },
+      { html: '<span style="color:#FACC15">●</span> Yellow', label: 'Yellow', value: '#FACC15' },
+      { html: '<span style="color:#22D3EE">●</span> Cyan', label: 'Cyan', value: '#22D3EE' },
+      { html: '<span style="color:#4ADE80">●</span> Green', label: 'Green', value: '#4ADE80' },
+      { html: '<span style="color:#F472B6">●</span> Pink', label: 'Pink', value: '#F472B6' },
+      { html: '<span style="color:#FB923C">●</span> Orange', label: 'Orange', value: '#FB923C' },
+    ].map((opt) => ({ ...opt, default: opt.value === savedSubPrefs.color }));
+
+    const subEdgeOptions = [
+      { html: 'Drop Shadow', value: 'shadow' },
+      { html: 'Heavy Outline', value: 'outline' },
+      { html: 'None', value: 'none' },
+    ].map((opt) => ({ ...opt, default: opt.value === savedSubPrefs.edge }));
+
+    const subPosOptions = [
+      { html: 'Low', value: '20px' },
+      { html: 'Default', value: '40px' },
+      { html: 'Raised', value: '70px' },
+      { html: 'High', value: '100px' },
+    ].map((opt) => ({ ...opt, default: opt.value === savedSubPrefs.pos }));
 
     const updateQualityBadge = (text) => {
       const badgeEl = artInstance?.controls?.['quality-badge'];
@@ -442,30 +497,202 @@ const NativePlayer = ({
         },
       },
       {
-        name: 'subtitle-size',
-        html: 'Subtitle Size',
+        name: 'subtitle-style',
+        html: 'Subtitle Style',
+        width: 260,
         tooltip: subSizeOptions.find((o) => o.default)?.html || 'Normal',
-        selector: subSizeOptions,
-        onSelect: function (item) {
-          const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
-          artInstance.subtitle.style(buildSubtitleStyle(item.value, currentBg));
-          setPref(PREF_KEYS.SUB_SIZE, item.value);
-          return item.html;
-        },
+        selector: [
+          {
+            name: 'subtitle-size',
+            html: 'Size',
+            tooltip: subSizeOptions.find((o) => o.default)?.html || 'Normal',
+            selector: subSizeOptions,
+            onSelect: function (item) {
+              setPref(PREF_KEYS.SUB_SIZE, item.value);
+              artInstance.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
+              const parent = artInstance?.setting?.find('subtitle-style');
+              if (parent) {
+                parent.tooltip = item.html;
+              }
+              return item.html;
+            },
+          },
+          {
+            name: 'subtitle-color',
+            html: 'Color',
+            tooltip: subColorOptions.find((o) => o.default)?.label || 'White',
+            selector: subColorOptions,
+            onSelect: function (item) {
+              setPref(PREF_KEYS.SUB_COLOR, item.value);
+              artInstance.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
+              return item.label;
+            },
+          },
+          {
+            name: 'subtitle-edge',
+            html: 'Outline',
+            tooltip: subEdgeOptions.find((o) => o.default)?.html || 'Drop Shadow',
+            selector: subEdgeOptions,
+            onSelect: function (item) {
+              setPref(PREF_KEYS.SUB_EDGE, item.value);
+              artInstance.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
+              return item.html;
+            },
+          },
+          {
+            name: 'subtitle-pos',
+            html: 'Position',
+            tooltip: subPosOptions.find((o) => o.default)?.html || 'Default',
+            selector: subPosOptions,
+            onSelect: function (item) {
+              setPref(PREF_KEYS.SUB_POS, item.value);
+              artInstance.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
+              return item.html;
+            },
+          },
+          {
+            name: 'subtitle-bg',
+            html: 'Background Box',
+            switch: savedSubPrefs.hasBg,
+            tooltip: savedSubPrefs.hasBg ? 'On' : 'Off',
+            onSwitch: function (item) {
+              const nextState = !item.switch;
+              setPref(PREF_KEYS.SUB_BG, nextState);
+              artInstance.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
+              item.tooltip = nextState ? 'On' : 'Off';
+              return nextState;
+            },
+          },
+        ],
       },
       {
-        name: 'subtitle-bg',
-        html: 'Subtitle Box',
-        switch: savedSubBg,
-        tooltip: savedSubBg ? 'On' : 'Off',
-        onSwitch: function (item) {
-          const nextState = !item.switch;
-          const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
-          artInstance.subtitle.style(buildSubtitleStyle(currentSize, nextState));
-          setPref(PREF_KEYS.SUB_BG, nextState);
-          item.tooltip = nextState ? 'On' : 'Off';
-          return nextState;
-        },
+        name: 'playback-speed',
+        html: 'Playback Speed',
+        width: 280,
+        tooltip: formatSpeedLabel(savedPlaybackRate),
+        selector: [
+          {
+            name: 'playback-speed-panel',
+            html: '',
+            onSelect: function () {
+              return formatSpeedLabel(artInstance?.playbackRate || savedPlaybackRate);
+            },
+            mounted: function (el) {
+              const MIN_RATE = 0.25;
+              const MAX_RATE = 3.0;
+              const STEP = 0.05;
+              const PRESETS = [1.0, 1.25, 1.5, 2.0, 3.0];
+
+              el.classList.add('av-speed-item');
+              el.innerHTML = '';
+
+              const wrap = document.createElement('div');
+              wrap.className = 'av-speed-panel';
+              wrap.addEventListener('click', (e) => e.stopPropagation());
+              wrap.addEventListener('mousedown', (e) => e.stopPropagation());
+              wrap.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+
+              const readout = document.createElement('div');
+              readout.className = 'av-speed-readout';
+
+              const sliderRow = document.createElement('div');
+              sliderRow.className = 'av-speed-slider-row';
+
+              const minusBtn = document.createElement('button');
+              minusBtn.type = 'button';
+              minusBtn.className = 'av-speed-step-btn';
+              minusBtn.textContent = '−';
+              minusBtn.setAttribute('aria-label', 'Decrease playback speed');
+
+              const slider = document.createElement('input');
+              slider.type = 'range';
+              slider.className = 'av-speed-slider';
+              slider.min = String(MIN_RATE);
+              slider.max = String(MAX_RATE);
+              slider.step = String(STEP);
+
+              const plusBtn = document.createElement('button');
+              plusBtn.type = 'button';
+              plusBtn.className = 'av-speed-step-btn';
+              plusBtn.textContent = '+';
+              plusBtn.setAttribute('aria-label', 'Increase playback speed');
+
+              sliderRow.append(minusBtn, slider, plusBtn);
+
+              const presetsRow = document.createElement('div');
+              presetsRow.className = 'av-speed-presets';
+              const presetBtns = PRESETS.map((rate) => {
+                const col = document.createElement('div');
+                col.className = 'av-speed-preset-col';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'av-speed-preset-btn';
+                btn.textContent = Number.isInteger(rate) ? rate.toFixed(1) : String(rate);
+                btn.dataset.rate = String(rate);
+                col.appendChild(btn);
+                if (rate === 1.0) {
+                  const sub = document.createElement('span');
+                  sub.className = 'av-speed-preset-label';
+                  sub.textContent = 'Normal';
+                  col.appendChild(sub);
+                }
+                presetsRow.appendChild(col);
+                return btn;
+              });
+
+              const syncUI = (rate) => {
+                const clamped = Math.min(MAX_RATE, Math.max(MIN_RATE, Math.round(rate * 20) / 20));
+                readout.textContent = `${clamped.toFixed(2)}x`;
+                slider.value = String(clamped);
+                const pct = ((clamped - MIN_RATE) / (MAX_RATE - MIN_RATE)) * 100;
+                slider.style.setProperty('--av-speed-pct', `${pct}%`);
+                presetBtns.forEach((btn) => {
+                  const matches = Math.abs(parseFloat(btn.dataset.rate) - clamped) < 0.001;
+                  btn.classList.toggle('is-active', matches);
+                });
+              };
+
+              const applyRate = (nextRate) => {
+                const clamped = Math.min(MAX_RATE, Math.max(MIN_RATE, Math.round(nextRate * 20) / 20));
+                syncUI(clamped);
+                if (artInstance && !artInstance.isDestroy) {
+                  artInstance.playbackRate = clamped;
+                  const speedSetting = artInstance.setting?.find('playback-speed');
+                  if (speedSetting?.$tooltip) {
+                    speedSetting.$tooltip.textContent = formatSpeedLabel(clamped);
+                  }
+                }
+                setPref(PREF_KEYS.PLAYBACK_RATE, clamped);
+              };
+
+              minusBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                applyRate((parseFloat(slider.value) || 1) - STEP);
+              });
+
+              plusBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                applyRate((parseFloat(slider.value) || 1) + STEP);
+              });
+
+              slider.addEventListener('input', (e) => {
+                e.stopPropagation();
+                applyRate(parseFloat(slider.value));
+              });
+
+              presetBtns.forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                  e.stopPropagation();
+                  applyRate(parseFloat(btn.dataset.rate));
+                });
+              });
+
+              syncUI(savedPlaybackRate);
+              wrap.append(readout, sliderRow, presetsRow);
+              el.appendChild(wrap);
+            },
+          },
+        ],
       },
     ];
 
@@ -588,7 +815,8 @@ const NativePlayer = ({
         autoplay: true,
         autoSize: false,
         autoMini: false,
-        playbackRate: true,
+        playbackRate: false,
+        screenshot: true,
         aspectRatio: true,
         setting: true,
         hotkey: true,
@@ -632,7 +860,7 @@ const NativePlayer = ({
                 url: subTrack.url,
                 type: 'vtt',
                 name: subTrack.label || subTrack.lang || 'English',
-                style: buildSubtitleStyle(savedSubSize, savedSubBg),
+                style: buildSubtitleStyle(savedSubPrefs),
                 encoding: 'utf-8',
                 escape: false,
                 onVttLoad: sanitizeVtt,
@@ -643,6 +871,9 @@ const NativePlayer = ({
 
       artRef.current = artInstance;
       artInstance.option.subtitle.escape = false;
+      if (savedPlaybackRate !== 1) {
+        artInstance.playbackRate = savedPlaybackRate;
+      }
       if (isSubInitiallyOff) {
         artInstance.subtitle.show = false;
       }
@@ -821,9 +1052,7 @@ const NativePlayer = ({
         tooltip: file.name,
       });
     }
-    const currentSize = getPref(PREF_KEYS.SUB_SIZE, '22px');
-    const currentBg = getPref(PREF_KEYS.SUB_BG, 'false') === 'true';
-    artRef.current.subtitle.style(buildSubtitleStyle(currentSize, currentBg));
+    artRef.current.subtitle.style(buildSubtitleStyle(getSavedSubPrefs()));
     artRef.current.notice.show = `Loaded subtitle: ${file.name}`;
     e.target.value = '';
   };
