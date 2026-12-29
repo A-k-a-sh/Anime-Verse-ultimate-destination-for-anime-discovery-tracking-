@@ -11,7 +11,9 @@ import {
  * - Native: AnimeVerse Native Player (Artplayer Ad-Free HLS)
  * - Server 1: MegaPlay (Primary HLS)
  * - Server 2: Zoko (Auto-Skip Intro)
- * - Server 3: AnimeEmbed (Clean unbranded player)
+ * - Server 3: AniXo (Clean ad-free AniList player)
+ * - Server 4: MegaVid (MAL player with multi-language subtitles)
+ * - (Temporarily disabled) AnimeEmbed (origin currently down)
  */
 const ServerSwitcher = ({
   activeServer = 'native',
@@ -50,13 +52,33 @@ const ServerSwitcher = ({
     },
     {
       id: 'server3',
-      name: 'Server 3 (AnimeEmbed)',
+      name: 'Server 3 (AniXo)',
       icon: ShieldCheckIcon,
       activeClass:
         'bg-emerald-600 text-white shadow-md shadow-emerald-600/25 font-bold scale-[1.02]',
       iconClass: 'text-emerald-200',
-      title: 'Server 3: AnimeEmbed (Clean Player)',
+      title: 'Server 3: AniXo (Clean AniList Player with Auto-Skip)',
     },
+    {
+      id: 'server4',
+      name: 'Server 4 (MegaVid)',
+      icon: RocketLaunchIcon,
+      activeClass:
+        'bg-violet-600 text-white shadow-md shadow-violet-600/25 font-bold scale-[1.02]',
+      iconClass: 'text-violet-200',
+      title: 'Server 4: MegaVid (MAL Player with Auto Subtitles)',
+    },
+    /* Temporarily disabled: animeembed.com origin is currently unreachable
+    {
+      id: 'animeembed',
+      name: 'AnimeEmbed',
+      icon: ShieldCheckIcon,
+      activeClass:
+        'bg-emerald-600 text-white shadow-md shadow-emerald-600/25 font-bold scale-[1.02]',
+      iconClass: 'text-emerald-200',
+      title: 'AnimeEmbed (Temporarily Unavailable)',
+    },
+    */
   ];
 
   return (

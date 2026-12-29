@@ -175,41 +175,44 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
     console.warn(`[StreamManager] Tier 1 (Zoko) failed for MAL ${numMalId} Ep ${numEpisode}: ${zokoErr.message}`);
   }
 
-  // 3. Tier 2: AnimeEmbed Extractor (AniList ID needed)
-  try {
-    const aniId = explicitAnilistId || animeDoc?.anilistId;
+  // 3. Tier 2: AnimeEmbed Extractor (temporarily disabled — origin timing out behind Cloudflare)
+  // Set ENABLE_ANIMEEMBED=true in env to re-enable once animeembed.com recovers.
+  if (process.env.ENABLE_ANIMEEMBED === 'true') {
+    try {
+      const aniId = explicitAnilistId || animeDoc?.anilistId;
 
-    if (aniId) {
-      console.log(`[StreamManager] Attempting Tier 2 (AnimeEmbed) with AniList ID ${aniId}...`);
-      const animeEmbedResult = await extractAnimeEmbedStream(aniId, numEpisode, track);
-      if (animeEmbedResult && animeEmbedResult.streamUrl) {
-        const enriched = {
-          ...(await enrichSkipTimes(numMalId, numEpisode, animeEmbedResult)),
-          skipChecked: true
-        };
+      if (aniId) {
+        console.log(`[StreamManager] Attempting Tier 2 (AnimeEmbed) with AniList ID ${aniId}...`);
+        const animeEmbedResult = await extractAnimeEmbedStream(aniId, numEpisode, track);
+        if (animeEmbedResult && animeEmbedResult.streamUrl) {
+          const enriched = {
+            ...(await enrichSkipTimes(numMalId, numEpisode, animeEmbedResult)),
+            skipChecked: true
+          };
 
-        AnimeStreamCache.findOneAndUpdate(
-          { malId: numMalId, episode: numEpisode, track },
-          {
-            malId: numMalId,
-            episode: numEpisode,
-            track,
-            provider: 'animeembed',
-            data: enriched
-          },
-          { upsert: true, new: true }
-        ).catch(err => console.warn(`[StreamManager] Failed to cache AnimeEmbed stream: ${err.message}`));
+          AnimeStreamCache.findOneAndUpdate(
+            { malId: numMalId, episode: numEpisode, track },
+            {
+              malId: numMalId,
+              episode: numEpisode,
+              track,
+              provider: 'animeembed',
+              data: enriched
+            },
+            { upsert: true, new: true }
+          ).catch(err => console.warn(`[StreamManager] Failed to cache AnimeEmbed stream: ${err.message}`));
 
-        return {
-          ...enriched,
-          cached: false
-        };
+          return {
+            ...enriched,
+            cached: false
+          };
+        }
+      } else {
+        console.warn(`[StreamManager] No AniList ID found for MAL ${numMalId}; skipping Tier 2`);
       }
-    } else {
-      console.warn(`[StreamManager] No AniList ID found for MAL ${numMalId}; skipping Tier 2`);
+    } catch (embedErr) {
+      console.warn(`[StreamManager] Tier 2 (AnimeEmbed) failed: ${embedErr.message}`);
     }
-  } catch (embedErr) {
-    console.warn(`[StreamManager] Tier 2 (AnimeEmbed) failed: ${embedErr.message}`);
   }
 
   // 4. Tier 3: HentaiMama fallback (if not already tried via adult fast-path)

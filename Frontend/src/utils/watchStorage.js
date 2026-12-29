@@ -99,14 +99,14 @@ export const watchStorage = {
   },
 
   /**
-   * Get server preference ('native' | 'server1' | 'server2' | 'server3')
+   * Get server preference ('native' | 'server1' | 'server2' | 'server3' | 'server4')
    * Default is 'native' (AnimeVerse Native Ad-Free Player)
-   * @returns {'native' | 'server1' | 'server2' | 'server3'}
+   * @returns {'native' | 'server1' | 'server2' | 'server3' | 'server4'}
    */
   getServerPreference: () => {
     try {
       const pref = localStorage.getItem(STORAGE_KEYS.SERVER_PREF);
-      return ['native', 'server1', 'server2', 'server3'].includes(pref) ? pref : 'native';
+      return ['native', 'server1', 'server2', 'server3', 'server4'].includes(pref) ? pref : 'native';
     } catch {
       return 'native';
     }
@@ -114,11 +114,11 @@ export const watchStorage = {
 
   /**
    * Set server preference
-   * @param {'native' | 'server1' | 'server2' | 'server3'} server
+   * @param {'native' | 'server1' | 'server2' | 'server3' | 'server4'} server
    */
   setServerPreference: (server) => {
     try {
-      const valid = ['native', 'server1', 'server2', 'server3'].includes(server) ? server : 'native';
+      const valid = ['native', 'server1', 'server2', 'server3', 'server4'].includes(server) ? server : 'native';
       localStorage.setItem(STORAGE_KEYS.SERVER_PREF, valid);
     } catch (err) {
       console.warn('Failed to set server preference:', err);

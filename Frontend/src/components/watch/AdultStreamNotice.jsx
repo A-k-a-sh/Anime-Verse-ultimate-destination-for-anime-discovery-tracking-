@@ -86,7 +86,7 @@ const AdultStreamNotice = ({ anime }) => {
       {isOpen && (
         <div className="mt-3 pt-3 border-t border-white/10 space-y-3">
           <p className="text-gray-400 leading-relaxed text-xs">
-            AnimeVerse Native supports many 18+ (Rx) titles automatically, while fallback embed servers (Server 1–3) usually restrict explicit content. If this episode isn&apos;t available or fails to load, you can also check dedicated adult networks:
+            AnimeVerse Native supports many 18+ (Rx) titles automatically, while fallback embed servers (Server 1–4) usually restrict explicit content. If this episode isn&apos;t available or fails to load, you can also check dedicated adult networks:
           </p>
 
           {/* Platform External Links */}

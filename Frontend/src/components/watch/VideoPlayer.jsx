@@ -11,7 +11,9 @@ import {
  * Supports:
  * - Server 1: MegaPlay (megaplay.buzz) - High-speed default HLS stream
  * - Server 2: ZokoAnime (zokoanime.video) - Auto-Skip intro support & custom accent
- * - Server 3: AnimeEmbed (animeembed.com) - Clean unbranded player with AniList/MAL mapping
+ * - Server 3: AniXo (anixo.buzz) - Clean ad-free player with AniList ID & auto-skip intro
+ * - Server 4: MegaVid (megavid.buzz) - Multi-language subtitle player with MAL ID & custom accent
+ * - (Temporarily disabled) AnimeEmbed (animeembed.com) - Origin server currently unreachable
  */
 const VideoPlayer = ({
   malId,
@@ -62,11 +64,26 @@ const VideoPlayer = ({
       }
 
       case 'server3': {
-        // Server 3: AnimeEmbed (animeembed.com) - Clean unbranded developer embed
-        // Dynamically uses anilistId if available, fallback to malId
+        // Server 3: AniXo (anixo.buzz) - Clean player using AniList ID (fallback to MAL ID)
+        const aniId = hasValidAniId ? parsedAniId : (hasValidMalId ? id : null);
+        if (!aniId) return '';
+        const asiParam = autoSkip ? 1 : 0;
+        return `https://anixo.buzz/embed/ani/${aniId}/${ep}?track=${lang}&autoSkipIntro=${asiParam}`;
+      }
+
+      case 'server4':
+        // Server 4: MegaVid (megavid.buzz) - MAL embed with purple accent & auto subtitles
+        return hasValidMalId
+          ? `https://megavid.buzz/mal/${id}/${ep}/${lang}?color=%238B5CF6`
+          : '';
+
+      /*
+      // Temporarily disabled: animeembed.com origin is currently timing out behind Cloudflare
+      case 'animeembed': {
         const aniId = hasValidAniId ? parsedAniId : (hasValidMalId ? id : null);
         return aniId ? `https://animeembed.com/embed/ani/${aniId}/${ep}?track=${lang}&accent=8B5CF6` : '';
       }
+      */
 
       default:
         return hasValidMalId ? `https://megaplay.buzz/stream/mal/${id}/${ep}/${lang}` : '';
@@ -111,6 +128,9 @@ const VideoPlayer = ({
       const allowedOrigins = [
         'https://zokoanime.video',
         'https://megaplay.buzz',
+        'https://anixo.buzz',
+        'https://www.anixo.buzz',
+        'https://megavid.buzz',
         'https://animeembed.com',
       ];
       if (!allowedOrigins.includes(event.origin)) return;
@@ -231,13 +251,15 @@ const VideoPlayer = ({
   const serverLabels = {
     server1: 'Server 1 (MegaPlay)',
     server2: 'Server 2 (Zoko)',
-    server3: 'Server 3 (AnimeEmbed)',
+    server3: 'Server 3 (AniXo)',
+    server4: 'Server 4 (MegaVid)',
   };
 
   const serverCycle = {
     server1: 'server2',
     server2: 'server3',
-    server3: 'server1',
+    server3: 'server4',
+    server4: 'server1',
   };
 
   const alternateServer = serverCycle[activeServer] || 'server1';
