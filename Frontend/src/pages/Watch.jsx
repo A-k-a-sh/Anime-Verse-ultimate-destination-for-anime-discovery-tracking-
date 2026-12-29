@@ -67,6 +67,10 @@ const Watch = () => {
       );
       if (lightsOffEnteredFullscreenRef.current && !document.fullscreenElement) {
         lightsOffEnteredFullscreenRef.current = false;
+        if (playerContainerRef.current) {
+          playerContainerRef.current.style.maxHeight = '';
+          playerContainerRef.current.style.maxWidth = '';
+        }
         setIsCinema(false);
         setIsLightsOff(false);
       }
@@ -373,6 +377,10 @@ const Watch = () => {
   const handleCloseLights = useCallback(() => {
     setIsLightsOff(false);
     setIsCinema(false);
+    if (playerContainerRef.current) {
+      playerContainerRef.current.style.maxHeight = '';
+      playerContainerRef.current.style.maxWidth = '';
+    }
     if (
       lightsOffEnteredFullscreenRef.current &&
       document.fullscreenElement === document.documentElement
@@ -396,6 +404,13 @@ const Watch = () => {
     if (isCinema) {
       handleCloseLights();
       return;
+    }
+    if (playerContainerRef.current) {
+      const rect = playerContainerRef.current.getBoundingClientRect();
+      if (rect.height > 0 && rect.width > 0) {
+        playerContainerRef.current.style.maxHeight = `${Math.round(rect.height)}px`;
+        playerContainerRef.current.style.maxWidth = `${Math.round(rect.width)}px`;
+      }
     }
     setIsLightsOff(true);
     setIsCinema(true);
