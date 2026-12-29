@@ -10,7 +10,7 @@ JWT_SECRET=your_super_secret_jwt_key_at_least_32_characters_long
 PORT=3000
 NODE_ENV=production
 JIKAN_API_URL=https://api.jikan.moe/v4
-FRONTEND_URL=https://anime-verse-ultimate-destination-fo.vercel.app
+FRONTEND_URL=https://anime-verse-frontend.vercel.app
 ```
 
 ## Frontend Environment Variables in Vercel:
@@ -18,7 +18,7 @@ FRONTEND_URL=https://anime-verse-ultimate-destination-fo.vercel.app
 Go to your frontend Vercel project settings and add:
 
 ```
-VITE_API_URL=https://animeversebackend-dacewas-projects.vercel.app/api
+VITE_API_URL=https://anime-verse-backend.vercel.app/api
 ```
 
 ## Testing Endpoints:
