@@ -11,6 +11,8 @@ const MANGADEX_BASE = 'https://api.mangadex.org';
 const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
+// Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
+const CACHE_VERSION = 2;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -576,12 +578,13 @@ const mangaContentService = {
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
     if (cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > 0) {
+      const isCurrentVersion = cachedIndex.cacheVersion === CACHE_VERSION;
       const isFresh = (Date.now() - new Date(cachedIndex.lastUpdated).getTime()) < CACHE_TTL_MS;
       const isSuspiciouslySparse =
         (knownChapters && cachedIndex.totalChapters < knownChapters * 0.8) ||
         (cachedIndex.provider === 'mangadex' && cachedIndex.totalChapters < 15 && (!knownChapters || knownChapters > cachedIndex.totalChapters));
 
-      if (isFresh && !isSuspiciouslySparse) {
+      if (isCurrentVersion && isFresh && !isSuspiciouslySparse) {
         return {
           malId: numMalId,
           provider: cachedIndex.provider,
@@ -706,7 +709,7 @@ const mangaContentService = {
       };
     }
 
-    if (cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > result.chapters.length) {
+    if (cachedIndex && cachedIndex.cacheVersion === CACHE_VERSION && cachedIndex.chapters && cachedIndex.chapters.length > result.chapters.length) {
       console.log(`[mangaContentService] Keeping existing cache for "${mangaTitle}" (${cachedIndex.chapters.length} > ${result.chapters.length})`);
       return {
         malId: numMalId,
@@ -723,6 +726,7 @@ const mangaContentService = {
       {
         malId: numMalId,
         provider: result.provider,
+        cacheVersion: CACHE_VERSION,
         totalChapters: result.totalChapters,
         chapters: result.chapters,
         lastUpdated: new Date()
@@ -776,7 +780,7 @@ const mangaContentService = {
 
     const currentMeta = currentIndex >= 0 ? allChapters[currentIndex] : null;
 
-    if (cachedPages && cachedPages.pages && cachedPages.pages.length > 0) {
+    if (cachedPages && cachedPages.cacheVersion === CACHE_VERSION && cachedPages.pages && cachedPages.pages.length > 0) {
       return {
         mangaId: numMalId,
         chapter: targetCh,
@@ -829,6 +833,7 @@ const mangaContentService = {
         chapter: targetCh,
         totalPages: pages.length,
         provider,
+        cacheVersion: CACHE_VERSION,
         pages,
         createdAt: new Date()
       },

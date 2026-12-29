@@ -43,6 +43,10 @@ const mangaChapterIndexSchema = new mongoose.Schema({
   lastUpdated: {
     type: Date,
     default: Date.now
+  },
+  cacheVersion: {
+    type: Number,
+    default: 1
   }
 }, {
   timestamps: true

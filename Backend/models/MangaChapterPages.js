@@ -44,6 +44,10 @@ const mangaChapterPagesSchema = new mongoose.Schema({
     type: String,
     default: 'mangapill'
   },
+  cacheVersion: {
+    type: Number,
+    default: 1
+  },
   pages: [pageItemSchema],
   createdAt: {
     type: Date,
