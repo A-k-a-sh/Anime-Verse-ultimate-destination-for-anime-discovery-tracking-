@@ -12,7 +12,7 @@ const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 // Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
-const CACHE_VERSION = 3;
+const CACHE_VERSION = 4;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -658,11 +658,11 @@ const mangaContentService = {
 
     console.log(`[mangaContentService] Resolving chapters for "${mangaTitle}" (MAL: ${numMalId}, AL: ${anilistId || 'n/a'})...`);
 
-    const isResultSparse = (res) =>
-      !res ||
-      !res.chapters ||
-      res.chapters.length < 20 ||
-      (knownChapters && res.chapters.length < knownChapters * 0.8);
+    const isResultSparse = (res) => {
+      if (!res || !res.chapters || res.chapters.length === 0) return true;
+      if (knownChapters) return res.chapters.length < knownChapters * 0.8;
+      return res.chapters.length < 20;
+    };
 
     // 2. Provider 1: MangaDex (official JSON API, now with all contentRating[])
     const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);

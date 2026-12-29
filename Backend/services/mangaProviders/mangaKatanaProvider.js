@@ -196,8 +196,16 @@ function pickBestCandidate(targetVariants, candidates) {
   return null;
 }
 
-function parseChaptersFromDetailHtml(html) {
+function parseChaptersFromDetailHtml(html, mangaUrl = '') {
   const chaptersByNumber = new Map();
+  let expectedPathPrefix = '';
+  if (mangaUrl) {
+    try {
+      expectedPathPrefix = new URL(mangaUrl).pathname.replace(/\/+$/, '') + '/';
+    } catch {
+      expectedPathPrefix = '';
+    }
+  }
   const linkRegex =
     /<a\b[^>]*href="((?:https:\/\/mangakatana\.com)?\/manga\/[^"]+\/c([\d.]+))"[^>]*>([\s\S]*?)<\/a>/gi;
 
@@ -211,6 +219,17 @@ function parseChaptersFromDetailHtml(html) {
     const fullChapterUrl = rawHref.startsWith('http')
       ? rawHref
       : `${MANGAKATANA_BASE}${rawHref.startsWith('/') ? '' : '/'}${rawHref}`;
+
+    // Skip sidebar "Latest/Hot Updates" links belonging to other series
+    if (expectedPathPrefix) {
+      try {
+        const chapterPath = new URL(fullChapterUrl).pathname;
+        if (!chapterPath.startsWith(expectedPathPrefix)) continue;
+      } catch {
+        continue;
+      }
+    }
+
     const rawTitle = stripTags(match[3]);
     const key = String(chNum);
 
@@ -278,6 +297,7 @@ async function fetchFromMangaKatana(titleVariants) {
       const { html, finalUrl } = await fetchHtmlWithMeta(searchUrl);
 
       let detailHtml = null;
+      let detailUrl = finalUrl;
 
       // Single exact hit: MangaKatana redirects directly to /manga/{slug}.{id}
       if (isMangaDetailUrl(finalUrl)) {
@@ -298,11 +318,12 @@ async function fetchFromMangaKatana(titleVariants) {
         const best = pickBestCandidate(uniqueVariants, candidates);
         if (!best) continue;
 
+        detailUrl = best.url;
         const detailRes = await fetchHtmlWithMeta(best.url);
         detailHtml = detailRes.html;
       }
 
-      const chapters = parseChaptersFromDetailHtml(detailHtml);
+      const chapters = parseChaptersFromDetailHtml(detailHtml, detailUrl);
       if (chapters.length > 0) {
         return {
           provider: 'mangakatana',
