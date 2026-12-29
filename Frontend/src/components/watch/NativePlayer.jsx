@@ -116,7 +116,7 @@ const formatTime = (seconds) => {
  * - Multi-track WebVTT/SRT subtitle switcher, local upload, size/box/offset controls
  * - Intro/Outro AniSkip highlights on seekbar + manual & auto-skip
  * - Resume playback position prompt
- * - Polished hotkeys (Space, ←/→ ±10s, ↑/↓, M, C) and 2× hold fast-forward
+ * - Polished hotkeys (Space, ←/→ ±5s, ↑/↓, M, C) and 2× hold fast-forward
  * - Bounded error retries, clean unmount teardown, and automated iframe failover
  */
 const NativePlayer = ({
@@ -238,7 +238,7 @@ const NativePlayer = ({
   useEffect(() => {
     if (!streamInfo || !playerContainerRef.current) return;
 
-    Artplayer.SEEK_STEP = 10;
+    Artplayer.SEEK_STEP = 5;
 
     let artInstance = null;
     let hlsInstance = null;
