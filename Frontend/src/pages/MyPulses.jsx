@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import pulseService from '../services/pulseService';
 import {
@@ -14,12 +14,29 @@ import {
   LockOpenIcon
 } from '@heroicons/react/24/outline';
 
+const VALID_TABS = ['all', 'published', 'draft'];
+const DEFAULT_TAB = 'all';
+
 const MyPulses = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.includes(tabParam) ? tabParam : DEFAULT_TAB;
+
+  const setActiveTab = (tab) => {
+    const nextTab = VALID_TABS.includes(tab) ? tab : DEFAULT_TAB;
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === DEFAULT_TAB) {
+      nextParams.delete('tab');
+    } else {
+      nextParams.set('tab', nextTab);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const [pulses, setPulses] = useState([]);
-  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'published' | 'draft'
   const [isLoading, setIsLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
