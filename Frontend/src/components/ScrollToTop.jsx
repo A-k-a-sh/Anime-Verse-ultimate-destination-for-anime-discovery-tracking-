@@ -3,10 +3,10 @@ import { useLocation } from 'react-router-dom';
 
 /**
  * Automatically scrolls the browser window to the top (0, 0) smoothly
- * whenever the route or search query changes.
+ * whenever the route pathname changes (preserving scroll on query-param tab/filter updates).
  */
 const ScrollToTop = () => {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     // Smoothly scroll to top of document on route navigation
@@ -15,7 +15,7 @@ const ScrollToTop = () => {
       left: 0,
       behavior: 'smooth',
     });
-  }, [pathname, search]);
+  }, [pathname]);
 
   return null;
 };
