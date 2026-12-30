@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { mangaService } from '../services/mangaService';
 import { watchlistService } from '../services/watchlistService';
 import { useAuth } from '../context/AuthContext';
@@ -17,9 +17,12 @@ import { readStorage } from '../utils/readStorage';
 import MangaChapterSelector from '../components/MangaChapterSelector';
 import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
 
+const VALID_COMMUNITY_TABS = ['comments', 'pulses'];
+
 const MangaDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [manga, setManga] = useState(null);
 
@@ -33,7 +36,21 @@ const MangaDetails = () => {
   const [loadingRelations, setLoadingRelations] = useState(true);
   const [loading, setLoading] = useState(true);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
-  const [communityTab, setCommunityTab] = useState('comments');
+  const rawCommunityTab = searchParams.get('tab');
+  const communityTab = VALID_COMMUNITY_TABS.includes(rawCommunityTab) ? rawCommunityTab : 'comments';
+
+  const setCommunityTab = (nextTab) => {
+    const validTab = VALID_COMMUNITY_TABS.includes(nextTab) ? nextTab : 'comments';
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (validTab === 'comments') {
+        next.delete('tab');
+      } else {
+        next.set('tab', validTab);
+      }
+      return next;
+    }, { replace: true });
+  };
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
