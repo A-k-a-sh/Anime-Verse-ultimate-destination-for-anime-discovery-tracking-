@@ -138,10 +138,13 @@ const mapMangaStatus = (status) => {
   }
 };
 
-// Map AniList manga format to AnimeVerse type enum
-const mapMangaType = (format) => {
+// Map AniList manga format + countryOfOrigin to AnimeVerse type enum
+const mapMangaType = (format, countryOfOrigin) => {
   switch (format) {
-    case 'MANGA': return 'Manga';
+    case 'MANGA':
+      if (countryOfOrigin === 'KR') return 'Manhwa';
+      if (countryOfOrigin === 'CN') return 'Manhua';
+      return 'Manga';
     case 'NOVEL': return 'Light Novel';
     case 'ONE_SHOT': return 'One-shot';
     default: return 'Manga';
@@ -206,7 +209,7 @@ const transformMangaData = (media) => {
     synopsis: media.description ? media.description.replace(/<[^>]*>?/gm, '').trim() : '',
     imageUrl: media.coverImage?.extraLarge || media.coverImage?.large,
     bannerImage: media.bannerImage || null,
-    type: mapMangaType(media.format),
+    type: mapMangaType(media.format, media.countryOfOrigin),
     chapters: media.chapters || null,
     volumes: media.volumes || null,
     status: mapMangaStatus(media.status),
@@ -266,6 +269,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
         duration
         status
         format
+        countryOfOrigin
         startDate { year month day }
         endDate { year month day }
         season
@@ -304,6 +308,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           endDate { year month day }
           season
@@ -376,6 +381,7 @@ const searchAnime = async (searchQuery, filters = {}) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           endDate { year month day }
           season
@@ -473,6 +479,7 @@ const getTopAnime = async (page = 1, limit = 25) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
@@ -533,6 +540,7 @@ const getTrendingAnime = async (page = 1, limit = 25) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
@@ -596,6 +604,7 @@ const getAiringAnime = async (page = 1, limit = 25) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
@@ -659,6 +668,7 @@ const getHentaiAnime = async (page = 1, limit = 25) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
@@ -728,6 +738,7 @@ const getSeasonalAnime = async (year, season, page = 1, limit = 25) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
@@ -1757,6 +1768,7 @@ const fetchMangaById = async (malId) => {
         volumes
         status
         format
+        countryOfOrigin
         startDate { year month day }
         endDate { year month day }
         averageScore
@@ -1834,6 +1846,7 @@ const searchManga = async (searchQuery, filters = {}) => {
           volumes
           status
           format
+          countryOfOrigin
           startDate { year month day }
           averageScore
           popularity
@@ -1924,6 +1937,7 @@ const getTopManga = async (page = 1, limit = 25) => {
           volumes
           status
           format
+          countryOfOrigin
           startDate { year month day }
           averageScore
           popularity
@@ -1986,6 +2000,7 @@ const getTrendingManga = async (page = 1, limit = 25) => {
           volumes
           status
           format
+          countryOfOrigin
           startDate { year month day }
           averageScore
           popularity
@@ -2138,6 +2153,7 @@ const getHentaiManga = async (page = 1, limit = 25) => {
           volumes
           status
           format
+          countryOfOrigin
           startDate { year month day }
           averageScore
           popularity
@@ -2301,6 +2317,7 @@ const syncCurrentlyAiring = async (targetPages = 2) => {
           duration
           status
           format
+          countryOfOrigin
           startDate { year month day }
           season
           seasonYear
