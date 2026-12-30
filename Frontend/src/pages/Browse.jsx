@@ -6,12 +6,32 @@ import CollapsibleGenreFilter from '../components/CollapsibleGenreFilter';
 import { FunnelIcon, Squares2X2Icon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+const BROWSE_STATE_KEY = 'animeverse_anime_browse_state';
+
+const readSavedBrowseState = (queryKey) => {
+  try {
+    const raw = sessionStorage.getItem(BROWSE_STATE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.queryKey === queryKey && Array.isArray(parsed.anime) && parsed.anime.length > 0) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
 const Browse = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [anime, setAnime] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [hasNextPage, setHasNextPage] = useState(true);
+  const queryKey = searchParams.toString();
+  const saved = readSavedBrowseState(queryKey);
+
+  const [anime, setAnime] = useState(() => saved?.anime || []);
+  const [loading, setLoading] = useState(() => !saved);
+  const [page, setPage] = useState(() => saved?.page || 1);
+  const [hasNextPage, setHasNextPage] = useState(() => saved?.hasNextPage ?? true);
+  const [restoredFromCache, setRestoredFromCache] = useState(() => Boolean(saved));
   const [error, setError] = useState('');
   const [retryCount, setRetryCount] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
@@ -51,6 +71,10 @@ const Browse = () => {
   }, [searchParams]);
 
   useEffect(() => {
+    if (restoredFromCache) {
+      setRestoredFromCache(false);
+      return;
+    }
     let isMounted = true;
     const fetchAnime = async () => {
       try {
@@ -72,16 +96,27 @@ const Browse = () => {
         if (!isMounted) return;
 
         const items = response.data || [];
-        if (page === 1) {
-          setAnime(items);
-        } else {
-          setAnime(prev => {
+        const nextHasNext = response.pagination?.has_next_page || false;
+        setAnime((prev) => {
+          let nextList;
+          if (page === 1) {
+            nextList = items;
+          } else {
             const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
-            return [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
-          });
-        }
+            nextList = [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+          }
+          try {
+            sessionStorage.setItem(
+              BROWSE_STATE_KEY,
+              JSON.stringify({ queryKey: searchParams.toString(), page, anime: nextList, hasNextPage: nextHasNext })
+            );
+          } catch {
+            // ignore quota errors
+          }
+          return nextList;
+        });
 
-        setHasNextPage(response.pagination?.has_next_page || false);
+        setHasNextPage(nextHasNext);
       } catch (err) {
         if (!isMounted) return;
         console.error('Error fetching anime:', err);
