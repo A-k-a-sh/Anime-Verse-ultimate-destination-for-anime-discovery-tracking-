@@ -1,22 +1,62 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import AnimeGrid from '../components/AnimeGrid';
 import Loader from '../components/Loader';
 import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
+const VALID_SEASONS = ['winter', 'spring', 'summer', 'fall'];
+
+const getCurrentSeason = () => {
+  const month = new Date().getMonth() + 1;
+  if (month >= 1 && month <= 3) return 'winter';
+  if (month >= 4 && month <= 6) return 'spring';
+  if (month >= 7 && month <= 9) return 'summer';
+  return 'fall';
+};
+
 const Seasonal = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const currentYear = new Date().getFullYear();
+  const defaultSeason = getCurrentSeason();
+  const years = Array.from({ length: 10 }, (_, i) => currentYear - i);
+
+  const rawSeason = searchParams.get('season');
+  const selectedSeason = VALID_SEASONS.includes(rawSeason) ? rawSeason : defaultSeason;
+
+  const rawYear = searchParams.get('year');
+  const parsedYear = rawYear && /^\d{4}$/.test(rawYear) ? Number.parseInt(rawYear, 10) : NaN;
+  const selectedYear = years.includes(parsedYear) ? parsedYear : currentYear;
+
+  const setSelectedSeason = (season) => {
+    const nextSeason = VALID_SEASONS.includes(season) ? season : defaultSeason;
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextSeason === defaultSeason) {
+      nextParams.delete('season');
+    } else {
+      nextParams.set('season', nextSeason);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const setSelectedYear = (year) => {
+    const nextYear = years.includes(year) ? year : currentYear;
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextYear === currentYear) {
+      nextParams.delete('year');
+    } else {
+      nextParams.set('year', String(nextYear));
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const [anime, setAnime] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [selectedSeason, setSelectedSeason] = useState(getCurrentSeason());
 
   // Dynamic Browser Tab Title according to selected season & year
   const seasonName = (selectedSeason || '').charAt(0).toUpperCase() + (selectedSeason || '').slice(1);
   useDocumentTitle(`${seasonName} ${selectedYear} Seasonal Anime`);
-
-  const seasons = ['winter', 'spring', 'summer', 'fall'];
-  const years = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i);
 
   useEffect(() => {
     let isMounted = true;
@@ -39,14 +79,6 @@ const Seasonal = () => {
       isMounted = false;
     };
   }, [selectedYear, selectedSeason]);
-
-  function getCurrentSeason() {
-    const month = new Date().getMonth() + 1;
-    if (month >= 1 && month <= 3) return 'winter';
-    if (month >= 4 && month <= 6) return 'spring';
-    if (month >= 7 && month <= 9) return 'summer';
-    return 'fall';
-  }
 
   return (
     <div className="min-h-screen py-6 sm:py-8">
@@ -80,7 +112,7 @@ const Seasonal = () => {
               onChange={(e) => setSelectedSeason(e.target.value)}
               className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
             >
-              {seasons.map((season) => (
+              {VALID_SEASONS.map((season) => (
                 <option key={season} value={season}>
                   {season.charAt(0).toUpperCase() + season.slice(1)}
                 </option>
