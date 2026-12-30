@@ -1,14 +1,32 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { UserIcon, EnvelopeIcon, LockClosedIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { motion } from 'framer-motion';
 
+const VALID_TABS = ['profile', 'password'];
+const DEFAULT_TAB = 'profile';
+
 const Settings = () => {
   const { user, updateUser } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.includes(tabParam) ? tabParam : DEFAULT_TAB;
+
+  const setActiveTab = (tab) => {
+    const nextTab = VALID_TABS.includes(tab) ? tab : DEFAULT_TAB;
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === DEFAULT_TAB) {
+      nextParams.delete('tab');
+    } else {
+      nextParams.set('tab', nextTab);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
-  const [activeTab, setActiveTab] = useState('profile');
 
   // Profile form
   const [profileData, setProfileData] = useState({
