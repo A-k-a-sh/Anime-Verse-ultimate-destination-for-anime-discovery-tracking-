@@ -31,7 +31,7 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
   const mediaType = isManga ? 'manga' : (type || 'anime');
 
   const epOrChLabel = isManga
-    ? anime.chapters ? `${anime.chapters} ch` : (anime.volumes ? `${anime.volumes} vol` : 'Manga')
+    ? anime.chapters ? `${anime.chapters} ch` : (anime.volumes ? `${anime.volumes} vol` : (anime.type || 'Manga'))
     : anime.episodes ? `${anime.episodes} ep` : (anime.year ? `${anime.year}` : null);
 
   const showCountdown = !isManga && isUpcomingAiring(anime?.nextAiringEpisode);
