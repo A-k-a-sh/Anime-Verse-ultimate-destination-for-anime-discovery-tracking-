@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { listService } from '../services/listService';
 import Loader from '../components/Loader';
@@ -134,13 +134,41 @@ const ListCard = ({ list }) => {
   );
 };
 
+const VALID_TABS = ['public', 'mine'];
+const DEFAULT_TAB = 'public';
+const VALID_SORTS = ['recent', 'liked'];
+const DEFAULT_SORT = 'recent';
+
 const ListsBrowse = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('public');
-  const [sort, setSort] = useState('recent');
-  const [searchInput, setSearchInput] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.includes(tabParam) ? tabParam : DEFAULT_TAB;
+  const sortParam = searchParams.get('sort');
+  const sort = VALID_SORTS.includes(sortParam) ? sortParam : DEFAULT_SORT;
+  const searchQuery = (searchParams.get('search') || '').trim();
+  const rawPage = searchParams.get('page');
+  const parsedPage = rawPage && /^\d+$/.test(rawPage) ? Number.parseInt(rawPage, 10) : NaN;
+  const page = Number.isInteger(parsedPage) && parsedPage >= 1 ? parsedPage : 1;
+
+  const [searchInput, setSearchInput] = useState(searchQuery);
+
+  useEffect(() => {
+    setSearchInput(searchQuery);
+  }, [searchQuery]);
+
+  const updateParams = (updates) => {
+    const nextParams = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([key, value]) => {
+      if (value === undefined || value === null || value === '') {
+        nextParams.delete(key);
+      } else {
+        nextParams.set(key, String(value));
+      }
+    });
+    setSearchParams(nextParams, { replace: true });
+  };
 
   const [lists, setLists] = useState([]);
   const [pagination, setPagination] = useState({ currentPage: 1, totalPages: 1, totalResults: 0 });
@@ -181,13 +209,34 @@ const ListsBrowse = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setPage(1);
-    setSearchQuery(searchInput.trim());
+    const trimmed = searchInput.trim();
+    updateParams({
+      search: trimmed || null,
+      page: null,
+    });
   };
 
   const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    setPage(1);
+    const nextTab = VALID_TABS.includes(tab) ? tab : DEFAULT_TAB;
+    updateParams({
+      tab: nextTab === DEFAULT_TAB ? null : nextTab,
+      page: null,
+    });
+  };
+
+  const handleSortChange = (nextSort) => {
+    const validSort = VALID_SORTS.includes(nextSort) ? nextSort : DEFAULT_SORT;
+    updateParams({
+      sort: validSort === DEFAULT_SORT ? null : validSort,
+      page: null,
+    });
+  };
+
+  const handlePageChange = (nextPage) => {
+    const clamped = Math.max(1, nextPage);
+    updateParams({
+      page: clamped <= 1 ? null : clamped,
+    });
   };
 
   return (
@@ -265,10 +314,7 @@ const ListsBrowse = () => {
 
               <select
                 value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
-                }}
+                onChange={(e) => handleSortChange(e.target.value)}
                 className="bg-[#121524]/60 border border-white/[0.12] text-gray-200 rounded-xl px-4 py-2 text-sm font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
               >
                 <option value="recent" className="bg-[#141728]">Most Recent</option>
@@ -320,7 +366,7 @@ const ListsBrowse = () => {
             {activeTab === 'public' && pagination.totalPages > 1 && (
               <div className="flex items-center justify-center gap-3 mt-10">
                 <button
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
                   className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                 >
@@ -331,7 +377,7 @@ const ListsBrowse = () => {
                   <span className="text-white font-semibold">{pagination.totalPages}</span>
                 </span>
                 <button
-                  onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+                  onClick={() => handlePageChange(Math.min(pagination.totalPages, page + 1))}
                   disabled={page >= pagination.totalPages}
                   className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                 >
