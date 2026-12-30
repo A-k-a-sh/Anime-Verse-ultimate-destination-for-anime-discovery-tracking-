@@ -12,7 +12,7 @@ const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 // Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
-const CACHE_VERSION = 4;
+const CACHE_VERSION = 5;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
