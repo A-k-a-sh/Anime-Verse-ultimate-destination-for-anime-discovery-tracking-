@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useParams } from 'react-router-dom';
 import {
   MagnifyingGlassIcon,
   PlayIcon,
@@ -10,11 +11,47 @@ import { watchStorage } from '../../utils/watchStorage';
 
 const EPISODES_PER_TAB = 50;
 
+const getRangeStorageKey = (malId) => `episode_selector_range_${malId}`;
+
+const readSavedRangeState = (malId) => {
+  if (malId == null || malId === '') return null;
+  try {
+    const raw = sessionStorage.getItem(getRangeStorageKey(malId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      typeof parsed.selectedRangeIndex === 'number' &&
+      Number.isInteger(parsed.selectedRangeIndex) &&
+      parsed.selectedRangeIndex >= 0
+    ) {
+      return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
+const writeSavedRangeState = (malId, selectedRangeIndex, currentEpisode) => {
+  if (malId == null || malId === '') return;
+  try {
+    sessionStorage.setItem(
+      getRangeStorageKey(malId),
+      JSON.stringify({ selectedRangeIndex, currentEpisode })
+    );
+  } catch {
+    // ignore storage errors
+  }
+};
+
 /**
  * Interactive Episode Selector with Range Pagination, Search,
  * Grid/List View Modes, and Persistent Watched Status.
  */
 const EpisodeSelector = ({
+  malId,
   totalEpisodes = 1,
   currentEpisode = 1,
   watchedEpisodes = [],
@@ -22,9 +59,13 @@ const EpisodeSelector = ({
   onSelectEpisode,
   isMovie = false,
 }) => {
+  const { id: routeMalId } = useParams();
+  const effectiveMalId = malId ?? routeMalId;
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState(() => watchStorage.getEpisodeViewMode());
   const activeEpisodeRef = useRef(null);
+  const prevEpisodeRef = useRef(currentEpisode);
+  const prevMalIdRef = useRef(effectiveMalId);
 
   // Compute total count from known total or fetched episode list (never inflate from URL param)
   const count = Math.max(
@@ -48,17 +89,51 @@ const EpisodeSelector = ({
 
   // Determine active tab range index based on currentEpisode
   const initialTabIndex = Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB);
-  const [selectedRangeIndex, setSelectedRangeIndex] = useState(initialTabIndex);
+  const [selectedRangeIndex, setSelectedRangeIndex] = useState(() => {
+    const saved = readSavedRangeState(effectiveMalId);
+    if (saved && saved.currentEpisode === currentEpisode) {
+      return saved.selectedRangeIndex;
+    }
+    return initialTabIndex;
+  });
 
-  // Update selected tab whenever currentEpisode or count changes (clamped to valid range)
+  // Restore saved index when malId changes, reset when currentEpisode actually changes,
+  // and clamp without clobbering when count updates.
   useEffect(() => {
     const maxTabIndex = Math.max(0, Math.ceil(count / EPISODES_PER_TAB) - 1);
-    const newTabIndex = Math.min(
+    const computedTabIndex = Math.min(
       Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB),
       maxTabIndex
     );
-    setSelectedRangeIndex(newTabIndex);
-  }, [currentEpisode, count]);
+
+    if (prevMalIdRef.current !== effectiveMalId) {
+      prevMalIdRef.current = effectiveMalId;
+      prevEpisodeRef.current = currentEpisode;
+      const saved = readSavedRangeState(effectiveMalId);
+      if (saved && saved.currentEpisode === currentEpisode) {
+        setSelectedRangeIndex(count > EPISODES_PER_TAB ? Math.min(saved.selectedRangeIndex, maxTabIndex) : saved.selectedRangeIndex);
+      } else {
+        setSelectedRangeIndex(computedTabIndex);
+      }
+      return;
+    }
+
+    if (prevEpisodeRef.current !== currentEpisode) {
+      prevEpisodeRef.current = currentEpisode;
+      setSelectedRangeIndex(computedTabIndex);
+      writeSavedRangeState(effectiveMalId, computedTabIndex, currentEpisode);
+      return;
+    }
+
+    if (count > EPISODES_PER_TAB) {
+      setSelectedRangeIndex((prev) => Math.min(Math.max(0, prev), maxTabIndex));
+    }
+  }, [effectiveMalId, currentEpisode, count]);
+
+  const handleSelectRange = (index) => {
+    setSelectedRangeIndex(index);
+    writeSavedRangeState(effectiveMalId, index, currentEpisode);
+  };
 
   // Compute range tabs
   const rangeTabs = useMemo(() => {
@@ -72,6 +147,11 @@ const EpisodeSelector = ({
     return tabs;
   }, [count]);
 
+  const clampedRangeIndex = Math.min(
+    Math.max(0, selectedRangeIndex),
+    Math.max(0, rangeTabs.length - 1)
+  );
+
   // Scroll active episode into view
   useEffect(() => {
     if (activeEpisodeRef.current) {
@@ -81,7 +161,7 @@ const EpisodeSelector = ({
         inline: 'nearest',
       });
     }
-  }, [currentEpisode, selectedRangeIndex, viewMode]);
+  }, [currentEpisode, clampedRangeIndex, viewMode]);
 
   // Set of watched episode numbers for fast lookup
   const watchedSet = useMemo(() => {
@@ -89,7 +169,7 @@ const EpisodeSelector = ({
   }, [watchedEpisodes]);
 
   // Current tab range
-  const currentTab = rangeTabs[selectedRangeIndex] || rangeTabs[0];
+  const currentTab = rangeTabs[clampedRangeIndex] || rangeTabs[0];
 
   // List of episodes for current view (filtered by search if present)
   const visibleEpisodes = useMemo(() => {
@@ -180,9 +260,9 @@ const EpisodeSelector = ({
           {rangeTabs.map((tab) => (
             <button
               key={tab.index}
-              onClick={() => setSelectedRangeIndex(tab.index)}
+              onClick={() => handleSelectRange(tab.index)}
               className={`px-2.5 py-1 text-xs rounded-md font-medium whitespace-nowrap transition-all ${
-                selectedRangeIndex === tab.index
+                clampedRangeIndex === tab.index
                   ? 'bg-primary text-white shadow-sm'
                   : 'bg-dark-100 text-gray-400 hover:text-white hover:bg-dark-300'
               }`}
