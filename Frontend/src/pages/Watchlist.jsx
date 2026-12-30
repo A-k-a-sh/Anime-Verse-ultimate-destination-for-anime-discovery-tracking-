@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { watchlistService } from '../services/watchlistService';
 import Loader from '../components/Loader';
 import AddToWatchlistModal from '../components/AddToWatchlistModal';
@@ -11,8 +11,25 @@ import {
   ArrowUpTrayIcon,
 } from '@heroicons/react/24/outline';
 
+const VALID_TABS = ['watching', 'completed', 'plan-to-watch', 'dropped'];
+const DEFAULT_TAB = 'watching';
+
 const Watchlist = () => {
-  const [activeTab, setActiveTab] = useState('watching');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.includes(tabParam) ? tabParam : DEFAULT_TAB;
+
+  const setActiveTab = (tab) => {
+    const nextTab = VALID_TABS.includes(tab) ? tab : DEFAULT_TAB;
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === DEFAULT_TAB) {
+      nextParams.delete('tab');
+    } else {
+      nextParams.set('tab', nextTab);
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
   const [watchlist, setWatchlist] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editingItem, setEditingItem] = useState(null);
