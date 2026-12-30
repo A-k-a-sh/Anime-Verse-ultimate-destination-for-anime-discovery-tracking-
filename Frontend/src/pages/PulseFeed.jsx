@@ -42,6 +42,10 @@ const PulseFeed = () => {
   const [searchInput, setSearchInput] = useState(currentSearch);
 
   useEffect(() => {
+    setSearchInput(currentSearch);
+  }, [currentSearch]);
+
+  useEffect(() => {
     let isMounted = true;
 
     const fetchPulses = async () => {
