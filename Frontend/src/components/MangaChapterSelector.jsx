@@ -10,6 +10,30 @@ import { readStorage } from '../utils/readStorage';
 
 const CHAPTERS_PER_TAB = 50;
 
+const getStorageKey = (mangaId) => `manga_chapter_selector_${mangaId}`;
+
+const readSavedState = (mangaId) => {
+  if (mangaId == null || mangaId === '') return null;
+  try {
+    const raw = sessionStorage.getItem(getStorageKey(mangaId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') return parsed;
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+};
+
+const writeSavedState = (mangaId, state) => {
+  if (mangaId == null || mangaId === '') return;
+  try {
+    sessionStorage.setItem(getStorageKey(mangaId), JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
+};
+
 const MangaChapterSelector = ({
   mangaId,
   mangaTitle = '',
@@ -18,9 +42,23 @@ const MangaChapterSelector = ({
   resumeChapter = '1',
   loading = false,
 }) => {
+  const initialSavedRef = useRef(null);
+  if (initialSavedRef.current === null) {
+    initialSavedRef.current = { loaded: true, data: readSavedState(mangaId) };
+  }
+  const initialSaved = initialSavedRef.current.data;
+  const hasValidInitialTab =
+    typeof initialSaved?.selectedTabIndex === 'number' &&
+    Number.isInteger(initialSaved.selectedTabIndex) &&
+    initialSaved.selectedTabIndex >= 0;
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [isAscending, setIsAscending] = useState(true);
+  const [isAscending, setIsAscending] = useState(() =>
+    typeof initialSaved?.isAscending === 'boolean' ? initialSaved.isAscending : true
+  );
   const activeChapterRef = useRef(null);
+  const hasSavedTabRef = useRef(hasValidInitialTab);
+  const prevMangaIdRef = useRef(mangaId);
 
   const totalCount = chapters.length;
 
@@ -57,14 +95,68 @@ const MangaChapterSelector = ({
     return 0;
   }, [currentChapterIndex]);
 
-  const [selectedTabIndex, setSelectedTabIndex] = useState(defaultTabIndex);
+  const [selectedTabIndex, setSelectedTabIndex] = useState(() =>
+    hasValidInitialTab ? initialSaved.selectedTabIndex : defaultTabIndex
+  );
 
-  // Sync selected tab if resumeChapter updates
+  // Restore saved state when mangaId changes, and avoid clobbering a restored tab when rangeTabs loads
   useEffect(() => {
-    if (defaultTabIndex >= 0 && defaultTabIndex < rangeTabs.length) {
+    const mangaChanged = prevMangaIdRef.current !== mangaId;
+    if (mangaChanged) {
+      prevMangaIdRef.current = mangaId;
+      const saved = readSavedState(mangaId);
+      const hasValidSavedTab =
+        typeof saved?.selectedTabIndex === 'number' &&
+        Number.isInteger(saved.selectedTabIndex) &&
+        saved.selectedTabIndex >= 0;
+      hasSavedTabRef.current = hasValidSavedTab;
+      setIsAscending(typeof saved?.isAscending === 'boolean' ? saved.isAscending : true);
+
+      if (hasValidSavedTab) {
+        const clamped = rangeTabs.length > 0
+          ? Math.min(Math.max(0, saved.selectedTabIndex), rangeTabs.length - 1)
+          : saved.selectedTabIndex;
+        setSelectedTabIndex(clamped);
+      } else {
+        setSelectedTabIndex(
+          rangeTabs.length > 0
+            ? Math.min(Math.max(0, defaultTabIndex), rangeTabs.length - 1)
+            : 0
+        );
+      }
+      return;
+    }
+
+    if (rangeTabs.length === 0) return;
+
+    if (hasSavedTabRef.current) {
+      setSelectedTabIndex((prev) =>
+        Math.min(Math.max(0, prev), rangeTabs.length - 1)
+      );
+    } else if (defaultTabIndex >= 0 && defaultTabIndex < rangeTabs.length) {
       setSelectedTabIndex(defaultTabIndex);
     }
-  }, [defaultTabIndex, rangeTabs.length]);
+  }, [mangaId, defaultTabIndex, rangeTabs.length]);
+
+  const effectiveSelectedTabIndex =
+    rangeTabs.length > 0
+      ? Math.min(Math.max(0, selectedTabIndex), rangeTabs.length - 1)
+      : 0;
+
+  const handleSelectTab = (index) => {
+    hasSavedTabRef.current = true;
+    setSelectedTabIndex(index);
+    writeSavedState(mangaId, { selectedTabIndex: index, isAscending });
+  };
+
+  const handleToggleSort = () => {
+    const next = !isAscending;
+    setIsAscending(next);
+    writeSavedState(mangaId, {
+      selectedTabIndex: hasSavedTabRef.current ? selectedTabIndex : effectiveSelectedTabIndex,
+      isAscending: next,
+    });
+  };
 
   // Filter and slice chapters based on search query or active range tab
   const visibleChapters = useMemo(() => {
@@ -79,7 +171,7 @@ const MangaChapterSelector = ({
         return matchNum || matchTitle;
       });
     } else {
-      const activeTab = rangeTabs[selectedTabIndex] || rangeTabs[0];
+      const activeTab = rangeTabs[effectiveSelectedTabIndex] || rangeTabs[0];
       if (activeTab) {
         list = chapters.slice(activeTab.start - 1, activeTab.end);
       } else {
@@ -91,7 +183,7 @@ const MangaChapterSelector = ({
       return [...list].reverse();
     }
     return list;
-  }, [chapters, totalCount, searchQuery, rangeTabs, selectedTabIndex, isAscending]);
+  }, [chapters, totalCount, searchQuery, rangeTabs, effectiveSelectedTabIndex, isAscending]);
 
   // Scroll active chapter into view within the container
   useEffect(() => {
@@ -101,7 +193,7 @@ const MangaChapterSelector = ({
         block: 'nearest',
       });
     }
-  }, [selectedTabIndex, resumeChapter]);
+  }, [effectiveSelectedTabIndex, resumeChapter]);
 
   const handleChapterClick = (chNum) => {
     readStorage.setLastReadChapter(mangaId, chNum);
@@ -135,7 +227,7 @@ const MangaChapterSelector = ({
           {totalCount > 1 && (
             <button
               type="button"
-              onClick={() => setIsAscending((prev) => !prev)}
+              onClick={handleToggleSort}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/[0.10] text-xs font-semibold transition-all active:scale-95"
               title={`Switch to ${isAscending ? 'Latest First' : 'Oldest First'}`}
             >
@@ -183,11 +275,11 @@ const MangaChapterSelector = ({
           {!searchQuery.trim() && rangeTabs.length > 1 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
               {rangeTabs.map((tab) => {
-                const isSelected = tab.index === selectedTabIndex;
+                const isSelected = tab.index === effectiveSelectedTabIndex;
                 return (
                   <button
                     key={tab.index}
-                    onClick={() => setSelectedTabIndex(tab.index)}
+                    onClick={() => handleSelectTab(tab.index)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                       isSelected
                         ? 'bg-purple-600 text-white border-purple-500 shadow-glow-purple-sm'
