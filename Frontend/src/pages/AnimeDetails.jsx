@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import { watchlistService } from '../services/watchlistService';
 import { useAuth } from '../context/AuthContext';
@@ -20,10 +20,14 @@ import { PlayIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatCountdownDetailed, isUpcomingAiring } from '../utils/countdown';
 
+const VALID_COMMUNITY_TABS = ['reviews', 'pulses'];
+const VALID_REVIEW_SOURCES = ['mal', 'animeverse'];
+
 const AnimeDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const [anime, setAnime] = useState(null);
 
@@ -44,8 +48,36 @@ const AnimeDetails = () => {
   const [loadingReviews, setLoadingReviews] = useState(true);
   const [showFullSynopsis, setShowFullSynopsis] = useState(false);
   const [showStaff, setShowStaff] = useState(false);
-  const [communityTab, setCommunityTab] = useState('reviews');
-  const [reviewSource, setReviewSource] = useState('mal');
+  const rawCommunityTab = searchParams.get('tab');
+  const communityTab = VALID_COMMUNITY_TABS.includes(rawCommunityTab) ? rawCommunityTab : 'reviews';
+  const rawReviewSource = searchParams.get('source');
+  const reviewSource = VALID_REVIEW_SOURCES.includes(rawReviewSource) ? rawReviewSource : 'mal';
+
+  const setCommunityTab = (nextTab) => {
+    const validTab = VALID_COMMUNITY_TABS.includes(nextTab) ? nextTab : 'reviews';
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (validTab === 'reviews') {
+        next.delete('tab');
+      } else {
+        next.set('tab', validTab);
+      }
+      return next;
+    }, { replace: true });
+  };
+
+  const setReviewSource = (nextSource) => {
+    const validSource = VALID_REVIEW_SOURCES.includes(nextSource) ? nextSource : 'mal';
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (validSource === 'mal') {
+        next.delete('source');
+      } else {
+        next.set('source', validSource);
+      }
+      return next;
+    }, { replace: true });
+  };
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
