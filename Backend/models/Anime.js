@@ -39,6 +39,11 @@ const animeSchema = new mongoose.Schema({
     time: String,
     timezone: String
   },
+  nextAiringEpisode: {
+    episode: Number,
+    airingAt: Number,
+    timeUntilAiring: Number
+  },
   rating: String,
   genres: {
     type: [String],

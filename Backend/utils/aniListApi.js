@@ -173,6 +173,13 @@ const transformAnimeData = (media) => {
       to: media.endDate?.year ? new Date(media.endDate.year, (media.endDate.month || 1) - 1, media.endDate.day || 1) : null
     },
     rating: media.format || 'TV',
+    nextAiringEpisode: media.nextAiringEpisode?.airingAt
+      ? {
+          episode: media.nextAiringEpisode.episode || null,
+          airingAt: media.nextAiringEpisode.airingAt,
+          timeUntilAiring: media.nextAiringEpisode.timeUntilAiring ?? null
+        }
+      : null,
     genres: media.genres || [],
     studios: mainStudios.length > 0 ? mainStudios : (prodStudios.slice(0, 1)),
     producers: prodStudios,
@@ -266,6 +273,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
         averageScore
         popularity
         genres
+        nextAiringEpisode { episode timeUntilAiring airingAt }
         studios {
           edges {
             isMain
@@ -303,6 +311,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
           averageScore
           popularity
           genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
           studios { edges { isMain node { name } } }
           trailer { id site }
         }
@@ -374,6 +383,7 @@ const searchAnime = async (searchQuery, filters = {}) => {
           averageScore
           popularity
           genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
           studios(isMain: true) { nodes { name } }
         }
       }
@@ -469,6 +479,7 @@ const getTopAnime = async (page = 1, limit = 25) => {
           averageScore
           popularity
           genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
           studios(isMain: true) { nodes { name } }
         }
       }
@@ -723,6 +734,7 @@ const getSeasonalAnime = async (year, season, page = 1, limit = 25) => {
           averageScore
           popularity
           genres
+          nextAiringEpisode { episode timeUntilAiring airingAt }
           studios(isMain: true) { nodes { name } }
         }
       }
