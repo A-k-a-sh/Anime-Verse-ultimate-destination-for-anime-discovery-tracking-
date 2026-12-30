@@ -17,6 +17,11 @@ import {
 import { POPULAR_GENRES } from '../constants/genres';
 
 const RECENT_SEARCHES_KEY = 'animeverse_recent_searches';
+const VALID_TABS = new Set(['anime', 'manga']);
+const VALID_SORTS = new Set(['relevance', 'popularity', 'score', 'start_date', 'title']);
+const VALID_ANIME_FORMATS = new Set(['tv', 'movie', 'ova', 'special']);
+const VALID_MANGA_FORMATS = new Set(['manga', 'novel', 'manhwa']);
+const VALID_STATUSES = new Set(['airing', 'complete']);
 
 const TRENDING_SEARCHES = [
   'Solo Leveling',
@@ -64,21 +69,61 @@ const Search = () => {
   const [searchInput, setSearchInput] = useState(query);
   const [recentSearches, setRecentSearches] = useState(getStoredRecentSearches());
 
-  // Active Tab: 'anime' | 'manga'
-  const [activeTab, setActiveTab] = useState('anime');
+  // Active Tab: 'anime' | 'manga' (persisted in URL ?tab=)
+  const rawTab = searchParams.get('tab');
+  const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'anime';
   const [initialLoading, setInitialLoading] = useState(false);
 
-  // In-Page Filter States
+  // In-Page Filter States (persisted in URL ?sort=, ?format=, ?status=)
   const [showFilterBar, setShowFilterBar] = useState(false);
-  const [sortBy, setSortBy] = useState('relevance'); // 'relevance' | 'popularity' | 'score' | 'start_date' | 'title'
-  const [animeFormatFilter, setAnimeFormatFilter] = useState(''); // '' | 'tv' | 'movie' | 'ova' | 'special'
-  const [mangaFormatFilter, setMangaFormatFilter] = useState(''); // '' | 'manga' | 'novel' | 'manhwa'
-  const [statusFilter, setStatusFilter] = useState(''); // '' | 'airing' | 'complete'
+  const rawSort = searchParams.get('sort');
+  const sortBy = VALID_SORTS.has(rawSort) ? rawSort : 'relevance'; // 'relevance' | 'popularity' | 'score' | 'start_date' | 'title'
+  const rawFormat = searchParams.get('format') || '';
+  const animeFormatFilter = activeTab === 'anime' && VALID_ANIME_FORMATS.has(rawFormat) ? rawFormat : ''; // '' | 'tv' | 'movie' | 'ova' | 'special'
+  const mangaFormatFilter = activeTab === 'manga' && VALID_MANGA_FORMATS.has(rawFormat) ? rawFormat : ''; // '' | 'manga' | 'novel' | 'manhwa'
+  const rawStatus = searchParams.get('status') || '';
+  const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : ''; // '' | 'airing' | 'complete'
+
+  const updateSearchParams = (updates, { replace = true } = {}) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        Object.entries(updates).forEach(([key, value]) => {
+          if (value === undefined || value === null || value === '') {
+            next.delete(key);
+          } else {
+            next.set(key, value);
+          }
+        });
+        return next;
+      },
+      { replace }
+    );
+  };
+
+  const handleTabChange = (tab) => {
+    if (!VALID_TABS.has(tab)) return;
+    const validFormats = tab === 'anime' ? VALID_ANIME_FORMATS : VALID_MANGA_FORMATS;
+    const nextFormat = validFormats.has(rawFormat) ? rawFormat : '';
+    updateSearchParams({
+      tab: tab === 'anime' ? '' : tab,
+      format: nextFormat,
+    });
+  };
+
+  const handleSortChange = (val) => {
+    const clean = VALID_SORTS.has(val) ? val : 'relevance';
+    updateSearchParams({ sort: clean === 'relevance' ? '' : clean });
+  };
 
   const formatFilter = activeTab === 'anime' ? animeFormatFilter : mangaFormatFilter;
   const setFormatFilter = (val) => {
-    if (activeTab === 'anime') setAnimeFormatFilter(val);
-    else setMangaFormatFilter(val);
+    const validFormats = activeTab === 'anime' ? VALID_ANIME_FORMATS : VALID_MANGA_FORMATS;
+    updateSearchParams({ format: validFormats.has(val) ? val : '' });
+  };
+
+  const handleStatusChange = (val) => {
+    updateSearchParams({ status: VALID_STATUSES.has(val) ? val : '' });
   };
 
   const searchRequestIdRef = useRef(0);
@@ -190,14 +235,14 @@ const Search = () => {
     e.preventDefault();
     const clean = searchInput.trim();
     if (clean) {
-      setSearchParams({ q: clean });
+      updateSearchParams({ q: clean }, { replace: false });
     }
   };
 
   // Run a tag click search
   const handleTagClick = (tag) => {
     setSearchInput(tag);
-    setSearchParams({ q: tag });
+    updateSearchParams({ q: tag }, { replace: false });
   };
 
   // Remove a single recent search term
@@ -326,7 +371,7 @@ const Search = () => {
                       type="button"
                       onClick={() => {
                         setSearchInput('');
-                        setSearchParams({});
+                        updateSearchParams({ q: '' });
                       }}
                       className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
                       title="Clear search"
@@ -494,7 +539,7 @@ const Search = () => {
                   </label>
                   <select
                     value={sortBy}
-                    onChange={(e) => setSortBy(e.target.value)}
+                    onChange={(e) => handleSortChange(e.target.value)}
                     className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                       activeTab === 'manga'
                         ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
@@ -548,7 +593,7 @@ const Search = () => {
                   </label>
                   <select
                     value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value)}
+                    onChange={(e) => handleStatusChange(e.target.value)}
                     className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
                       activeTab === 'manga'
                         ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
@@ -567,7 +612,7 @@ const Search = () => {
             <div className="flex gap-3 mb-8 border-b border-white/5">
               <button
                 type="button"
-                onClick={() => setActiveTab('anime')}
+                onClick={() => handleTabChange('anime')}
                 className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
                   activeTab === 'anime'
                     ? 'text-primary border-primary font-bold'
@@ -581,7 +626,7 @@ const Search = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab('manga')}
+                onClick={() => handleTabChange('manga')}
                 className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
                   activeTab === 'manga'
                     ? 'text-purple-400 border-purple-500 font-bold'
