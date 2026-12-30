@@ -50,6 +50,18 @@ const cleanSynopsis = (text, maxLength = 140) => {
   return stripped.slice(0, maxLength).trim() + '...';
 };
 
+const HOME_ACTIVE_TAB_KEY = 'animeverse_home_active_tab';
+const VALID_HOME_TABS = new Set(['airing', 'trending', 'top']);
+
+const getStoredHomeTab = () => {
+  try {
+    const saved = sessionStorage.getItem(HOME_ACTIVE_TAB_KEY);
+    return VALID_HOME_TABS.has(saved) ? saved : 'airing';
+  } catch {
+    return 'airing';
+  }
+};
+
 const Home = () => {
   // Core Data States
   const [spotlightAnime, setSpotlightAnime] = useState([]);
@@ -67,8 +79,16 @@ const Home = () => {
   // Continue Reading State (Local Storage)
   const [continueReadingList, setContinueReadingList] = useState([]);
 
-  // Active Tab for Discovery Shelf
-  const [activeTab, setActiveTab] = useState('airing'); // 'airing' | 'trending' | 'top'
+  // Active Tab for Discovery Shelf (persisted in sessionStorage)
+  const [activeTab, setActiveTab] = useState(getStoredHomeTab); // 'airing' | 'trending' | 'top'
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(HOME_ACTIVE_TAB_KEY, activeTab);
+    } catch {
+      // Ignore sessionStorage errors (e.g., restricted/private mode)
+    }
+  }, [activeTab]);
 
   // Fetch Watch & Read History on Mount
   useEffect(() => {
