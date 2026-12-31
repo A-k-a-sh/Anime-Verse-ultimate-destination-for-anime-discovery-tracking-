@@ -170,6 +170,7 @@ const transformAnimeData = (media) => {
     titleEnglish: media.title?.english || null,
     titleRomaji: media.title?.romaji || null,
     titleJapanese: media.title?.native || null,
+    synonyms: Array.isArray(media.synonyms) ? media.synonyms.filter(Boolean).slice(0, 8) : [],
     synopsis: media.description ? media.description.replace(/<[^>]*>?/gm, '').trim() : '',
     background: null,
     imageUrl: media.coverImage?.extraLarge || media.coverImage?.large,
@@ -218,6 +219,7 @@ const transformMangaData = (media) => {
     titleEnglish: media.title?.english || null,
     titleRomaji: media.title?.romaji || null,
     titleJapanese: media.title?.native || null,
+    synonyms: Array.isArray(media.synonyms) ? media.synonyms.filter(Boolean).slice(0, 8) : [],
     synopsis: media.description ? media.description.replace(/<[^>]*>?/gm, '').trim() : '',
     imageUrl: media.coverImage?.extraLarge || media.coverImage?.large,
     bannerImage: media.bannerImage || null,
@@ -276,6 +278,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
         id
         idMal
         title { romaji english native }
+        synonyms
         description(asHtml: false)
         bannerImage
         coverImage { large extraLarge }
@@ -1799,6 +1802,7 @@ const fetchMangaById = async (malId, forceRefresh = false) => {
         idMal
         isAdult
         title { romaji english native }
+        synonyms
         description(asHtml: false)
         bannerImage
         coverImage { large extraLarge }

@@ -3,7 +3,7 @@
 // in both local MongoDB and Atlas auto-refresh lazily on next read.
 
 const ANIME_META_VERSION = 1;
-const MANGA_META_VERSION = 2; // Bumped for countryOfOrigin -> Manhwa/Manhua + anilistId/isAdult
+const MANGA_META_VERSION = 3; // Bumped for synonyms field + AniList-only negative ID namespacing
 const EXTRAS_CACHE_VERSION = 2; // Bumped for Hentai isolation in fetchMangaExtras DB fallback
 
 const ACTIVE_META_TTL_MS = 24 * 60 * 60 * 1000;        // 24h for airing/publishing/upcoming
