@@ -4,7 +4,8 @@ const USER_AGENT =
 const DEFAULT_TIMEOUT_MS = 12000;
 
 const TITLE_STOPWORDS = new Set([
-  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for', 'and', 'or', 'my', 'no', 'wa', 'ga', 'wo', 'de', 'ni'
+  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for', 'and', 'or', 'my', 'no', 'wa', 'ga', 'wo', 'de', 'ni',
+  'this', 'it', 'your', 'from'
 ]);
 
 const NOISE_KEYWORDS = [
@@ -41,6 +42,7 @@ function normalizeTitle(str) {
   return String(str || '')
     .toLowerCase()
     .replace(/['’`]/g, '')
+    .replace(/\bmother\b/g, 'mom')
     .replace(/[^\w\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -182,7 +184,7 @@ function buildProxyUrl(rawUrl) {
 async function searchBestSeries(titleVariants) {
   const candidates = new Map();
 
-  for (const rawTitle of titleVariants.slice(0, 3)) {
+  for (const rawTitle of titleVariants.slice(0, 6)) {
     const q = String(rawTitle || '').trim();
     if (!q) continue;
 

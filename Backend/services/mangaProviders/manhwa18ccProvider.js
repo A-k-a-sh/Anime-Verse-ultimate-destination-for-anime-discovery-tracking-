@@ -4,7 +4,8 @@ const USER_AGENT =
 const DEFAULT_TIMEOUT_MS = 12000;
 
 const TITLE_STOPWORDS = new Set([
-  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for', 'and', 'or', 'my', 'no', 'wa', 'ga', 'wo', 'de', 'ni'
+  'the', 'a', 'an', 'of', 'in', 'on', 'at', 'to', 'for', 'and', 'or', 'my', 'no', 'wa', 'ga', 'wo', 'de', 'ni',
+  'this', 'it', 'your', 'from'
 ]);
 
 const NOISE_KEYWORDS = [
@@ -41,6 +42,7 @@ function normalizeTitle(str) {
   return String(str || '')
     .toLowerCase()
     .replace(/['’`]/g, '')
+    .replace(/\bmother\b/g, 'mom')
     .replace(/[^\w\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -153,10 +155,23 @@ function buildProxyUrl(rawUrl) {
 
 async function searchBestSeries(titleVariants) {
   const candidates = new Map();
+  const searchQueries = [];
+  for (const raw of titleVariants.slice(0, 6)) {
+    const q = String(raw || '').trim();
+    if (!q || searchQueries.includes(q)) continue;
+    searchQueries.push(q);
+    // Also add a concise keyword fallback (last 3 significant words) for long English synonyms
+    // e.g. "Keep This A Secret From Mom!" -> "Secret From Mom"
+    const sig = q.replace(/[^\w\s]/g, ' ').split(/\s+/).filter((w) => w && !/^(?:the|a|an|this|it|your|keep)$/i.test(w));
+    if (sig.length >= 3) {
+      const concise = sig.slice(-3).join(' ');
+      if (concise.toLowerCase() !== q.toLowerCase() && !searchQueries.includes(concise)) {
+        searchQueries.push(concise);
+      }
+    }
+  }
 
-  for (const rawTitle of titleVariants.slice(0, 3)) {
-    const q = String(rawTitle || '').trim();
-    if (!q) continue;
+  for (const q of searchQueries.slice(0, 8)) {
 
     try {
       const searchUrl = `${MANHWA18CC_BASE}/search?q=${encodeURIComponent(q)}`;
