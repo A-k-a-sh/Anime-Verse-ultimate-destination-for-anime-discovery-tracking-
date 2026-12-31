@@ -197,27 +197,31 @@ async function loadMapping(malId) {
   }
 }
 
+async function fetchSearchCandidates(query) {
+  const searchUrl = `${BASE_URL}/?s=${encodeURIComponent(query)}`;
+  const res = await fetchWithTimeout(searchUrl, {
+    headers: {
+      'User-Agent': USER_AGENT,
+      'Referer': `${BASE_URL}/`
+    }
+  });
+  if (!res.ok) return [];
+  return parseSearchCandidates(await res.text());
+}
+
+function buildShortFallbackQuery(normalizedQuery) {
+  const words = normalizedQuery.split(' ').filter(Boolean);
+  if (words.length <= 1) return null;
+  const fallback = words[0].length >= 4 ? words[0] : words.slice(0, 2).join(' ');
+  return fallback !== normalizedQuery ? fallback : null;
+}
+
 async function searchSeries(malId, titles, meta = {}) {
   const uniqueTitles = [...new Set(titles.filter(Boolean))];
   let best = null;
   let bestScore = 0;
 
-  for (const title of uniqueTitles) {
-    const query = normalizeTitle(title);
-    if (!query) continue;
-
-    const searchUrl = `${BASE_URL}/?s=${encodeURIComponent(query)}`;
-    const res = await fetchWithTimeout(searchUrl, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        'Referer': `${BASE_URL}/`
-      }
-    });
-
-    if (!res.ok) continue;
-    const html = await res.text();
-    const candidates = parseSearchCandidates(html);
-
+  const scoreCandidates = (title, candidates) => {
     for (const candidate of candidates) {
       const titleScore = similarityScore(title, candidate.title);
       const slugScore = similarityScore(title, slugToTitle(candidate.slug));
@@ -231,6 +235,23 @@ async function searchSeries(malId, titles, meta = {}) {
       if (score > bestScore) {
         bestScore = score;
         best = candidate;
+      }
+    }
+  };
+
+  for (const title of uniqueTitles) {
+    const query = normalizeTitle(title);
+    if (!query) continue;
+
+    const candidates = await fetchSearchCandidates(query);
+    scoreCandidates(title, candidates);
+
+    // Retry with a shorter prefix when hyphenation/spelling differences break full-phrase search
+    if (bestScore < MATCH_THRESHOLD) {
+      const shortQuery = buildShortFallbackQuery(query);
+      if (shortQuery) {
+        const shortCandidates = await fetchSearchCandidates(shortQuery);
+        scoreCandidates(title, shortCandidates);
       }
     }
 
