@@ -79,14 +79,17 @@ async function getStreamSource(malId, episode, track = 'sub', explicitAnilistId 
   try {
     animeDoc = await Anime.findOne(
       { malId: numMalId },
-      'anilistId title titleEnglish rating genres isAdult year episodes'
+      'anilistId title titleRomaji titleEnglish rating genres isAdult year episodes'
     ).lean();
   } catch (docErr) {
     console.warn(`[StreamManager] Anime lookup warning: ${docErr.message}`);
   }
 
   const adultTitle = isAdultDoc(animeDoc);
-  const candidateTitles = [animeDoc?.title, animeDoc?.titleEnglish].filter(Boolean);
+  // Prefer Romaji first because adult providers overwhelmingly index by Romaji
+  const candidateTitles = [
+    ...new Set([animeDoc?.titleRomaji, animeDoc?.title, animeDoc?.titleEnglish].filter(Boolean))
+  ];
   const matchMeta = { year: animeDoc?.year || null, episodes: animeDoc?.episodes || null };
 
   // Fast path for adult/hentai titles: HentaiMama (HLS) -> WatchHentai (MP4)
