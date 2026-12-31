@@ -109,6 +109,16 @@ export const animeService = {
     });
   },
 
+  // Force refresh anime metadata (and extras) from AniList (Admin only)
+  refreshById: async (id, includeExtras = true) => {
+    const response = await api.post(`/anime/${id}/refresh`, null, {
+      params: includeExtras ? {} : { extras: 'false' }
+    });
+    cache.delete(`anime:${id}`);
+    cache.delete(`extras:${id}`);
+    return response.data;
+  },
+
   // Get anime pictures
   getPictures: async (id) => {
     const cacheKey = `pictures:${id}`;
