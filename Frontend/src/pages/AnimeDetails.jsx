@@ -15,7 +15,7 @@ import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
 import ReviewsSection from '../components/ReviewsSection';
-import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ClockIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ClockIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { PlayIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { formatCountdownDetailed, isUpcomingAiring } from '../utils/countdown';
@@ -28,8 +28,12 @@ const AnimeDetails = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const isAdmin = Boolean(user?.isAdmin);
   const [anime, setAnime] = useState(null);
+  const [isRefreshingMeta, setIsRefreshingMeta] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState(null);
+  const refreshNoticeTimeoutRef = useRef(null);
 
   // Dynamic Browser Tab Title
   const animeTitle = anime?.title || anime?.titleEnglish || '';
@@ -85,8 +89,48 @@ const AnimeDetails = () => {
   useEffect(() => {
     return () => {
       if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+      if (refreshNoticeTimeoutRef.current) clearTimeout(refreshNoticeTimeoutRef.current);
     };
   }, []);
+
+  const showRefreshNotice = (type, message) => {
+    setRefreshNotice({ type, message });
+    if (refreshNoticeTimeoutRef.current) clearTimeout(refreshNoticeTimeoutRef.current);
+    refreshNoticeTimeoutRef.current = setTimeout(() => setRefreshNotice(null), 4000);
+  };
+
+  const handleAdminRefresh = async () => {
+    if (!isAdmin || isRefreshingMeta) return;
+    setIsRefreshingMeta(true);
+    setRefreshNotice(null);
+    try {
+      const res = await animeService.refreshById(id, true);
+      if (res?.data) {
+        setAnime(res.data);
+      }
+      if (res?.extras) {
+        const extras = res.extras;
+        setCharacters(extras.characters || []);
+        setStaff(extras.staff || []);
+        setPictures(extras.pictures || []);
+        setRelations(extras.relations || []);
+        setRecommendations((extras.recommendations || []).slice(0, 10));
+        setReviews((extras.reviews || []).slice(0, 5));
+        setExtrasError(null);
+      }
+      showRefreshNotice('success', 'Metadata refreshed from AniList.');
+    } catch (err) {
+      const status = err?.response?.status;
+      showRefreshNotice(
+        'error',
+        status === 429
+          ? 'AniList rate limit reached. Try again shortly.'
+          : (err?.response?.data?.message || 'Failed to refresh metadata.')
+      );
+    } finally {
+      setIsRefreshingMeta(false);
+    }
+  };
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [error, setError] = useState(null);
   const [extrasError, setExtrasError] = useState(null);
@@ -500,7 +544,30 @@ const AnimeDetails = () => {
                     </div>
                   )}
                 </div>
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleAdminRefresh}
+                    disabled={isRefreshingMeta}
+                    title="Admin: Force refresh metadata & extras from AniList"
+                    className="inline-flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 disabled:cursor-wait backdrop-blur-md text-amber-200 hover:text-white px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 border border-amber-400/30 hover:border-amber-300/50"
+                  >
+                    <ArrowPathIcon className={`w-4 h-4 ${isRefreshingMeta ? 'animate-spin' : ''}`} />
+                    <span>{isRefreshingMeta ? 'Refreshing…' : 'Refresh'}</span>
+                  </button>
+                )}
               </div>
+              {refreshNotice && (
+                <div
+                  className={`mt-3 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border backdrop-blur-md ${
+                    refreshNotice.type === 'success'
+                      ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200'
+                      : 'bg-red-500/15 border-red-400/30 text-red-200'
+                  }`}
+                >
+                  {refreshNotice.message}
+                </div>
+              )}
             </div>
           </div>
         </div>
