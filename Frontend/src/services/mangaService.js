@@ -87,6 +87,27 @@ export const mangaService = {
     });
   },
 
+  // Force refresh manga metadata (and extras) from AniList (Admin only)
+  refreshById: async (id, includeExtras = true) => {
+    const response = await api.post(`/manga/${id}/refresh`, null, {
+      params: includeExtras ? {} : { extras: 'false' }
+    });
+    cache.delete(`manga:${id}`);
+    cache.delete(`extras:${id}`);
+    return response.data;
+  },
+
+  // Clear chapter caches & re-resolve chapters from live providers (Admin only)
+  refreshChapters: async (id, title = null) => {
+    const response = await api.post(`/manga/${id}/refresh-chapters`, title ? { title } : {});
+    for (const key of Array.from(cache.keys())) {
+      if (key.startsWith(`chapters:${id}:`) || key.startsWith(`chapterPages:${id}:`)) {
+        cache.delete(key);
+      }
+    }
+    return response.data;
+  },
+
   // Get manga pictures
   getPictures: async (id) => {
     const cacheKey = `pictures:${id}`;
