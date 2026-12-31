@@ -4,6 +4,26 @@ const MediaExtrasCache = require('../models/MediaExtrasCache');
 const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
 const escapeRegex = require('../utils/escapeRegex');
+const {
+  ANIME_META_VERSION,
+  EXTRAS_CACHE_VERSION,
+  ACTIVE_META_TTL_MS,
+  COMPLETED_META_TTL_MS,
+  ACTIVE_EXTRAS_TTL_MS,
+  COMPLETED_EXTRAS_TTL_MS,
+  RETRY_COOLDOWN_MS,
+  isActiveAnimeStatus
+} = require('../config/cacheConfig');
+
+// Track recent background refresh attempts to avoid hammering AniList on repeated hits
+const animeRefreshCooldown = new Map();
+const extrasRefreshCooldown = new Map();
+const shouldAttemptBgRefresh = (map, key) => {
+  const last = map.get(key) || 0;
+  if (Date.now() - last < RETRY_COOLDOWN_MS) return false;
+  map.set(key, Date.now());
+  return true;
+};
 
 // Short-lived in-memory cache for text search responses (prevents StrictMode/repeat calls from draining AniList quota)
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -408,27 +428,37 @@ const getAnimeById = async (req, res, next) => {
     // 1. Check MongoDB cache first (Instant return: < 10ms)
     let anime = await Anime.findOne({ malId });
     if (anime) {
-      // Return immediately - 0 waiting for Jikan
+      // 1a. Version mismatch (e.g. schema/mapping change): refresh inline so both localhost and Vercel get fresh data
+      if ((anime.metaVersion || 0) < ANIME_META_VERSION) {
+        try {
+          const freshAnime = await aniListApi.fetchAnimeById(malId, true);
+          if (freshAnime) {
+            return res.json({ success: true, data: freshAnime, cached: false, migrated: true });
+          }
+        } catch (refreshErr) {
+          console.warn(`Inline metaVersion refresh failed for anime ${malId}, serving stale doc:`, refreshErr.message);
+        }
+      }
+
+      // Return immediately - 0 waiting for AniList
       res.json({ success: true, data: anime, cached: true });
 
       // 2. Background revalidation (Non-blocking Stale-While-Revalidate)
-      // Revalidate airing OR upcoming anime older than 24h so newly aired titles flip automatically
+      //    - Active (airing/upcoming): 24h TTL (+ nextAiringEpisode expiry check)
+      //    - Completed: 30d TTL so scores/ranks never stay frozen forever
       const statusLower = (anime.status || '').toLowerCase();
       const isAiring = statusLower === 'airing' || statusLower === 'currently airing';
-      const shouldRevalidate =
-        isAiring ||
-        statusLower === 'upcoming' ||
-        statusLower === 'not yet aired' ||
-        statusLower === 'not_yet_released';
+      const isActive = isActiveAnimeStatus(anime.status);
+      const ttlMs = isActive ? ACTIVE_META_TTL_MS : COMPLETED_META_TTL_MS;
       const lastUpdatedTime = anime.lastUpdated ? new Date(anime.lastUpdated).getTime() : 0;
       const ageMs = Date.now() - lastUpdatedTime;
-      const isStale = ageMs > 24 * 60 * 60 * 1000;
+      const isStale = ageMs > ttlMs;
       const airingAt = anime.nextAiringEpisode?.airingAt;
-      const nextAiringExpired = Number.isFinite(airingAt) && airingAt <= Math.floor(Date.now() / 1000);
+      const nextAiringExpired = isAiring && Number.isFinite(airingAt) && airingAt <= Math.floor(Date.now() / 1000);
       const missingNextAiring = isAiring && !airingAt;
-      const recentlyChecked = ageMs <= 5 * 60 * 1000;
+      const recentlyChecked = ageMs <= RETRY_COOLDOWN_MS;
 
-      if (shouldRevalidate && (isStale || ((missingNextAiring || nextAiringExpired) && !recentlyChecked))) {
+      if ((isStale || ((missingNextAiring || nextAiringExpired) && !recentlyChecked)) && shouldAttemptBgRefresh(animeRefreshCooldown, malId)) {
         aniListApi.fetchAnimeById(malId, true).catch(err => {
           console.warn(`Background revalidation failed for ${malId}:`, err.message);
         });
@@ -541,9 +571,6 @@ const getAnimeEpisodes = async (req, res, next) => {
   }
 };
 
-const ACTIVE_EXTRAS_TTL_MS = 24 * 60 * 60 * 1000; // 24h for airing/upcoming
-const COMPLETED_EXTRAS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d for completed
-
 // @desc    Get batched anime extras (characters, staff, pictures, reviews, recommendations, relations)
 //          from MongoDB cache with SWR refresh & 1 single AniList GraphQL query on miss/stale
 // @route   GET /api/anime/:id/extras
@@ -557,15 +584,24 @@ const getAnimeExtras = async (req, res, next) => {
 
     const cached = await MediaExtrasCache.findOne({ mediaType: 'anime', malId }).lean();
     if (cached) {
+      if ((cached.cacheVersion || 0) < EXTRAS_CACHE_VERSION) {
+        try {
+          const fresh = await aniListApi.fetchAnimeExtras(malId);
+          if (fresh) {
+            return res.json({ success: true, data: fresh, cached: false, migrated: true });
+          }
+        } catch (refreshErr) {
+          console.warn(`Inline extras cacheVersion refresh failed for anime ${malId}, serving stale doc:`, refreshErr.message);
+        }
+      }
+
       res.json({ success: true, data: cached, cached: true });
 
       const anime = await Anime.findOne({ malId }).select('status').lean();
-      const s = (anime?.status || '').toLowerCase();
-      const isActive = s === 'airing' || s === 'currently airing' || s === 'upcoming' || s === 'not yet aired';
-      const ttl = isActive ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
+      const ttl = isActiveAnimeStatus(anime?.status) ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
       const age = Date.now() - new Date(cached.updatedAt || 0).getTime();
 
-      if (age > ttl) {
+      if (age > ttl && shouldAttemptBgRefresh(extrasRefreshCooldown, malId)) {
         aniListApi.fetchAnimeExtras(malId).catch((err) => {
           console.warn(`Background extras refresh failed for anime ${malId}:`, err.message);
         });
@@ -1114,10 +1150,51 @@ const syncAiringAnime = async (req, res, next) => {
   }
 };
 
+// @desc    Force refresh anime metadata (and extras) from AniList (Admin only)
+// @route   POST /api/anime/:id/refresh
+// @access  Private (Admin)
+const refreshAnimeById = async (req, res) => {
+  try {
+    const malId = parseInt(req.params.id, 10);
+    if (isNaN(malId)) {
+      return res.status(400).json({ success: false, message: 'Invalid anime ID' });
+    }
+
+    const includeExtras = req.query.extras !== 'false';
+    const freshAnime = await aniListApi.fetchAnimeById(malId, true);
+    if (!freshAnime) {
+      return res.status(404).json({ success: false, message: 'Anime not found on AniList' });
+    }
+
+    let freshExtras = null;
+    if (includeExtras) {
+      freshExtras = await aniListApi.fetchAnimeExtras(malId);
+    }
+
+    return res.json({
+      success: true,
+      data: freshAnime,
+      extras: freshExtras,
+      refreshedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    const status = error.statusCode === 429 ? 429 : 502;
+    console.error(`Admin refresh failed for anime ${req.params.id}:`, error.message);
+    return res.status(status).json({
+      success: false,
+      code: status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_ERROR',
+      message: status === 429
+        ? 'AniList rate limit reached. Please retry in a moment.'
+        : 'Unable to refresh anime metadata from AniList.'
+    });
+  }
+};
+
 module.exports = {
   getAllAnime,
   searchAnime,
   getAnimeById,
+  refreshAnimeById,
   getAnimePictures,
   getAnimeCharacters,
   getAnimeStaff,
