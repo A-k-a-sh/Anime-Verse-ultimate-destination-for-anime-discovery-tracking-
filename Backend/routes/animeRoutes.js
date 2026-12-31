@@ -2,11 +2,12 @@ const crypto = require('crypto');
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middleware/auth');
-const { isAdmin } = require('../middleware/adminCheck');
+const { isAdmin, requireAdmin } = require('../middleware/adminCheck');
 const {
   getAllAnime,
   searchAnime,
   getAnimeById,
+  refreshAnimeById,
   getAnimePictures,
   getAnimeCharacters,
   getAnimeStaff,
@@ -74,6 +75,7 @@ router.get('/:id/stream/:episode', getAnimeStreamSource);
 router.get('/:id/recommendations', getAnimeRecommendations);
 router.get('/:id/relations', getAnimeRelations);
 router.get('/:id/extras', getAnimeExtras);
+router.post('/:id/refresh', protect, requireAdmin, refreshAnimeById);
 router.get('/:id/reviews', getAnimeReviews);
 router.get('/:id', getAnimeById);
 router.get('/', getAllAnime);
