@@ -149,7 +149,7 @@ const AnimeCard = ({ anime, index = 0, type = 'anime' }) => {
 
           <div className="flex items-center justify-between text-[11px] text-gray-400">
             <span>{anime.type || (isManga ? 'Manga' : 'TV')}</span>
-            <span>{anime.year || (isManga ? (anime.volumes ? `${anime.volumes} vols` : 'Manga') : 'N/A')}</span>
+            <span>{anime.year || (isManga ? (anime.volumes ? `${anime.volumes} vols` : (anime.chapters ? `${anime.chapters} ch` : '')) : 'N/A')}</span>
           </div>
 
           {/* Genres */}
