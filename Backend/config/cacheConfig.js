@@ -4,7 +4,7 @@
 
 const ANIME_META_VERSION = 1;
 const MANGA_META_VERSION = 2; // Bumped for countryOfOrigin -> Manhwa/Manhua + anilistId/isAdult
-const EXTRAS_CACHE_VERSION = 1;
+const EXTRAS_CACHE_VERSION = 2; // Bumped for Hentai isolation in fetchMangaExtras DB fallback
 
 const ACTIVE_META_TTL_MS = 24 * 60 * 60 * 1000;        // 24h for airing/publishing/upcoming
 const COMPLETED_META_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30d for completed titles

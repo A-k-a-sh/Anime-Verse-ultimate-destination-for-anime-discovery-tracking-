@@ -1598,10 +1598,19 @@ const fetchMangaExtras = async (malId) => {
     });
 
   if (recommendations.length === 0) {
-    const current = await Manga.findOne({ malId: numericId }).select('genres');
-    if (current?.genres?.length > 0) {
+    const current = await Manga.findOne({ malId: numericId }).select('genres isAdult');
+    const isAdultCurrent = Boolean(
+      current?.isAdult ||
+      (Array.isArray(current?.genres) && current.genres.some((g) => String(g).toLowerCase() === 'hentai'))
+    );
+    if (isAdultCurrent) {
       recommendations = await Manga.find({
-        genres: { $in: current.genres },
+        genres: { $in: ['Hentai', 'hentai'] },
+        malId: { $ne: numericId }
+      }).sort({ score: -1 }).limit(10).lean();
+    } else if (current?.genres?.length > 0) {
+      recommendations = await Manga.find({
+        genres: { $in: current.genres, $nin: ['Hentai', 'hentai'] },
         malId: { $ne: numericId }
       }).sort({ score: -1 }).limit(10).lean();
     }
