@@ -61,7 +61,7 @@ async function checkCollision(id) {
       timeout: 10000,
       // AniList returns HTTP 404 when either aliased Media() lookup is not found,
       // while still returning valid JSON for the other alias in res.data.data.
-      validateStatus: (s) => s < 500
+      validateStatus: (s) => s < 500 && s !== 429
     }
   );
   return res.data?.data || {};
