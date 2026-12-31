@@ -41,6 +41,7 @@ const MangaChapterSelector = ({
   chapters = [],
   resumeChapter = '1',
   loading = false,
+  headerActions = null,
 }) => {
   const initialSavedRef = useRef(null);
   if (initialSavedRef.current === null) {
@@ -222,7 +223,8 @@ const MangaChapterSelector = ({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {headerActions}
           {/* Ascending / Descending Toggle */}
           {totalCount > 1 && (
             <button

@@ -10,7 +10,7 @@ import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
 import CommentsSection from '../components/CommentsSection';
-import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { StarIcon, BookOpenIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { readStorage } from '../utils/readStorage';
@@ -23,8 +23,13 @@ const MangaDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
+  const isAdmin = Boolean(user?.isAdmin);
   const [manga, setManga] = useState(null);
+  const [isRefreshingMeta, setIsRefreshingMeta] = useState(false);
+  const [isRefreshingChapters, setIsRefreshingChapters] = useState(false);
+  const [refreshNotice, setRefreshNotice] = useState(null);
+  const refreshNoticeTimeoutRef = useRef(null);
 
   // Dynamic Browser Tab Title
   const mangaTitle = manga?.title || manga?.titleEnglish || '';
@@ -58,8 +63,68 @@ const MangaDetails = () => {
   useEffect(() => {
     return () => {
       if (shareTimeoutRef.current) clearTimeout(shareTimeoutRef.current);
+      if (refreshNoticeTimeoutRef.current) clearTimeout(refreshNoticeTimeoutRef.current);
     };
   }, []);
+
+  const showRefreshNotice = (type, message) => {
+    setRefreshNotice({ type, message });
+    if (refreshNoticeTimeoutRef.current) clearTimeout(refreshNoticeTimeoutRef.current);
+    refreshNoticeTimeoutRef.current = setTimeout(() => setRefreshNotice(null), 4000);
+  };
+
+  const handleAdminRefreshMeta = async () => {
+    if (!isAdmin || isRefreshingMeta) return;
+    setIsRefreshingMeta(true);
+    setRefreshNotice(null);
+    try {
+      const res = await mangaService.refreshById(id, true);
+      if (res?.data) {
+        setManga(res.data);
+      }
+      if (res?.extras) {
+        const extras = res.extras;
+        setCharacters(extras.characters || []);
+        setPictures(extras.pictures || []);
+        setRecommendations((extras.recommendations || []).slice(0, 10));
+        setRelations(extras.relations || []);
+        setExtrasError(null);
+      }
+      showRefreshNotice('success', 'Metadata refreshed from AniList.');
+    } catch (err) {
+      const status = err?.response?.status;
+      showRefreshNotice(
+        'error',
+        status === 429
+          ? 'AniList rate limit reached. Try again shortly.'
+          : (err?.response?.data?.message || 'Failed to refresh manga metadata.')
+      );
+    } finally {
+      setIsRefreshingMeta(false);
+    }
+  };
+
+  const handleAdminRefreshChapters = async () => {
+    if (!isAdmin || isRefreshingChapters) return;
+    setIsRefreshingChapters(true);
+    setRefreshNotice(null);
+    try {
+      const res = await mangaService.refreshChapters(id, manga?.title || null);
+      const nextChapters = res?.data?.chapters || [];
+      setChapters(nextChapters);
+      showRefreshNotice(
+        'success',
+        `Chapters refreshed (${nextChapters.length} found${res?.data?.provider ? ` via ${res.data.provider}` : ''}).`
+      );
+    } catch (err) {
+      showRefreshNotice(
+        'error',
+        err?.response?.data?.message || 'Failed to refresh chapters.'
+      );
+    } finally {
+      setIsRefreshingChapters(false);
+    }
+  };
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(true);
@@ -460,7 +525,30 @@ const MangaDetails = () => {
                   </div>
                 )}
               </div>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={handleAdminRefreshMeta}
+                  disabled={isRefreshingMeta}
+                  title="Admin: Force refresh metadata & extras from AniList"
+                  className="inline-flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 disabled:cursor-wait backdrop-blur-md border border-amber-400/30 hover:border-amber-300/50 text-amber-200 hover:text-white px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-200"
+                >
+                  <ArrowPathIcon className={`w-4 h-4 ${isRefreshingMeta ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshingMeta ? 'Refreshing…' : 'Refresh'}</span>
+                </button>
+              )}
             </div>
+            {refreshNotice && (
+              <div
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border backdrop-blur-md ${
+                  refreshNotice.type === 'success'
+                    ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200'
+                    : 'bg-red-500/15 border-red-400/30 text-red-200'
+                }`}
+              >
+                {refreshNotice.message}
+              </div>
+            )}
 
             {/* Synopsis */}
             <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
@@ -497,7 +585,21 @@ const MangaDetails = () => {
                 mangaImage={imageUrl}
                 chapters={chapters}
                 resumeChapter={resumeChapter}
-                loading={loadingChapters}
+                loading={loadingChapters || isRefreshingChapters}
+                headerActions={
+                  isAdmin ? (
+                    <button
+                      type="button"
+                      onClick={handleAdminRefreshChapters}
+                      disabled={isRefreshingChapters}
+                      title="Admin: Clear chapter cache & re-resolve from live providers"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 disabled:cursor-wait text-amber-200 hover:text-white border border-amber-400/30 text-xs font-semibold transition-all active:scale-95"
+                    >
+                      <ArrowPathIcon className={`w-3.5 h-3.5 ${isRefreshingChapters ? 'animate-spin' : ''}`} />
+                      <span>{isRefreshingChapters ? 'Refreshing…' : 'Refresh Chapters'}</span>
+                    </button>
+                  ) : null
+                }
               />
             )}
 
