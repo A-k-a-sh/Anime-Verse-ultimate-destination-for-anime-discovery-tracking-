@@ -7,6 +7,14 @@ const mangaSchema = new mongoose.Schema({
     unique: true,
     index: true
   },
+  anilistId: {
+    type: Number,
+    index: true
+  },
+  isAdult: {
+    type: Boolean,
+    default: false
+  },
   title: {
     type: String,
     required: true
@@ -54,6 +62,10 @@ const mangaSchema = new mongoose.Schema({
   lastUpdated: {
     type: Date,
     default: Date.now
+  },
+  metaVersion: {
+    type: Number,
+    default: 1
   }
 }, {
   timestamps: true
