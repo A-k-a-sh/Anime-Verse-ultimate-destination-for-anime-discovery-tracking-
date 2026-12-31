@@ -6,13 +6,15 @@ const { fetchFromWeebCentral, fetchWeebCentralPages } = require('./mangaProvider
 const { fetchFromMangaKatana, fetchMangaKatanaPages } = require('./mangaProviders/mangaKatanaProvider');
 const { fetchFromNHentai, fetchNHentaiPages } = require('./mangaProviders/nhentaiProvider');
 const { fetchFromHentaiEra, fetchHentaiEraPages } = require('./mangaProviders/hentaiEraProvider');
+const { fetchFromManhwa18Cc, fetchManhwa18CcPages } = require('./mangaProviders/manhwa18ccProvider');
+const { fetchFromManhwa18Com, fetchManhwa18ComPages } = require('./mangaProviders/manhwa18comProvider');
 
 const MANGADEX_BASE = 'https://api.mangadex.org';
 const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 // Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
-const CACHE_VERSION = 5;
+const CACHE_VERSION = 6;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -686,6 +688,22 @@ const mangaContentService = {
       }
     }
 
+    // 2c. Multi-chapter adult manhwa/pornhwa waterfall (manhwa18.cc primary -> manhwa18.com fallback)
+    if (isAdultTitle && !allowSingleGalleryAdult && isResultSparse(result)) {
+      console.log(`[mangaContentService] Adult multi-chapter check: trying manhwa18.cc for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
+      const m18ccResult = await fetchFromManhwa18Cc(metaTitles);
+      if (m18ccResult?.chapters?.length > (result?.chapters?.length || 0)) {
+        result = m18ccResult;
+      }
+      if (isResultSparse(result)) {
+        console.log(`[mangaContentService] Adult multi-chapter check: trying manhwa18.com for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
+        const m18comResult = await fetchFromManhwa18Com(metaTitles);
+        if (m18comResult?.chapters?.length > (result?.chapters?.length || 0)) {
+          result = m18comResult;
+        }
+      }
+    }
+
     // 3. Provider 2: WeebCentral (fast HTML/HTMX, strong manhwa & manga coverage)
     if (isResultSparse(result) && !(isAdultTitle && (result?.provider === 'nhentai' || result?.provider === 'hentaiera'))) {
       console.log(`[mangaContentService] Checking WeebCentral for "${mangaTitle}" (current best: ${result?.chapters?.length || 0} chapters)...`);
@@ -852,6 +870,10 @@ const mangaContentService = {
       pages = await fetchNHentaiPages(targetChapterItem.id);
     } else if (provider === 'hentaiera') {
       pages = await fetchHentaiEraPages(targetChapterItem.id);
+    } else if (provider === 'manhwa18cc') {
+      pages = await fetchManhwa18CcPages(targetChapterItem.id);
+    } else if (provider === 'manhwa18com') {
+      pages = await fetchManhwa18ComPages(targetChapterItem.id);
     } else {
       throw new Error(`Unsupported manga content provider: ${provider}`);
     }
