@@ -36,6 +36,10 @@ const mediaExtrasCacheSchema = new mongoose.Schema({
     type: [mongoose.Schema.Types.Mixed],
     default: []
   },
+  cacheVersion: {
+    type: Number,
+    default: 1
+  },
   updatedAt: {
     type: Date,
     default: Date.now
