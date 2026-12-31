@@ -7,6 +7,26 @@ const aniListApi = require('../utils/aniListApi');
 const { resolveGenreName } = require('../utils/genreMap');
 const escapeRegex = require('../utils/escapeRegex');
 const mangaContentService = require('../services/mangaContentService');
+const {
+  MANGA_META_VERSION,
+  EXTRAS_CACHE_VERSION,
+  ACTIVE_META_TTL_MS,
+  COMPLETED_META_TTL_MS,
+  ACTIVE_EXTRAS_TTL_MS,
+  COMPLETED_EXTRAS_TTL_MS,
+  RETRY_COOLDOWN_MS,
+  isActiveMangaStatus
+} = require('../config/cacheConfig');
+
+// Track recent background refresh attempts to avoid hammering AniList on repeated hits
+const mangaRefreshCooldown = new Map();
+const extrasRefreshCooldown = new Map();
+const shouldAttemptBgRefresh = (map, key) => {
+  const last = map.get(key) || 0;
+  if (Date.now() - last < RETRY_COOLDOWN_MS) return false;
+  map.set(key, Date.now());
+  return true;
+};
 
 // Short-lived in-memory cache for text search responses (prevents StrictMode/repeat calls from draining AniList quota)
 const SEARCH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -243,25 +263,39 @@ const getMangaById = async (req, res, next) => {
     // 1. Check MongoDB cache first (< 10ms)
     const manga = await Manga.findOne({ malId });
     if (manga) {
+      // 1a. Version mismatch (e.g. Manga -> Manhwa mapping change): refresh inline so both localhost and Vercel update
+      if ((manga.metaVersion || 0) < MANGA_META_VERSION) {
+        try {
+          const freshManga = await aniListApi.fetchMangaById(malId, true);
+          if (freshManga) {
+            return res.json({
+              success: true,
+              data: freshManga,
+              cached: false,
+              migrated: true
+            });
+          }
+        } catch (refreshErr) {
+          console.warn(`Inline metaVersion refresh failed for manga ${malId}, serving stale doc:`, refreshErr.message);
+        }
+      }
+
       res.json({
         success: true,
         data: manga,
         cached: true
       });
 
-      // Background revalidation (SWR): refresh publishing or upcoming manga older than 24h
-      const statusLower = (manga.status || '').toLowerCase();
-      const shouldRevalidate =
-        statusLower === 'publishing' ||
-        statusLower === 'releasing' ||
-        statusLower === 'upcoming' ||
-        statusLower === 'not yet published' ||
-        statusLower === 'not_yet_released';
+      // Background revalidation (SWR):
+      //   - Active (publishing/upcoming): 24h TTL
+      //   - Completed: 30d TTL so scores/ranks never stay frozen forever
+      const isActive = isActiveMangaStatus(manga.status);
+      const ttlMs = isActive ? ACTIVE_META_TTL_MS : COMPLETED_META_TTL_MS;
       const lastUpdatedTime = manga.lastUpdated ? new Date(manga.lastUpdated).getTime() : 0;
-      const isStale = (Date.now() - lastUpdatedTime) > 24 * 60 * 60 * 1000;
+      const isStale = (Date.now() - lastUpdatedTime) > ttlMs;
 
-      if (shouldRevalidate && isStale) {
-        aniListApi.fetchMangaById(malId).catch(err => {
+      if (isStale && shouldAttemptBgRefresh(mangaRefreshCooldown, malId)) {
+        aniListApi.fetchMangaById(malId, true).catch(err => {
           console.warn(`Background revalidation failed for manga ${malId}:`, err.message);
         });
       }
@@ -327,9 +361,6 @@ const getMangaCharacters = async (req, res, next) => {
   }
 };
 
-const ACTIVE_EXTRAS_TTL_MS = 24 * 60 * 60 * 1000; // 24h for publishing/upcoming
-const COMPLETED_EXTRAS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7d for completed
-
 // @desc    Get batched manga extras (characters, pictures, recommendations, relations)
 //          from MongoDB cache with SWR refresh & 1 single AniList GraphQL query on miss/stale
 // @route   GET /api/manga/:id/extras
@@ -343,15 +374,24 @@ const getMangaExtras = async (req, res, next) => {
 
     const cached = await MediaExtrasCache.findOne({ mediaType: 'manga', malId }).lean();
     if (cached) {
+      if ((cached.cacheVersion || 0) < EXTRAS_CACHE_VERSION) {
+        try {
+          const fresh = await aniListApi.fetchMangaExtras(malId);
+          if (fresh) {
+            return res.json({ success: true, data: fresh, cached: false, migrated: true });
+          }
+        } catch (refreshErr) {
+          console.warn(`Inline extras cacheVersion refresh failed for manga ${malId}, serving stale doc:`, refreshErr.message);
+        }
+      }
+
       res.json({ success: true, data: cached, cached: true });
 
       const manga = await Manga.findOne({ malId }).select('status').lean();
-      const s = (manga?.status || '').toLowerCase();
-      const isActive = s === 'publishing' || s === 'releasing' || s === 'upcoming' || s === 'not yet published';
-      const ttl = isActive ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
+      const ttl = isActiveMangaStatus(manga?.status) ? ACTIVE_EXTRAS_TTL_MS : COMPLETED_EXTRAS_TTL_MS;
       const age = Date.now() - new Date(cached.updatedAt || 0).getTime();
 
-      if (age > ttl) {
+      if (age > ttl && shouldAttemptBgRefresh(extrasRefreshCooldown, malId)) {
         aniListApi.fetchMangaExtras(malId).catch((err) => {
           console.warn(`Background extras refresh failed for manga ${malId}:`, err.message);
         });
@@ -1074,9 +1114,81 @@ const proxyMangaImage = async (req, res, next) => {
   }
 };
 
+// @desc    Force refresh manga metadata (and extras) from AniList (Admin only)
+// @route   POST /api/manga/:id/refresh
+// @access  Private (Admin)
+const refreshMangaById = async (req, res) => {
+  try {
+    const malId = parseInt(req.params.id, 10);
+    if (isNaN(malId)) {
+      return res.status(400).json({ success: false, message: 'Invalid manga ID' });
+    }
+
+    const includeExtras = req.query.extras !== 'false';
+    const freshManga = await aniListApi.fetchMangaById(malId, true);
+    if (!freshManga) {
+      return res.status(404).json({ success: false, message: 'Manga not found on AniList' });
+    }
+
+    let freshExtras = null;
+    if (includeExtras) {
+      freshExtras = await aniListApi.fetchMangaExtras(malId);
+    }
+
+    return res.json({
+      success: true,
+      data: freshManga,
+      extras: freshExtras,
+      refreshedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    const status = error.statusCode === 429 ? 429 : 502;
+    console.error(`Admin refresh failed for manga ${req.params.id}:`, error.message);
+    return res.status(status).json({
+      success: false,
+      code: status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_ERROR',
+      message: status === 429
+        ? 'AniList rate limit reached. Please retry in a moment.'
+        : 'Unable to refresh manga metadata from AniList.'
+    });
+  }
+};
+
+// @desc    Clear chapter caches & re-resolve chapters from live providers (Admin only)
+// @route   POST /api/manga/:id/refresh-chapters
+// @access  Private (Admin)
+const refreshMangaChapters = async (req, res) => {
+  try {
+    const malId = parseInt(req.params.id, 10);
+    if (isNaN(malId)) {
+      return res.status(400).json({ success: false, message: 'Invalid manga ID' });
+    }
+
+    const cleared = await mangaContentService.clearChapterCaches(malId);
+    const mangaDoc = await Manga.findOne({ malId }, 'title titleEnglish').lean();
+    const providedTitle = req.body?.title || mangaDoc?.title || mangaDoc?.titleEnglish || null;
+    const freshIndex = await mangaContentService.getChapters(malId, providedTitle, { forceRefresh: true });
+
+    return res.json({
+      success: true,
+      cleared,
+      data: freshIndex,
+      refreshedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error(`Admin chapter refresh failed for manga ${req.params.id}:`, error.message);
+    return res.status(502).json({
+      success: false,
+      message: error.message || 'Unable to refresh manga chapters right now.'
+    });
+  }
+};
+
 module.exports = {
   searchManga,
   getMangaById,
+  refreshMangaById,
+  refreshMangaChapters,
   getMangaPictures,
   getMangaCharacters,
   getMangaRecommendations,
