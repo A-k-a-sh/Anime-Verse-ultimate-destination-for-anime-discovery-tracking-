@@ -14,7 +14,7 @@ const MANGAPILL_BASE = 'https://mangapill.com';
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 const MANGADEX_USER_AGENT = 'AnimeVerse/1.0';
 // Bump this whenever provider matching/filtering changes to auto-invalidate stale caches (local + Atlas)
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 7;
 
 /**
  * Helper to fetch JSON with custom headers and timeout
@@ -623,16 +623,23 @@ const mangaContentService = {
       }
     }
 
-    // Resolve manga metadata (all title variants + AniList ID)
+    // Resolve manga metadata (all title variants + AniList ID + English/Latin synonyms)
+    const isLatinSynonym = (s) => {
+      if (!s || typeof s !== 'string') return false;
+      const trimmed = s.trim();
+      if (trimmed.length < 3 || trimmed.length > 100) return false;
+      // Skip non-Latin scripts (Japanese, Korean, Chinese, Cyrillic, Arabic) and accented Spanish/etc.
+      return /^[\x20-\x7E]+$/.test(trimmed);
+    };
     const metaTitles = [
       providedTitle,
       mangaMeta?.title,
       mangaMeta?.titleEnglish,
       mangaMeta?.titleJapanese
     ].filter((t, i, arr) => t && String(t).trim() && arr.indexOf(t) === i);
-    const fullMeta = (mangaMeta?.anilistId && typeof mangaMeta?.isAdult === 'boolean')
+    const fullMeta = (mangaMeta?.anilistId && typeof mangaMeta?.isAdult === 'boolean' && Array.isArray(mangaMeta?.synonyms))
       ? mangaMeta
-      : await Manga.findOne({ malId: numMalId }, 'anilistId isAdult title titleEnglish titleJapanese genres').lean();
+      : await Manga.findOne({ malId: numMalId }, 'anilistId isAdult title titleEnglish titleJapanese synonyms genres').lean();
     const isAdultTitle = Boolean(
       fullMeta?.isAdult ||
       (Array.isArray(fullMeta?.genres) && fullMeta.genres.some((g) => String(g).toLowerCase() === 'hentai'))
@@ -641,6 +648,13 @@ const mangaContentService = {
     if (fullMeta) {
       for (const t of [fullMeta.title, fullMeta.titleEnglish, fullMeta.titleJapanese]) {
         if (t && String(t).trim() && !metaTitles.includes(t)) metaTitles.push(t);
+      }
+      if (Array.isArray(fullMeta.synonyms)) {
+        const latinSyns = fullMeta.synonyms.filter(isLatinSynonym).slice(0, 4);
+        for (const syn of latinSyns) {
+          const cleanSyn = syn.trim();
+          if (!metaTitles.includes(cleanSyn)) metaTitles.push(cleanSyn);
+        }
       }
     }
 
