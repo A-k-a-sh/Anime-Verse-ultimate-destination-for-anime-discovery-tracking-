@@ -62,11 +62,7 @@ async function checkCollision(id) {
 }
 
 async function main() {
-  const mongoUri = process.env.MONGODB_URI;
-  if (!mongoUri) {
-    console.error('MONGODB_URI is not set in Backend/.env');
-    process.exit(1);
-  }
+  const mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/anime-site';
 
   await mongoose.connect(mongoUri);
   console.log(`Connected to MongoDB. Mode: ${APPLY ? 'APPLY (writing changes)' : 'DRY-RUN (read-only)'}`);
