@@ -56,7 +56,13 @@ async function checkCollision(id) {
   const res = await axios.post(
     ANILIST_URL,
     { query, variables: { id } },
-    { headers: { 'Content-Type': 'application/json' }, timeout: 10000 }
+    {
+      headers: { 'Content-Type': 'application/json' },
+      timeout: 10000,
+      // AniList returns HTTP 404 when either aliased Media() lookup is not found,
+      // while still returning valid JSON for the other alias in res.data.data.
+      validateStatus: (s) => s < 500
+    }
   );
   return res.data?.data || {};
 }
