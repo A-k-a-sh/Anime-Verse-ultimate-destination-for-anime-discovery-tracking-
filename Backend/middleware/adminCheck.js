@@ -133,8 +133,22 @@ const verifyCommentAuthorOrAdmin = async (req, res, next) => {
   }
 };
 
+/**
+ * Express middleware requiring an authenticated platform admin (use after `protect`)
+ */
+const requireAdmin = (req, res, next) => {
+  if (!req.user || !isAdmin(req.user)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Forbidden: Admin access required'
+    });
+  }
+  next();
+};
+
 module.exports = {
   isAdmin,
+  requireAdmin,
   verifyPulseAuthorOnly,
   verifyPulseAuthorOrAdmin,
   verifyCommentAuthorOrAdmin
