@@ -588,7 +588,8 @@ const mangaContentService = {
    * 3. Fallback to MangaPill Scraper (100% on Big Hits)
    * 4. Persist newly fetched index into MongoDB
    */
-  async getChapters(malId, providedTitle = null) {
+  async getChapters(malId, providedTitle = null, options = {}) {
+    const forceRefresh = Boolean(options?.forceRefresh);
     const numMalId = parseInt(malId, 10);
     if (isNaN(numMalId)) {
       throw new Error('Invalid MAL ID');
@@ -598,11 +599,11 @@ const mangaContentService = {
     const mangaMeta = await Manga.findOne({ malId: numMalId }, 'chapters title titleEnglish titleJapanese').lean();
     const knownChapters = mangaMeta?.chapters > 0 ? mangaMeta.chapters : null;
 
-    // 1. Check MongoDB Cache first
+    // 1. Check MongoDB Cache first (skip when forceRefresh is requested)
     const cachedIndex = await MangaChapterIndex.findOne({ malId: numMalId });
     const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-    if (cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > 0) {
+    if (!forceRefresh && cachedIndex && cachedIndex.chapters && cachedIndex.chapters.length > 0) {
       const isCurrentVersion = cachedIndex.cacheVersion === CACHE_VERSION;
       const isFresh = (Date.now() - new Date(cachedIndex.lastUpdated).getTime()) < CACHE_TTL_MS;
       const isSuspiciouslySparse =
@@ -713,9 +714,14 @@ const mangaContentService = {
     }
 
     if (!result || !result.chapters || result.chapters.length === 0) {
-      // If external fetch fails but stale cache exists, return stale cache
-      if (cachedIndex && cachedIndex.chapters.length > 0) {
-        console.warn(`[mangaContentService] External fetch failed for "${mangaTitle}", serving stale cache.`);
+      // Only serve stale cache as an outage fallback when it matches the current CACHE_VERSION.
+      // Never resurrect an outdated wrong-provider doc after a CACHE_VERSION bump.
+      if (
+        cachedIndex &&
+        cachedIndex.cacheVersion === CACHE_VERSION &&
+        cachedIndex.chapters.length > 0
+      ) {
+        console.warn(`[mangaContentService] External fetch failed for "${mangaTitle}", serving same-version stale cache.`);
         return {
           malId: numMalId,
           provider: cachedIndex.provider,
@@ -880,6 +886,24 @@ const mangaContentService = {
         nextChapter
       },
       cached: false
+    };
+  },
+
+  /**
+   * Clear cached chapter index and all cached chapter pages for a given manga MAL ID.
+   */
+  async clearChapterCaches(malId) {
+    const numMalId = parseInt(malId, 10);
+    if (isNaN(numMalId)) {
+      throw new Error('Invalid MAL ID');
+    }
+    const [indexResult, pagesResult] = await Promise.all([
+      MangaChapterIndex.deleteOne({ malId: numMalId }),
+      MangaChapterPages.deleteMany({ mangaId: numMalId })
+    ]);
+    return {
+      deletedIndex: indexResult.deletedCount || 0,
+      deletedPages: pagesResult.deletedCount || 0
     };
   }
 };
