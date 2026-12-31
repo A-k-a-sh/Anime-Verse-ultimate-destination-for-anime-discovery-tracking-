@@ -162,7 +162,9 @@ const transformAnimeData = (media) => {
   const prodStudios = media.studios?.edges?.filter(e => !e.isMain).map(e => e.node.name) || [];
 
   return {
-    malId: media.idMal || media.id,
+    // Keep real MAL IDs positive; namespace AniList-only titles (idMal === null) as negative AniList IDs
+    // so they can never collide with an unrelated MAL manga sharing the same integer.
+    malId: media.idMal ? media.idMal : -media.id,
     anilistId: media.id || null,
     title: media.title?.english || media.title?.romaji || 'Unknown Title',
     titleEnglish: media.title?.english || null,
@@ -207,7 +209,9 @@ const transformMangaData = (media) => {
   const authors = media.staff?.edges?.map(e => e.node?.name?.full).filter(Boolean) || [];
 
   return {
-    malId: media.idMal || media.id,
+    // Keep real MAL IDs positive; namespace AniList-only titles (idMal === null) as negative AniList IDs
+    // so they can never collide with an unrelated MAL manga sharing the same integer.
+    malId: media.idMal ? media.idMal : -media.id,
     anilistId: media.id || null,
     isAdult: Boolean(media.isAdult),
     title: media.title?.english || media.title?.romaji || 'Unknown Manga',
@@ -265,9 +269,10 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
     }
   }
 
+  const isAniListOnly = numericId < 0;
   const query = `
-    query ($idMal: Int) {
-      Media(idMal: $idMal, type: ANIME) {
+    query ($lookupId: Int) {
+      Media(${isAniListOnly ? 'id' : 'idMal'}: $lookupId, type: ANIME) {
         id
         idMal
         title { romaji english native }
@@ -301,7 +306,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
   // Fallback to search if idMal isn't matched directly
   let data = null;
   try {
-    data = await queryAniList(query, { idMal: numericId });
+    data = await queryAniList(query, { lookupId: isAniListOnly ? Math.abs(numericId) : numericId });
   } catch (err) {
     // If idMal lookup fails, try AniList ID directly
     const fallbackQuery = `
@@ -331,7 +336,7 @@ const fetchAnimeById = async (malId, forceRefresh = false) => {
         }
       }
     `;
-    data = await queryAniList(fallbackQuery, { id: numericId });
+    data = await queryAniList(fallbackQuery, { id: Math.abs(numericId) });
   }
 
   if (!data || !data.Media) return null;
@@ -1308,8 +1313,17 @@ const mapRelationEdges = (edges, mediaType, numericId) => {
     });
 };
 
-// Helper: try AniList query by MAL id first, then fall back to AniList id (for upcoming/unmapped titles where idMal is null)
+// Helper: negative IDs are namespaced AniList-only IDs (query by `id` directly).
+// Positive IDs try MAL `idMal` first, then fall back to AniList `id` on 404.
 const queryMediaWithIdFallback = async (buildQuery, mediaType, numericId) => {
+  if (numericId < 0) {
+    try {
+      return await queryAniList(buildQuery('id'), { id: Math.abs(numericId) });
+    } catch (err) {
+      if (err.statusCode === 404) return null;
+      throw err;
+    }
+  }
   try {
     const data = await queryAniList(buildQuery('idMal'), { id: numericId });
     if (data?.Media) return data;
@@ -1777,9 +1791,10 @@ const fetchMangaById = async (malId, forceRefresh = false) => {
     if (cached) return cached;
   }
 
+  const isAniListOnly = numericId < 0;
   const query = `
-    query ($idMal: Int) {
-      Media(idMal: $idMal, type: MANGA) {
+    query ($lookupId: Int) {
+      Media(${isAniListOnly ? 'id' : 'idMal'}: $lookupId, type: MANGA) {
         id
         idMal
         isAdult
@@ -1808,7 +1823,7 @@ const fetchMangaById = async (malId, forceRefresh = false) => {
   `;
 
   try {
-    const data = await queryAniList(query, { idMal: numericId });
+    const data = await queryAniList(query, { lookupId: isAniListOnly ? Math.abs(numericId) : numericId });
     if (!data?.Media) return null;
 
     const mangaData = transformMangaData(data.Media);

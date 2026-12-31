@@ -668,7 +668,8 @@ const mangaContentService = {
     };
 
     // 2. Provider 1: MangaDex (official JSON API, now with all contentRating[])
-    const dexResult = await fetchFromMangaDex(numMalId, metaTitles, anilistId);
+    // Only pass positive IDs as MAL IDs; negative IDs are AniList-only fallbacks.
+    const dexResult = await fetchFromMangaDex(numMalId > 0 ? numMalId : null, metaTitles, anilistId || (numMalId < 0 ? Math.abs(numMalId) : null));
     let result = dexResult;
 
     // 2b. Adult oneshot/doujin fast-path: ONLY use nhentai v2 / HentaiEra for confirmed 1-chapter oneshots/doujinshi
