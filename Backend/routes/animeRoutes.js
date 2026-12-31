@@ -63,6 +63,7 @@ router.get('/trending', getTrendingAnime);
 router.get('/airing', getAiringAnime);
 router.get('/random', getRandomAnime);
 router.get('/recommendations/for-me', protect, getPersonalizedRecommendations);
+router.get('/sync-airing', requireCronOrAdmin, syncAiringAnime);
 router.post('/sync-airing', requireCronOrAdmin, syncAiringAnime);
 router.get('/seasonal/:year/:season', getSeasonalAnime);
 router.get('/:id/pictures', getAnimePictures);
