@@ -4,6 +4,11 @@ const Manga = require('../models/Manga');
 const Character = require('../models/Character');
 const MediaExtrasCache = require('../models/MediaExtrasCache');
 const { resolveGenreName } = require('./genreMap');
+const {
+  ANIME_META_VERSION,
+  MANGA_META_VERSION,
+  EXTRAS_CACHE_VERSION
+} = require('../config/cacheConfig');
 
 const ANILIST_URL = process.env.ANILIST_API_URL || 'https://graphql.anilist.co';
 const REQUEST_TIMEOUT = 8000;
@@ -192,7 +197,8 @@ const transformAnimeData = (media) => {
     popularity: media.popularity || 0,
     year: media.seasonYear || media.startDate?.year || null,
     season: media.season ? media.season.toLowerCase() : null,
-    lastUpdated: Date.now()
+    lastUpdated: Date.now(),
+    metaVersion: ANIME_META_VERSION
   };
 };
 
@@ -202,6 +208,8 @@ const transformMangaData = (media) => {
 
   return {
     malId: media.idMal || media.id,
+    anilistId: media.id || null,
+    isAdult: Boolean(media.isAdult),
     title: media.title?.english || media.title?.romaji || 'Unknown Manga',
     titleEnglish: media.title?.english || null,
     titleRomaji: media.title?.romaji || null,
@@ -222,7 +230,8 @@ const transformMangaData = (media) => {
     popularity: media.popularity || 0,
     genres: media.genres || [],
     authors: authors,
-    lastUpdated: Date.now()
+    lastUpdated: Date.now(),
+    metaVersion: MANGA_META_VERSION
   };
 };
 
@@ -1485,6 +1494,7 @@ const fetchAnimeExtras = async (malId) => {
     reviews,
     recommendations,
     relations,
+    cacheVersion: EXTRAS_CACHE_VERSION,
     updatedAt: new Date()
   };
 
@@ -1608,6 +1618,7 @@ const fetchMangaExtras = async (malId) => {
     reviews: [],
     recommendations,
     relations,
+    cacheVersion: EXTRAS_CACHE_VERSION,
     updatedAt: new Date()
   };
 
@@ -1748,18 +1759,21 @@ const getAnimeReviews = async (malId, page = 1) => {
 // MANGA API METHODS
 // ==========================================
 
-const fetchMangaById = async (malId) => {
+const fetchMangaById = async (malId, forceRefresh = false) => {
   const numericId = parseInt(malId);
 
-  // Check MongoDB cache first
-  const cached = await Manga.findOne({ malId: numericId });
-  if (cached) return cached;
+  // Check MongoDB cache first unless a forced refresh is requested
+  if (!forceRefresh) {
+    const cached = await Manga.findOne({ malId: numericId });
+    if (cached) return cached;
+  }
 
   const query = `
     query ($idMal: Int) {
       Media(idMal: $idMal, type: MANGA) {
         id
         idMal
+        isAdult
         title { romaji english native }
         description(asHtml: false)
         bannerImage
