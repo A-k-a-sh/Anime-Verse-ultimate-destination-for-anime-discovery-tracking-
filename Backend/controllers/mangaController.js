@@ -750,7 +750,11 @@ const ALLOWED_MANGA_CDN_SUFFIXES = [
   'weebcentral.com',
   'mangakatana.com',
   'nhentai.net',
-  'hentaiera.com'
+  'hentaiera.com',
+  'manhwa18.cc',
+  'manhwa18.com',
+  'manhwa18.net',
+  'pornwa.us'
 ];
 
 const MAX_PROXY_REDIRECTS = 3;
@@ -821,6 +825,19 @@ const getTrustedRefererForHost = (hostname) => {
   }
   if (normalized === 'hentaiera.com' || normalized.endsWith('.hentaiera.com')) {
     return 'https://hentaiera.com/';
+  }
+  if (normalized === 'manhwa18.cc' || normalized.endsWith('.manhwa18.cc')) {
+    return 'https://manhwa18.cc/';
+  }
+  if (
+    normalized === 'manhwa18.com' ||
+    normalized.endsWith('.manhwa18.com') ||
+    normalized === 'manhwa18.net' ||
+    normalized.endsWith('.manhwa18.net') ||
+    normalized === 'pornwa.us' ||
+    normalized.endsWith('.pornwa.us')
+  ) {
+    return 'https://manhwa18.com/';
   }
   if (
     normalized === 'planeptune.us' ||
