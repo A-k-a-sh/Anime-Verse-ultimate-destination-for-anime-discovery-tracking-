@@ -111,7 +111,7 @@ export const animeService = {
 
   // Force refresh anime metadata (and extras) from AniList (Admin only)
   refreshById: async (id, includeExtras = true) => {
-    const response = await api.post(`/anime/${id}/refresh`, null, {
+    const response = await api.post(`/anime/${id}/refresh`, {}, {
       params: includeExtras ? {} : { extras: 'false' }
     });
     cache.delete(`anime:${id}`);

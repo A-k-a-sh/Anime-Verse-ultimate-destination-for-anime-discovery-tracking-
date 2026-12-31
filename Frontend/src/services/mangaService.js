@@ -89,7 +89,7 @@ export const mangaService = {
 
   // Force refresh manga metadata (and extras) from AniList (Admin only)
   refreshById: async (id, includeExtras = true) => {
-    const response = await api.post(`/manga/${id}/refresh`, null, {
+    const response = await api.post(`/manga/${id}/refresh`, {}, {
       params: includeExtras ? {} : { extras: 'false' }
     });
     cache.delete(`manga:${id}`);
