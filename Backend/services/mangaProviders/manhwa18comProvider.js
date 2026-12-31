@@ -161,10 +161,18 @@ async function isImageHostHealthy(url) {
   }
 }
 
-function parseChapterNumberFromSlug(chSlug) {
-  const m = String(chSlug || '').match(/(?:chapter|chap)-(\d+(?:[.-]\d+)?)/i);
-  if (!m) return null;
-  return m[1].replace('-', '.');
+function parseChapterNumber(label, chSlug) {
+  // Prefer visible label text ("Chapter 54", "Chap 1.5") because manhwa18.com appends
+  // random internal IDs to URL slugs (e.g. /chap-54-7, /chapter-01-361, /chapter-0-3).
+  const labelMatch = String(label || '').match(/(?:chapter|chap|ch)\.?\s*(\d+(?:\.\d+)?)/i);
+  if (labelMatch) {
+    return String(parseFloat(labelMatch[1]));
+  }
+  const slugMatch = String(chSlug || '').match(/(?:chapter|chap)-(\d+(?:\.\d+)?)/i);
+  if (slugMatch) {
+    return String(parseFloat(slugMatch[1]));
+  }
+  return null;
 }
 
 function buildProxyUrl(rawUrl) {
@@ -237,11 +245,11 @@ async function fetchFromManhwa18Com(titles) {
     while ((match = chapterRegex.exec(seriesHtml)) !== null) {
       const chPath = match[1];
       const chSlug = match[2];
-      const chNum = parseChapterNumberFromSlug(chSlug);
+      const label = stripTags(match[3]);
+      const chNum = parseChapterNumber(label, chSlug);
       if (!chNum) continue;
 
       if (!byChapter.has(chNum)) {
-        const label = stripTags(match[3]);
         byChapter.set(chNum, {
           id: chPath,
           chapter: chNum,
