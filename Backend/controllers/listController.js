@@ -31,7 +31,7 @@ const sanitizeItems = (rawItems) => {
   for (const raw of rawItems) {
     if (!raw || result.length >= MAX_ITEMS) break;
     const malId = Number(raw.malId);
-    if (!Number.isFinite(malId) || malId <= 0) continue;
+    if (!Number.isInteger(malId) || malId === 0) continue;
     const isManga = Boolean(raw.isManga);
     const key = `${isManga ? 'm' : 'a'}:${malId}`;
     if (seen.has(key)) continue;
@@ -387,7 +387,7 @@ const addListItem = async (req, res, next) => {
     }
 
     const malId = Number(req.body.malId);
-    if (!Number.isFinite(malId) || malId <= 0) {
+    if (!Number.isInteger(malId) || malId === 0) {
       return res.status(400).json({
         success: false,
         message: 'Valid malId is required'
@@ -444,7 +444,7 @@ const removeListItem = async (req, res, next) => {
     }
 
     const malIdNum = Number(malId);
-    if (!Number.isFinite(malIdNum) || malIdNum <= 0) {
+    if (!Number.isInteger(malIdNum) || malIdNum === 0) {
       return res.status(400).json({
         success: false,
         message: 'Valid malId is required'

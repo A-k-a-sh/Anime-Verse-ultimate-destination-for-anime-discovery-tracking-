@@ -436,7 +436,7 @@ const importFromMAL = async (req, res, next) => {
       }
 
       const malId = parseInt(entry.malId ?? entry.mal_id ?? entry.series_animedb_id ?? entry.manga_mangadb_id, 10);
-      if (!Number.isFinite(malId) || malId <= 0) {
+      if (!Number.isInteger(malId) || malId === 0) {
         skipped += 1;
         continue;
       }

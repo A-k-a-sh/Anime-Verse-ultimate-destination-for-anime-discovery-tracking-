@@ -180,8 +180,8 @@ const ListEditor = () => {
   };
 
   const handleAddItem = (entry, forceIsManga) => {
-    const malId = Number(entry?.malId || entry?.mal_id);
-    if (!Number.isFinite(malId) || malId <= 0) return;
+    const malId = Number(entry?.malId ?? entry?.mal_id);
+    if (!Number.isInteger(malId) || malId === 0) return;
 
     const isManga =
       forceIsManga !== undefined ? Boolean(forceIsManga) : Boolean(entry?.isManga);
@@ -452,8 +452,8 @@ const ListEditor = () => {
             {!searching && !searchError && searchResults.length > 0 && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {searchResults.map((entry) => {
-                  const malId = Number(entry.malId || entry.mal_id);
-                  if (!Number.isFinite(malId) || malId <= 0) return null;
+                  const malId = Number(entry.malId ?? entry.mal_id);
+                  if (!Number.isInteger(malId) || malId === 0) return null;
                   const entryIsManga = searchType === 'manga';
                   const isAdded = items.some(
                     (i) => i.malId === malId && Boolean(i.isManga) === entryIsManga
