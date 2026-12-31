@@ -74,6 +74,10 @@ const animeSchema = new mongoose.Schema({
   lastUpdated: {
     type: Date,
     default: Date.now
+  },
+  metaVersion: {
+    type: Number,
+    default: 1
   }
 }, {
   timestamps: true
