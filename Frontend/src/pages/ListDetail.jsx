@@ -8,14 +8,10 @@ import {
   HeartIcon,
   PencilSquareIcon,
   TrashIcon,
-  GlobeAltIcon,
   LockClosedIcon,
   QueueListIcon,
 } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon, UserCircleIcon } from '@heroicons/react/24/solid';
-
-const CARD_CLASS =
-  'bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]';
 
 const ListDetail = () => {
   const { id } = useParams();
@@ -46,7 +42,9 @@ const ListDetail = () => {
   }, [fetchList]);
 
   const ownerId = list?.userId?._id || list?.userId;
-  const isOwner = Boolean(user && ownerId && user._id?.toString() === ownerId.toString());
+  const isOwner = Boolean(
+    user && ownerId && user._id?.toString() === ownerId.toString()
+  );
 
   const handleToggleLike = async () => {
     if (!user) {
@@ -74,7 +72,7 @@ const ListDetail = () => {
 
   const handleDelete = async () => {
     if (!list || deleting) return;
-    if (!window.confirm('Delete this custom list? This action cannot be undone.')) return;
+    if (!window.confirm('Delete this list? This action cannot be undone.')) return;
 
     try {
       setDeleting(true);
@@ -90,19 +88,19 @@ const ListDetail = () => {
 
   if (error || !list) {
     return (
-      <div className="min-h-screen bg-dark-100 py-20 px-4 flex flex-col items-center justify-center text-center">
-        <div className={`${CARD_CLASS} max-w-md w-full p-8`}>
-          <QueueListIcon className="w-12 h-12 text-gray-500 mx-auto mb-3 opacity-60" />
-          <h2 className="text-2xl font-display font-bold text-white mb-2">List Unavailable</h2>
-          <p className="text-sm text-gray-400 mb-6">{error || 'This list could not be found.'}</p>
-          <Link
-            to="/lists"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-white transition-all"
-          >
-            <ArrowLeftIcon className="w-4 h-4" />
-            Back to Lists
-          </Link>
-        </div>
+      <div className="min-h-screen bg-[#0d0d0f] py-24 px-4 text-center">
+        <QueueListIcon className="w-8 h-8 text-[#8c8c96] mx-auto mb-3" />
+        <h1 className="text-2xl font-semibold text-[#f4f4f5] mb-2">List unavailable</h1>
+        <p className="text-sm text-[#8c8c96] mb-6">
+          {error || 'This list could not be found.'}
+        </p>
+        <Link
+          to="/lists"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-sm font-medium transition-colors"
+        >
+          <ArrowLeftIcon className="w-4 h-4" />
+          <span>Back to lists</span>
+        </Link>
       </div>
     );
   }
@@ -111,125 +109,118 @@ const ListDetail = () => {
   const author = list.userId;
 
   return (
-    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
-      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-32 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0d0d0f] pt-6 sm:pt-8 pb-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
           to="/lists"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-400 hover:text-white mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm text-[#8c8c96] hover:text-[#f4f4f5] mb-6 transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          All Lists
+          <span>Lists</span>
         </Link>
 
-        {/* List Header */}
-        <div className={`${CARD_CLASS} p-6 sm:p-8 mb-8 relative overflow-hidden`}>
-          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-2 mb-3">
-                {list.isRanked && (
-                  <span className="px-2.5 py-0.5 rounded-lg bg-primary/15 border border-primary/30 text-primary text-xs font-bold uppercase tracking-wider">
-                    Ranked
-                  </span>
-                )}
-                <span
-                  className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg border text-xs font-semibold ${
-                    list.isPublic
-                      ? 'bg-white/5 border-white/15 text-gray-300'
-                      : 'bg-amber-500/10 border-amber-500/30 text-amber-300'
-                  }`}
-                >
-                  {list.isPublic ? (
-                    <>
-                      <GlobeAltIcon className="w-3.5 h-3.5" /> Public
-                    </>
-                  ) : (
-                    <>
-                      <LockClosedIcon className="w-3.5 h-3.5" /> Private
-                    </>
-                  )}
-                </span>
-                <span className="text-xs font-medium text-gray-400">
-                  {items.length} {items.length === 1 ? 'title' : 'titles'}
-                </span>
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl font-display font-black tracking-tight text-white mb-3 break-words">
-                {list.title}
-              </h1>
-
-              {list.description && (
-                <p className="text-sm text-gray-300 leading-relaxed max-w-3xl mb-5 whitespace-pre-line">
-                  {list.description}
-                </p>
-              )}
-
-              <div className="flex items-center gap-2.5">
-                {author?.avatar ? (
-                  <img
-                    src={author.avatar}
-                    alt={author.username}
-                    className="w-7 h-7 rounded-full object-cover ring-1 ring-white/20"
-                  />
-                ) : (
-                  <UserCircleIcon className="w-7 h-7 text-gray-500" />
-                )}
-                <span className="text-sm font-medium text-gray-300">
-                  Curated by <span className="text-white font-semibold">{author?.username || 'Member'}</span>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                onClick={handleToggleLike}
-                disabled={liking}
-                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold transition-all ${
-                  list.isLikedByCurrentUser
-                    ? 'bg-primary/20 border-primary/40 text-primary shadow-glow-sm'
-                    : 'bg-white/5 hover:bg-white/10 border-white/15 text-gray-200 hover:text-white'
-                }`}
-              >
-                {list.isLikedByCurrentUser ? (
-                  <HeartSolidIcon className="w-4 h-4 text-primary" />
-                ) : (
-                  <HeartIcon className="w-4 h-4" />
-                )}
-                <span>{list.likesCount ?? (list.likes?.length || 0)}</span>
-              </button>
-
-              {isOwner && (
+        {/* Header */}
+        <header className="flex flex-col md:flex-row md:items-start justify-between gap-6 pb-8 border-b border-white/[0.08] mb-10">
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#8c8c96] mb-3 tabular-nums">
+              {list.isRanked && (
                 <>
-                  <Link
-                    to={`/lists/${list._id}/edit`}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 hover:text-white text-sm font-semibold transition-all"
-                  >
-                    <PencilSquareIcon className="w-4 h-4" />
-                    Edit
-                  </Link>
-                  <button
-                    onClick={handleDelete}
-                    disabled={deleting}
-                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-sm font-semibold transition-all disabled:opacity-50"
-                  >
-                    <TrashIcon className="w-4 h-4" />
-                    {deleting ? 'Deleting...' : 'Delete'}
-                  </button>
+                  <span className="text-[#ff6b6b] font-medium">Ranked</span>
+                  <span>·</span>
                 </>
               )}
+              {!list.isPublic && (
+                <>
+                  <span className="inline-flex items-center gap-1 text-[#d4d4d9]">
+                    <LockClosedIcon className="w-3 h-3" /> Private
+                  </span>
+                  <span>·</span>
+                </>
+              )}
+              <span>
+                {items.length} {items.length === 1 ? 'title' : 'titles'}
+              </span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f4f4f5] mb-3 break-words">
+              {list.title}
+            </h1>
+
+            {list.description && (
+              <p className="text-sm sm:text-base text-[#b4b4bc] leading-relaxed max-w-2xl mb-5 whitespace-pre-line">
+                {list.description}
+              </p>
+            )}
+
+            <div className="flex items-center gap-2 text-xs text-[#8c8c96]">
+              {author?.avatar ? (
+                <img
+                  src={author.avatar}
+                  alt={author.username}
+                  className="w-6 h-6 rounded-full object-cover bg-[#1f1f24]"
+                />
+              ) : (
+                <UserCircleIcon className="w-6 h-6 text-[#5a5a63]" />
+              )}
+              <span>
+                Curated by{' '}
+                <span className="text-[#f4f4f5] font-medium">
+                  {author?.username || 'Member'}
+                </span>
+              </span>
             </div>
           </div>
-        </div>
 
-        {/* Items Display */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleToggleLike}
+              disabled={liking}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                list.isLikedByCurrentUser
+                  ? 'bg-[#19191d] text-[#ff6b6b]'
+                  : 'bg-[#141417] hover:bg-[#1f1f24] text-[#d4d4d9] hover:text-[#f4f4f5]'
+              }`}
+            >
+              {list.isLikedByCurrentUser ? (
+                <HeartSolidIcon className="w-4 h-4" />
+              ) : (
+                <HeartIcon className="w-4 h-4" />
+              )}
+              <span className="font-mono tabular-nums">
+                {list.likesCount ?? (list.likes?.length || 0)}
+              </span>
+            </button>
+
+            {isOwner && (
+              <>
+                <Link
+                  to={`/lists/${list._id}/edit`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-[#d4d4d9] hover:text-[#f4f4f5] text-sm font-medium transition-colors"
+                >
+                  <PencilSquareIcon className="w-4 h-4" />
+                  <span>Edit</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#141417] hover:bg-[#2a1d20] text-[#8c8c96] hover:text-[#ff6b6b] text-sm font-medium transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  <TrashIcon className="w-4 h-4" />
+                  <span>{deleting ? 'Deleting…' : 'Delete'}</span>
+                </button>
+              </>
+            )}
+          </div>
+        </header>
+
+        {/* Items */}
         {items.length === 0 ? (
-          <div className={`${CARD_CLASS} py-16 px-6 text-center`}>
-            <QueueListIcon className="w-12 h-12 text-gray-500 mx-auto mb-3 opacity-60" />
-            <h3 className="text-xl font-display font-bold text-white mb-2">This list is empty</h3>
-            <p className="text-sm text-gray-400 mb-6">
+          <div className="py-20 text-center">
+            <QueueListIcon className="w-8 h-8 text-[#8c8c96] mx-auto mb-3" />
+            <h2 className="text-base font-medium text-[#f4f4f5] mb-1">This list is empty</h2>
+            <p className="text-sm text-[#8c8c96] mb-6">
               {isOwner
                 ? 'Start adding anime or manga titles to build your collection.'
                 : 'The creator has not added any titles yet.'}
@@ -237,61 +228,69 @@ const ListDetail = () => {
             {isOwner && (
               <Link
                 to={`/lists/${list._id}/edit`}
-                className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:shadow-glow-md transition-all"
+                className="inline-flex items-center gap-1.5 bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] px-4 py-2 rounded-lg font-medium text-sm transition-colors"
               >
                 <PencilSquareIcon className="w-4 h-4" />
-                Add Titles
+                <span>Add titles</span>
               </Link>
             )}
           </div>
         ) : list.isRanked ? (
-          <div className="space-y-4">
+          <div className="divide-y divide-white/[0.06]">
             {items.map((item, idx) => {
-              const targetPath = item.isManga ? `/manga/${item.malId}` : `/anime/${item.malId}`;
+              const targetPath = item.isManga
+                ? `/manga/${item.malId}`
+                : `/anime/${item.malId}`;
               return (
                 <div
                   key={`${item.isManga ? 'm' : 'a'}-${item.malId}-${idx}`}
-                  className={`${CARD_CLASS} p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 hover:border-white/25 transition-all`}
+                  className="py-5 flex items-start gap-5 group"
                 >
-                  <div className="flex items-center gap-4 shrink-0">
-                    <span className="w-10 text-center text-2xl sm:text-3xl font-display font-black text-gradient">
-                      #{idx + 1}
-                    </span>
-                    <Link to={targetPath} className="block w-16 h-24 rounded-xl overflow-hidden bg-dark-300 shrink-0 ring-1 ring-white/10">
-                      {item.imageUrl ? (
-                        <img
-                          src={item.imageUrl}
-                          alt={item.title}
-                          className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">
-                          No img
-                        </div>
-                      )}
-                    </Link>
-                  </div>
+                  <span
+                    className={`w-8 text-lg font-mono tabular-nums text-right shrink-0 pt-1 ${
+                      idx < 3 ? 'text-[#ff6b6b] font-medium' : 'text-[#8c8c96]'
+                    }`}
+                  >
+                    {String(idx + 1).padStart(2, '0')}
+                  </span>
+
+                  <Link
+                    to={targetPath}
+                    className="block w-16 h-24 rounded-lg overflow-hidden bg-[#19191d] shrink-0"
+                  >
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#5a5a63] text-xs">
+                        No img
+                      </div>
+                    )}
+                  </Link>
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
-                          item.isManga
-                            ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
-                            : 'bg-primary/15 border-primary/30 text-primary'
-                        }`}
-                      >
-                        {item.isManga ? 'Manga' : 'Anime'}
-                      </span>
-                    </div>
+                    <span
+                      className={`text-xs font-medium ${
+                        item.isManga ? 'text-[#a78bfa]' : 'text-[#8c8c96]'
+                      }`}
+                    >
+                      {item.isManga ? 'Manga' : 'Anime'}
+                    </span>
                     <Link
                       to={targetPath}
-                      className="text-lg font-display font-bold text-white hover:text-primary transition-colors line-clamp-1"
+                      className={`block text-base sm:text-lg font-medium text-[#f4f4f5] transition-colors mt-0.5 line-clamp-1 ${
+                        item.isManga
+                          ? 'hover:text-[#a78bfa]'
+                          : 'hover:text-[#ff6b6b]'
+                      }`}
                     >
                       {item.title}
                     </Link>
                     {item.note && (
-                      <p className="text-sm text-gray-400 mt-1.5 leading-relaxed">
+                      <p className="text-sm text-[#b4b4bc] mt-1.5 leading-relaxed">
                         {item.note}
                       </p>
                     )}
@@ -301,48 +300,54 @@ const ListDetail = () => {
             })}
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-x-5 gap-y-8">
             {items.map((item, idx) => {
-              const targetPath = item.isManga ? `/manga/${item.malId}` : `/anime/${item.malId}`;
+              const targetPath = item.isManga
+                ? `/manga/${item.malId}`
+                : `/anime/${item.malId}`;
               return (
                 <div
                   key={`${item.isManga ? 'm' : 'a'}-${item.malId}-${idx}`}
-                  className={`${CARD_CLASS} overflow-hidden flex flex-col hover:border-white/25 transition-all group`}
+                  className="group min-w-0"
                 >
-                  <Link to={targetPath} className="relative aspect-[2/3] bg-dark-300 overflow-hidden block">
+                  <Link
+                    to={targetPath}
+                    className="relative block aspect-[2/3] rounded-lg bg-[#19191d] overflow-hidden mb-2.5"
+                  >
                     {item.imageUrl ? (
                       <img
                         src={item.imageUrl}
                         alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        className="w-full h-full object-cover"
                         loading="lazy"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-gray-600 text-xs">
+                      <div className="w-full h-full flex items-center justify-center text-[#5a5a63] text-xs">
                         No image
                       </div>
                     )}
                     <span
-                      className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider backdrop-blur-md border ${
-                        item.isManga
-                          ? 'bg-[#0C0E18]/80 border-purple-500/40 text-purple-300'
-                          : 'bg-[#0C0E18]/80 border-primary/40 text-primary'
+                      className={`absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-[#0d0d0f]/80 text-[11px] font-medium ${
+                        item.isManga ? 'text-[#a78bfa]' : 'text-[#d4d4d9]'
                       }`}
                     >
                       {item.isManga ? 'Manga' : 'Anime'}
                     </span>
                   </Link>
-                  <div className="p-3.5 flex-1 flex flex-col">
-                    <Link
-                      to={targetPath}
-                      className="text-sm font-display font-bold text-white group-hover:text-primary transition-colors line-clamp-2 mb-1"
-                    >
-                      {item.title}
-                    </Link>
-                    {item.note && (
-                      <p className="text-xs text-gray-400 line-clamp-3 mt-1">{item.note}</p>
-                    )}
-                  </div>
+
+                  <Link
+                    to={targetPath}
+                    className={`block text-sm font-medium text-[#f4f4f5] transition-colors line-clamp-2 ${
+                      item.isManga
+                        ? 'group-hover:text-[#a78bfa]'
+                        : 'group-hover:text-[#ff6b6b]'
+                    }`}
+                  >
+                    {item.title}
+                  </Link>
+                  {item.note && (
+                    <p className="text-xs text-[#8c8c96] line-clamp-2 mt-1">{item.note}</p>
+                  )}
                 </div>
               );
             })}
