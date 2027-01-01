@@ -29,31 +29,35 @@ const PulseCard = ({ pulse, onVoteChange }) => {
   const primaryMedia = pulse.relatedMedia?.[0];
 
   return (
-    <article className="group bg-dark-200/60 hover:bg-dark-200/90 border border-white/10 hover:border-white/25 rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-[0_16px_40px_rgba(0,0,0,0.7)] flex flex-col justify-between hover:-translate-y-1">
+    <article className="group bg-[#141417] hover:bg-[#1b1b20] border border-white/[0.07] rounded-2xl overflow-hidden transition-colors duration-150 flex flex-col justify-between">
       <div>
         {/* Cover Image / Banner */}
-        <Link to={`/pulse/${pulse.slug}`} className="block relative aspect-[16/9] overflow-hidden bg-dark-100">
+        <Link to={`/pulse/${pulse.slug}`} className="block relative aspect-[16/9] overflow-hidden bg-[#16161a]">
           {coverUrl ? (
             <img
               src={coverUrl}
               alt={pulse.title}
               loading="lazy"
               onError={() => setImgFailed(true)}
-              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover"
             />
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-dark-200 via-dark-100 to-dark-300 p-6 text-center">
-              <span className="text-3xl font-extrabold text-white/20 tracking-wider uppercase font-display">
-                ⚡ Otaku Pulse
+            <div
+              className={`w-full h-full flex flex-col items-center justify-center bg-[#16161a] px-6 text-center ${
+                primaryMedia ? 'pb-10' : ''
+              }`}
+            >
+              <span className="text-xl font-medium text-white/25 tracking-tight font-display">
+                Otaku Pulse
               </span>
-              <span className="text-xs text-gray-500 mt-1">AnimeVerse Fandom Theory</span>
+              <span className="text-xs text-[#8c8c96] mt-1">AnimeVerse community theory</span>
             </div>
           )}
 
           {/* Top Overlays: Spoiler Alert & Status Badges */}
           <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
             {pulse.hasSpoilers ? (
-              <span className="px-2.5 py-1 rounded-full bg-rose-500/90 text-white text-[11px] font-black tracking-wider uppercase backdrop-blur-md flex items-center gap-1 shadow-lg shadow-rose-500/30">
+              <span className="px-2 py-0.5 rounded-md bg-rose-500/90 text-white text-[11px] font-medium backdrop-blur-md flex items-center gap-1">
                 <ExclamationTriangleIcon className="w-3.5 h-3.5" />
                 Spoilers
               </span>
@@ -62,7 +66,7 @@ const PulseCard = ({ pulse, onVoteChange }) => {
             )}
 
             {pulse.status === 'draft' && (
-              <span className="px-2.5 py-1 rounded-full bg-amber-500/90 text-dark-100 text-[11px] font-black tracking-wider uppercase backdrop-blur-md shadow-lg">
+              <span className="px-2 py-0.5 rounded-md bg-amber-500/90 text-[#0d0d0f] text-[11px] font-medium backdrop-blur-md">
                 Draft
               </span>
             )}
@@ -71,13 +75,13 @@ const PulseCard = ({ pulse, onVoteChange }) => {
           {/* Bottom Floating Pill: Linked Media */}
           {primaryMedia && (
             <div className="absolute bottom-3 left-3 right-3 pointer-events-none">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/75 backdrop-blur-md border border-white/15 text-[11px] font-semibold text-white shadow-lg">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#0d0d0f]/85 backdrop-blur-md text-[11px] font-medium text-[#f4f4f5]">
                 {primaryMedia.type === 'anime' ? (
-                  <FilmIcon className="w-3.5 h-3.5 text-primary" />
+                  <FilmIcon className="w-3.5 h-3.5 text-[#ff6b6b]" />
                 ) : (
-                  <BookOpenIcon className="w-3.5 h-3.5 text-secondary" />
+                  <BookOpenIcon className="w-3.5 h-3.5 text-purple-300" />
                 )}
-                <span className="truncate max-w-[180px]">{primaryMedia.title}</span>
+                <span className="truncate max-w-[200px]">{primaryMedia.title}</span>
               </div>
             </div>
           )}

@@ -38,24 +38,24 @@ const RatingPicker = ({ value, onChange }) => (
           type="button"
           onClick={() => onChange(score)}
           aria-pressed={active}
-          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs sm:text-sm font-bold border transition-all cursor-pointer ${
+          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-xs sm:text-sm font-medium tabular-nums border transition-colors cursor-pointer ${
             active
-              ? 'bg-primary border-primary text-white shadow-glow-sm scale-105'
-              : 'bg-white/[0.04] border-white/[0.10] text-gray-300 hover:border-primary/50 hover:text-white'
+              ? 'bg-[#ff6b6b] border-[#ff6b6b] text-[#0d0d0f]'
+              : 'bg-[#19191d] border-white/[0.08] text-[#b4b4bc] hover:border-white/[0.20] hover:text-[#f4f4f5]'
           }`}
         >
           {score}
         </button>
       );
     })}
-    <span className="ml-2 text-xs font-semibold text-yellow-400 inline-flex items-center gap-1">
-      <StarIcon className="w-4 h-4" />
+    <span className="ml-2 text-xs font-medium text-[#f4f4f5] tabular-nums inline-flex items-center gap-1">
+      <StarIcon className="w-3.5 h-3.5 text-[#ff6b6b]" />
       {value}/10
     </span>
   </div>
 );
 
-const ReviewsSection = ({ animeId }) => {
+const ReviewsSection = ({ animeId, embedded = false }) => {
   const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const currentUserId = user?._id || user?.id || null;
@@ -139,7 +139,7 @@ const ReviewsSection = ({ animeId }) => {
       setReviewText('');
       setRating(8);
       setShowComposer(false);
-      flashSuccess('Your review has been published!');
+      flashSuccess('Your review has been published');
     } catch (err) {
       setError(err?.response?.data?.message || 'Could not publish your review.');
     } finally {
@@ -238,44 +238,48 @@ const ReviewsSection = ({ animeId }) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  return (
-    <section className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
+  const wrapperClass = embedded
+    ? 'space-y-4'
+    : 'bg-[#141417] rounded-2xl border border-white/[0.08] p-6';
 
+  return (
+    <section className={wrapperClass}>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-primary/20 border border-primary/30 text-primary">
-            <SparklesIcon className="w-5 h-5" />
-          </div>
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-white">
-            Community Reviews{' '}
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${embedded ? 'pb-3 border-b border-white/[0.07]' : 'mb-5 pb-3 border-b border-white/[0.08]'}`}>
+        <div className="flex items-center gap-2">
+          {!embedded && (
+            <div className="w-8 h-8 rounded-lg bg-[#1f1f24] border border-white/[0.08] flex items-center justify-center text-[#ff6b6b]">
+              <SparklesIcon className="w-4 h-4" />
+            </div>
+          )}
+          <h2 className={`${embedded ? 'text-sm font-medium' : 'text-lg font-display font-medium'} text-[#f4f4f5]`}>
+            AnimeVerse reviews{' '}
             {reviews.length > 0 && (
-              <span className="text-sm font-medium text-gray-400">({reviews.length})</span>
+              <span className="text-xs font-mono text-[#8c8c96] tabular-nums">({reviews.length})</span>
             )}
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
             aria-label="Sort reviews"
-            className="bg-[#121524]/60 border border-white/[0.10] text-gray-200 rounded-xl px-3.5 py-2 text-xs font-medium focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
+            className="bg-[#19191d] border border-white/[0.08] text-[#d4d4d9] rounded-lg px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-white/[0.20] transition-colors"
           >
-            <option value="recent">Newest First</option>
-            <option value="liked">Most Helpful</option>
-            <option value="rating_high">Highest Rated</option>
-            <option value="rating_low">Lowest Rated</option>
+            <option value="recent">Newest first</option>
+            <option value="liked">Most helpful</option>
+            <option value="rating_high">Highest rated</option>
+            <option value="rating_low">Lowest rated</option>
           </select>
 
           {isAuthenticated && !userExistingReview && (
             <button
               type="button"
               onClick={() => setShowComposer((s) => !s)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary hover:shadow-glow-sm text-white text-xs font-semibold transition-all cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-semibold transition-colors cursor-pointer"
             >
-              {showComposer ? 'Close' : 'Write a Review'}
+              {showComposer ? 'Close' : 'Write a review'}
             </button>
           )}
         </div>
@@ -295,16 +299,16 @@ const ReviewsSection = ({ animeId }) => {
 
       {/* Guest prompt */}
       {!isAuthenticated && (
-        <div className="mb-6 p-4 rounded-xl bg-white/[0.04] border border-white/[0.10] flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-gray-300">
-            Sign in to rate this anime and share your own review with the community.
+        <div className="mb-5 p-4 rounded-xl bg-[#19191d] border border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#b4b4bc]">
+            Sign in to rate this anime and share your own review.
           </p>
           <Link
             to="/login"
             state={{ from: location.pathname }}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary hover:shadow-glow-sm text-white text-xs font-semibold transition-all"
+            className="px-3.5 py-1.5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-semibold transition-colors"
           >
-            Sign In
+            Sign in
           </Link>
         </div>
       )}
@@ -313,59 +317,59 @@ const ReviewsSection = ({ animeId }) => {
       {isAuthenticated && showComposer && !userExistingReview && (
         <form
           onSubmit={handleCreateReview}
-          className="mb-6 p-4 sm:p-5 rounded-xl bg-white/[0.03] border border-white/[0.10] space-y-4"
+          className="mb-5 p-4 sm:p-5 rounded-xl bg-[#19191d] border border-white/[0.08] space-y-4"
         >
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-              Your Rating
+            <label className="block text-xs text-[#8c8c96] mb-2">
+              Your rating
             </label>
             <RatingPicker value={rating} onChange={setRating} />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-              Your Review
+            <label className="block text-xs text-[#8c8c96] mb-2">
+              Your review
             </label>
             <textarea
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               maxLength={MAX_REVIEW_LENGTH}
               rows={5}
-              placeholder="Write what stood out to you — story, animation, characters, pacing (minimum 50 characters)..."
-              className="w-full bg-[#121524]/60 border border-white/[0.10] rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all resize-y"
+              placeholder="Write what stood out — story, animation, characters, pacing (minimum 50 characters)"
+              className="w-full bg-[#141417] border border-white/[0.10] rounded-lg px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:border-white/[0.25] transition-colors resize-y"
             />
-            <div className="flex items-center justify-between mt-1.5 text-xs">
+            <div className="flex items-center justify-between mt-1.5 text-xs tabular-nums">
               <span
                 className={
                   trimmedLength > 0 && trimmedLength < MIN_REVIEW_LENGTH
-                    ? 'text-amber-400'
-                    : 'text-gray-500'
+                    ? 'text-amber-300'
+                    : 'text-[#8c8c96]'
                 }
               >
                 {trimmedLength < MIN_REVIEW_LENGTH
                   ? `${MIN_REVIEW_LENGTH - trimmedLength} more characters required`
                   : 'Ready to publish'}
               </span>
-              <span className="text-gray-500">
+              <span className="text-[#8c8c96]">
                 {trimmedLength}/{MAX_REVIEW_LENGTH}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5">
+          <div className="flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowComposer(false)}
-              className="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-gray-300 text-xs font-semibold transition-colors cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.10] text-[#d4d4d9] text-xs font-medium transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting || trimmedLength < MIN_REVIEW_LENGTH || trimmedLength > MAX_REVIEW_LENGTH}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary hover:shadow-glow-sm text-white text-xs font-semibold transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 px-4 rounded-lg bg-[#ff6b6b] hover:bg-[#ff5757] text-[#0d0d0f] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {submitting ? 'Publishing...' : 'Publish Review'}
+              {submitting ? 'Publishing' : 'Publish review'}
             </button>
           </div>
         </form>
@@ -377,9 +381,9 @@ const ReviewsSection = ({ animeId }) => {
           <div className="animate-spin rounded-full h-8 w-8 border-2 border-white/10 border-t-primary" />
         </div>
       ) : reviews.length === 0 ? (
-        <div className="text-center py-10 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-          <p className="text-gray-400 text-sm">
-            No community reviews yet. Share your perspective first!
+        <div className="text-center py-8 rounded-xl bg-[#19191d] border border-white/[0.06]">
+          <p className="text-[#8c8c96] text-sm">
+            No community reviews yet.
           </p>
         </div>
       ) : (
@@ -398,7 +402,7 @@ const ReviewsSection = ({ animeId }) => {
             return (
               <div
                 key={review._id}
-                className="p-4 sm:p-5 rounded-xl bg-white/[0.045] border border-white/[0.10] hover:border-white/[0.14] transition-colors"
+                className="p-4 rounded-xl bg-[#19191d] border border-white/[0.08]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -406,35 +410,35 @@ const ReviewsSection = ({ animeId }) => {
                       <img
                         src={review.userId.avatar}
                         alt={review.userId?.username || 'User'}
-                        className="w-10 h-10 rounded-full object-cover ring-1 ring-white/15 shrink-0"
+                        className="w-9 h-9 rounded-full object-cover border border-white/[0.08] shrink-0"
                       />
                     ) : (
-                      <div className="w-10 h-10 rounded-full bg-primary/35 flex items-center justify-center text-sm font-bold text-white ring-1 ring-white/15 shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-[#24242a] flex items-center justify-center text-xs font-medium text-[#f4f4f5] border border-white/[0.08] shrink-0">
                         {(review.userId?.username || 'U').charAt(0).toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="font-semibold text-white text-sm truncate">
+                      <p className="font-medium text-[#f4f4f5] text-sm truncate">
                         {review.userId?.username || 'Anonymous'}
                         {isOwner && (
-                          <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-primary/20 text-primary border border-primary/30">
+                          <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-white/[0.06] text-[#b4b4bc] border border-white/[0.08]">
                             You
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-[#8c8c96] tabular-nums">
                         {review.createdAt ? formatRelativeTime(review.createdAt) : ''}
                         {review.updatedAt && review.updatedAt !== review.createdAt && (
-                          <span className="ml-1.5 italic">(edited)</span>
+                          <span className="ml-1.5">(edited)</span>
                         )}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 bg-black/50 px-2.5 py-1 rounded-full border border-yellow-400/25">
-                      <StarIcon className="w-3.5 h-3.5 text-yellow-400" />
-                      <span className="text-yellow-400 font-bold text-xs">{review.rating}/10</span>
+                    <div className="inline-flex items-center gap-1 bg-[#141417] px-2.5 py-1 rounded-md border border-white/[0.08] tabular-nums">
+                      <StarIcon className="w-3.5 h-3.5 text-[#ff6b6b]" />
+                      <span className="text-[#f4f4f5] font-medium text-xs">{review.rating}/10</span>
                     </div>
 
                     {isOwner && !isEditing && (
@@ -499,9 +503,9 @@ const ReviewsSection = ({ animeId }) => {
                             editTrimmedLength < MIN_REVIEW_LENGTH ||
                             editTrimmedLength > MAX_REVIEW_LENGTH
                           }
-                          className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-white text-xs font-semibold shadow-md transition-all cursor-pointer disabled:opacity-50"
+                          className="h-8 px-3.5 rounded-lg bg-[#ff6b6b] hover:bg-[#ff5757] text-[#0d0d0f] text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
                         >
-                          {savingEdit ? 'Saving...' : 'Save Changes'}
+                          {savingEdit ? 'Saving' : 'Save changes'}
                         </button>
                       </div>
                     </div>

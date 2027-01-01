@@ -10,7 +10,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
-const AddToListButton = ({ item, className = '' }) => {
+const AddToListButton = ({ item, className = '', label = 'Save to list' }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -93,113 +93,103 @@ const AddToListButton = ({ item, className = '' }) => {
     }
   };
 
-  const accentHover = isManga
-    ? 'hover:border-purple-400/40 hover:text-purple-300'
-    : 'hover:border-primary/40 hover:text-primary';
-
   return (
     <div className={`relative inline-block ${className}`}>
       <button
         type="button"
         onClick={handleOpenToggle}
-        className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] text-gray-200 text-sm font-semibold shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 ${accentHover}`}
+        className="h-11 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-transparent hover:bg-white/[0.06] border border-white/[0.08] text-[#b4b4bc] hover:text-[#f4f4f5] text-sm font-medium transition-colors duration-150"
       >
-        <QueueListIcon className="w-4 h-4" />
-        <span>Add to List</span>
+        <QueueListIcon className="w-4 h-4 shrink-0" />
+        <span>{label}</span>
       </button>
 
       {open &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-[#141728]/95 backdrop-blur-xl border border-white/[0.14] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.08)] overflow-hidden"
+              className="w-full max-w-sm bg-[#141417] border border-white/[0.12] rounded-2xl shadow-2xl overflow-hidden"
             >
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08]">
-            <h4 className="text-xs font-display font-bold uppercase tracking-wider text-gray-200">
-              Save to Custom List
-            </h4>
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="text-gray-400 hover:text-white p-0.5 rounded-lg transition-colors"
-              aria-label="Close"
-            >
-              <XMarkIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="max-h-64 overflow-y-auto p-2 space-y-1">
-            {error && (
-              <p className="px-2.5 py-2 text-xs text-red-400 bg-red-500/10 rounded-lg border border-red-500/20 mb-1">
-                {error}
-              </p>
-            )}
-
-            {loading ? (
-              <div className="py-6 text-center text-xs text-gray-400">Loading your lists...</div>
-            ) : lists.length === 0 ? (
-              <div className="py-5 px-3 text-center">
-                <p className="text-xs text-gray-400 mb-2">You don&apos;t have any custom lists yet.</p>
+                <h4 className="text-sm font-medium text-[#f4f4f5]">
+                  Save to custom list
+                </h4>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="text-[#8c8c96] hover:text-[#f4f4f5] p-1 rounded-md transition-colors"
+                  aria-label="Close"
+                >
+                  <XMarkIcon className="w-4 h-4" />
+                </button>
               </div>
-            ) : (
-              lists.map((list) => {
-                const inList = isItemInList(list);
-                const isBusy = busyListId === list._id;
-                return (
-                  <button
-                    key={list._id}
-                    type="button"
-                    onClick={() => handleToggleItem(list)}
-                    disabled={isBusy}
-                    className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-left text-sm transition-all disabled:opacity-60 ${
-                      inList
-                        ? isManga
-                          ? 'bg-purple-500/15 border border-purple-500/30 text-white'
-                          : 'bg-primary/15 border border-primary/30 text-white'
-                        : 'hover:bg-white/[0.06] border border-transparent text-gray-300'
-                    }`}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold truncate">{list.title}</p>
-                      <p className="text-[11px] text-gray-400">
-                        {(list.items || []).length} {(list.items || []).length === 1 ? 'item' : 'items'}
-                      </p>
-                    </div>
-                    <span
-                      className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
-                        inList
-                          ? isManga
-                            ? 'bg-purple-500 border-purple-400 text-white'
-                            : 'bg-primary border-primary text-white'
-                          : 'border-white/20 text-transparent'
-                      }`}
-                    >
-                      <CheckIcon className="w-3.5 h-3.5" />
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
 
-          <div className="p-2 border-t border-white/[0.08]">
-            <Link
-              to="/lists/new"
-              onClick={() => setOpen(false)}
-              className={`w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                isManga
-                  ? 'bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30'
-                  : 'bg-primary/15 hover:bg-primary/25 text-primary border border-primary/30'
-              }`}
-            >
-              <PlusIcon className="w-4 h-4" />
-              Create New List
-            </Link>
-          </div>
+              <div className="max-h-64 overflow-y-auto p-2 space-y-1">
+                {error && (
+                  <p className="px-3 py-2 text-xs text-red-300 bg-red-500/10 rounded-lg border border-red-400/20 mb-1">
+                    {error}
+                  </p>
+                )}
+
+                {loading ? (
+                  <div className="py-6 text-center text-xs text-[#8c8c96]">Loading your lists...</div>
+                ) : lists.length === 0 ? (
+                  <div className="py-6 px-3 text-center">
+                    <p className="text-xs text-[#8c8c96]">You do not have any custom lists yet.</p>
+                  </div>
+                ) : (
+                  lists.map((list) => {
+                    const inList = isItemInList(list);
+                    const isBusy = busyListId === list._id;
+                    return (
+                      <button
+                        key={list._id}
+                        type="button"
+                        onClick={() => handleToggleItem(list)}
+                        disabled={isBusy}
+                        className={`w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-left text-sm transition-colors disabled:opacity-60 ${
+                          inList
+                            ? 'bg-[#1f1f24] border border-white/[0.12] text-[#f4f4f5]'
+                            : 'hover:bg-white/[0.04] border border-transparent text-[#d4d4d9]'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-medium truncate">{list.title}</p>
+                          <p className="text-[11px] text-[#8c8c96] tabular-nums">
+                            {(list.items || []).length} {(list.items || []).length === 1 ? 'item' : 'items'}
+                          </p>
+                        </div>
+                        <span
+                          className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 border ${
+                            inList
+                              ? isManga
+                                ? 'bg-purple-500 border-purple-400 text-white'
+                                : 'bg-[#ff6b6b] border-[#ff6b6b] text-[#0d0d0f]'
+                              : 'border-white/20 text-transparent'
+                          }`}
+                        >
+                          <CheckIcon className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              <div className="p-2 border-t border-white/[0.08]">
+                <Link
+                  to="/lists/new"
+                  onClick={() => setOpen(false)}
+                  className="w-full h-9 flex items-center justify-center gap-1.5 rounded-lg text-xs font-medium bg-[#1f1f24] hover:bg-[#28282f] border border-white/[0.08] text-[#f4f4f5] transition-colors"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                  <span>Create new list</span>
+                </Link>
+              </div>
             </div>
           </div>,
           document.body
