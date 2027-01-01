@@ -1,12 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
-import { UserIcon, EnvelopeIcon, LockClosedIcon, PhotoIcon } from '@heroicons/react/24/outline';
-import { motion } from 'framer-motion';
+import { UserCircleIcon } from '@heroicons/react/24/solid';
 
 const VALID_TABS = ['profile', 'password'];
 const DEFAULT_TAB = 'profile';
+
+const TABS = [
+  { id: 'profile', label: 'Profile' },
+  { id: 'password', label: 'Password' },
+];
 
 const Settings = () => {
   const { user, updateUser } = useAuth();
@@ -28,14 +32,12 @@ const Settings = () => {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
-  // Profile form
   const [profileData, setProfileData] = useState({
     username: '',
     email: '',
     avatar: '',
   });
 
-  // Password form
   const [passwordData, setPasswordData] = useState({
     currentPassword: '',
     newPassword: '',
@@ -59,17 +61,17 @@ const Settings = () => {
 
     try {
       const response = await authService.updateProfile(profileData);
-      
+
       if (response.success) {
         updateUser(response.data);
-        setMessage({ type: 'success', text: 'Profile updated successfully!' });
+        setMessage({ type: 'success', text: 'Profile updated' });
       } else {
         setMessage({ type: 'error', text: response.message || 'Update failed' });
       }
     } catch (error) {
-      setMessage({ 
-        type: 'error', 
-        text: error.response?.data?.message || 'Failed to update profile' 
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to update profile',
       });
     } finally {
       setLoading(false);
@@ -100,228 +102,240 @@ const Settings = () => {
       });
 
       if (response.success) {
-        setMessage({ type: 'success', text: 'Password changed successfully!' });
+        setMessage({ type: 'success', text: 'Password updated' });
         setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
       } else {
         setMessage({ type: 'error', text: response.message || 'Password change failed' });
       }
     } catch (error) {
-      setMessage({ 
-        type: 'error', 
-        text: error.response?.data?.message || 'Failed to change password' 
+      setMessage({
+        type: 'error',
+        text: error.response?.data?.message || 'Failed to change password',
       });
     } finally {
       setLoading(false);
     }
   };
 
-  const tabs = [
-    { id: 'profile', label: 'Profile', icon: UserIcon },
-    { id: 'password', label: 'Password', icon: LockClosedIcon },
-  ];
+  const inputClass =
+    'w-full h-10 bg-[#19191d] rounded-lg px-3.5 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors';
 
   return (
-    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
-      {/* Ambient Neon Glow */}
-      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-32 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
-            Account <span className="text-gradient">Settings</span>
-          </h1>
-          <p className="text-gray-400 text-sm mb-8">Manage your account settings and preferences</p>
-
-          {/* Segmented Pill Tabs */}
-          <div className="mb-8">
-            <div className="inline-flex p-1 rounded-xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] gap-1 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setMessage({ type: '', text: '' });
-                  }}
-                  className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold transition-all duration-200 ${
-                    activeTab === tab.id
-                      ? 'bg-primary text-white shadow-glow-sm'
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <tab.icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                </button>
-              ))}
-            </div>
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pt-6 sm:pt-8 pb-24">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-display font-medium tracking-[-0.025em] text-[#f4f4f5]">
+              Settings
+            </h1>
+            <p className="text-[#8c8c96] text-sm mt-1">
+              Manage your account details and security
+            </p>
           </div>
+          <Link
+            to="/profile"
+            className="text-xs font-medium text-[#8c8c96] hover:text-[#f4f4f5] transition-colors self-start sm:self-auto"
+          >
+            Back to profile
+          </Link>
+        </header>
 
-          {/* Message Display */}
-          {message.text && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`mb-6 p-4 rounded-xl backdrop-blur-md text-sm font-medium ${
-                message.type === 'success'
-                  ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
-                  : 'bg-red-500/10 border border-red-500/30 text-red-400'
-              }`}
-            >
-              {message.text}
-            </motion.div>
-          )}
+        {/* Underline Tabs */}
+        <nav className="flex items-center gap-6 border-b border-white/[0.07] mb-8">
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setMessage({ type: '', text: '' });
+                }}
+                className={`relative pb-3 text-sm font-medium transition-colors cursor-pointer ${
+                  isActive ? 'text-[#f4f4f5]' : 'text-[#8c8c96] hover:text-[#d4d4d9]'
+                }`}
+              >
+                {tab.label}
+                {isActive && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#ff6b6b] rounded-full" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-          {/* Profile Tab */}
-          {activeTab === 'profile' && (
-            <div className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-              <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
-              <form onSubmit={handleProfileUpdate} className="space-y-6">
+        {/* Status Message */}
+        {message.text && (
+          <div
+            className={`mb-6 px-4 py-2.5 rounded-lg text-xs font-medium ${
+              message.type === 'success'
+                ? 'bg-[#162620] text-emerald-200'
+                : 'bg-[#28181b] text-red-200'
+            }`}
+          >
+            {message.text}
+          </div>
+        )}
+
+        {/* Profile Form — Clean 2-column ledger rows */}
+        {activeTab === 'profile' && (
+          <form onSubmit={handleProfileUpdate} className="space-y-8">
+            <div className="divide-y divide-white/[0.06]">
+              <div className="py-5 first:pt-0 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label htmlFor="settings-username" className="text-sm font-medium text-[#f4f4f5]">
                     Username
                   </label>
-                  <div className="relative">
-                    <UserIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="text"
-                      value={profileData.username}
-                      onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="Your username"
-                      required
-                    />
-                  </div>
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Shown on your profile and reviews</p>
                 </div>
+                <input
+                  id="settings-username"
+                  type="text"
+                  value={profileData.username}
+                  onChange={(e) => setProfileData({ ...profileData, username: e.target.value })}
+                  placeholder="Your username"
+                  className={inputClass}
+                  required
+                />
+              </div>
 
+              <div className="py-5 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Email Address
+                  <label htmlFor="settings-email" className="text-sm font-medium text-[#f4f4f5]">
+                    Email address
                   </label>
-                  <div className="relative">
-                    <EnvelopeIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="email"
-                      value={profileData.email}
-                      onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="your.email@example.com"
-                      required
-                    />
-                  </div>
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Used to sign in to your account</p>
                 </div>
+                <input
+                  id="settings-email"
+                  type="email"
+                  value={profileData.email}
+                  onChange={(e) => setProfileData({ ...profileData, email: e.target.value })}
+                  placeholder="you@example.com"
+                  className={inputClass}
+                  required
+                />
+              </div>
 
+              <div className="py-5 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
                 <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                  <label htmlFor="settings-avatar" className="text-sm font-medium text-[#f4f4f5]">
                     Avatar URL
                   </label>
-                  <div className="relative">
-                    <PhotoIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="url"
-                      value={profileData.avatar}
-                      onChange={(e) => setProfileData({ ...profileData, avatar: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="https://example.com/avatar.jpg"
-                    />
-                  </div>
-                  {profileData.avatar && (
-                    <div className="mt-3 flex items-center gap-3 p-3 rounded-xl bg-white/[0.05] border border-white/10">
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Direct link to a square image</p>
+                </div>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3">
+                    {profileData.avatar ? (
                       <img
                         src={profileData.avatar}
                         alt="Avatar preview"
-                        className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/50 shadow-glow-sm"
+                        className="w-10 h-10 rounded-full object-cover shrink-0 ring-1 ring-white/[0.12]"
                         onError={(e) => {
                           e.target.onerror = null;
-                          e.target.src = `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(profileData.username || 'User')}`;
+                          e.target.src = `https://ui-avatars.com/api/?background=24242a&color=f4f4f5&name=${encodeURIComponent(profileData.username || 'U')}`;
                         }}
                       />
-                      <span className="text-sm text-gray-400">Avatar Preview</span>
-                    </div>
-                  )}
+                    ) : (
+                      <UserCircleIcon className="w-10 h-10 text-[#52525b] shrink-0" />
+                    )}
+                    <input
+                      id="settings-avatar"
+                      type="url"
+                      value={profileData.avatar}
+                      onChange={(e) => setProfileData({ ...profileData, avatar: e.target.value })}
+                      placeholder="https://example.com/avatar.jpg"
+                      className={inputClass}
+                    />
+                  </div>
                 </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-glow-md hover:scale-[1.01] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                >
-                  {loading ? 'Updating...' : 'Update Profile'}
-                </button>
-              </form>
+              </div>
             </div>
-          )}
 
-          {/* Password Tab */}
-          {activeTab === 'password' && (
-            <div className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-              <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
-              <form onSubmit={handlePasswordChange} className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Current Password
-                  </label>
-                  <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="password"
-                      value={passwordData.currentPassword}
-                      onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="Enter current password"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    New Password
-                  </label>
-                  <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="password"
-                      value={passwordData.newPassword}
-                      onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="Enter new password (min 6 characters)"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-300 mb-2">
-                    Confirm New Password
-                  </label>
-                  <div className="relative">
-                    <LockClosedIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                    <input
-                      type="password"
-                      value={passwordData.confirmPassword}
-                      onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
-                      className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-10 pr-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all duration-200"
-                      placeholder="Confirm new password"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full bg-gradient-to-r from-primary to-secondary text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-glow-md hover:scale-[1.01] active:scale-95 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
-                >
-                  {loading ? 'Changing Password...' : 'Change Password'}
-                </button>
-              </form>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={loading}
+                className="h-10 px-5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Saving' : 'Save changes'}
+              </button>
             </div>
-          )}
-        </motion.div>
+          </form>
+        )}
+
+        {/* Password Form */}
+        {activeTab === 'password' && (
+          <form onSubmit={handlePasswordChange} className="space-y-8">
+            <div className="divide-y divide-white/[0.06]">
+              <div className="py-5 first:pt-0 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
+                <div>
+                  <label htmlFor="settings-current-password" className="text-sm font-medium text-[#f4f4f5]">
+                    Current password
+                  </label>
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Verify your existing password</p>
+                </div>
+                <input
+                  id="settings-current-password"
+                  type="password"
+                  value={passwordData.currentPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })}
+                  placeholder="Enter current password"
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              <div className="py-5 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
+                <div>
+                  <label htmlFor="settings-new-password" className="text-sm font-medium text-[#f4f4f5]">
+                    New password
+                  </label>
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Minimum 6 characters</p>
+                </div>
+                <input
+                  id="settings-new-password"
+                  type="password"
+                  value={passwordData.newPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })}
+                  placeholder="Enter new password"
+                  className={inputClass}
+                  required
+                />
+              </div>
+
+              <div className="py-5 grid grid-cols-1 sm:grid-cols-[200px_minmax(0,1fr)] gap-3 sm:gap-8 items-start">
+                <div>
+                  <label htmlFor="settings-confirm-password" className="text-sm font-medium text-[#f4f4f5]">
+                    Confirm password
+                  </label>
+                  <p className="text-xs text-[#8c8c96] mt-0.5">Re-enter your new password</p>
+                </div>
+                <input
+                  id="settings-confirm-password"
+                  type="password"
+                  value={passwordData.confirmPassword}
+                  onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })}
+                  placeholder="Confirm new password"
+                  className={inputClass}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                disabled={loading}
+                className="h-10 px-5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? 'Updating' : 'Update password'}
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
