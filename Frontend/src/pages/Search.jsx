@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams, Link, useNavigate } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import { mangaService } from '../services/mangaService';
 import AnimeGrid from '../components/AnimeGrid';
@@ -8,11 +8,8 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import {
   MagnifyingGlassIcon,
   XMarkIcon,
-  FireIcon,
-  ClockIcon,
   AdjustmentsHorizontalIcon,
-  SparklesIcon,
-  TrashIcon,
+  ArrowRightIcon,
 } from '@heroicons/react/24/outline';
 import { POPULAR_GENRES } from '../constants/genres';
 
@@ -49,7 +46,9 @@ const storeRecentSearch = (term) => {
   if (!term || !term.trim()) return;
   const clean = term.trim();
   try {
-    const existing = getStoredRecentSearches().filter((t) => t.toLowerCase() !== clean.toLowerCase());
+    const existing = getStoredRecentSearches().filter(
+      (t) => t.toLowerCase() !== clean.toLowerCase()
+    );
     const updated = [clean, ...existing].slice(0, 8);
     localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
   } catch (err) {
@@ -60,29 +59,26 @@ const storeRecentSearch = (term) => {
 const Search = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get('q') || '';
-  const navigate = useNavigate();
 
-  // Dynamic Browser Tab Title
   useDocumentTitle(query ? `Search results for "${query}"` : 'Search & Discovery Hub');
 
-  // Search Input State for in-page searching
   const [searchInput, setSearchInput] = useState(query);
   const [recentSearches, setRecentSearches] = useState(getStoredRecentSearches());
 
-  // Active Tab: 'anime' | 'manga' (persisted in URL ?tab=)
   const rawTab = searchParams.get('tab');
   const activeTab = VALID_TABS.has(rawTab) ? rawTab : 'anime';
   const [initialLoading, setInitialLoading] = useState(false);
 
-  // In-Page Filter States (persisted in URL ?sort=, ?format=, ?status=)
   const [showFilterBar, setShowFilterBar] = useState(false);
   const rawSort = searchParams.get('sort');
-  const sortBy = VALID_SORTS.has(rawSort) ? rawSort : 'relevance'; // 'relevance' | 'popularity' | 'score' | 'start_date' | 'title'
+  const sortBy = VALID_SORTS.has(rawSort) ? rawSort : 'relevance';
   const rawFormat = searchParams.get('format') || '';
-  const animeFormatFilter = activeTab === 'anime' && VALID_ANIME_FORMATS.has(rawFormat) ? rawFormat : ''; // '' | 'tv' | 'movie' | 'ova' | 'special'
-  const mangaFormatFilter = activeTab === 'manga' && VALID_MANGA_FORMATS.has(rawFormat) ? rawFormat : ''; // '' | 'manga' | 'novel' | 'manhwa'
+  const animeFormatFilter =
+    activeTab === 'anime' && VALID_ANIME_FORMATS.has(rawFormat) ? rawFormat : '';
+  const mangaFormatFilter =
+    activeTab === 'manga' && VALID_MANGA_FORMATS.has(rawFormat) ? rawFormat : '';
   const rawStatus = searchParams.get('status') || '';
-  const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : ''; // '' | 'airing' | 'complete'
+  const statusFilter = VALID_STATUSES.has(rawStatus) ? rawStatus : '';
 
   const updateSearchParams = (updates, { replace = true } = {}) => {
     setSearchParams(
@@ -128,19 +124,16 @@ const Search = () => {
 
   const searchRequestIdRef = useRef(0);
 
-  // Anime Pagination States
   const [animeResults, setAnimeResults] = useState([]);
   const [animePage, setAnimePage] = useState(1);
   const [animeHasNextPage, setAnimeHasNextPage] = useState(false);
   const [loadingAnimeMore, setLoadingAnimeMore] = useState(false);
 
-  // Manga Pagination States
   const [mangaResults, setMangaResults] = useState([]);
   const [mangaPage, setMangaPage] = useState(1);
   const [mangaHasNextPage, setMangaHasNextPage] = useState(false);
   const [loadingMangaMore, setLoadingMangaMore] = useState(false);
 
-  // Sync search input when URL query changes
   useEffect(() => {
     setSearchInput(query);
     if (query) {
@@ -149,7 +142,6 @@ const Search = () => {
     }
   }, [query]);
 
-  // Execute Search query when query or in-page filters change
   useEffect(() => {
     if (!query) {
       setAnimeResults([]);
@@ -188,7 +180,6 @@ const Search = () => {
 
         if (searchRequestIdRef.current !== requestId) return;
 
-        // Process Anime Results
         const animeRes = animeOutcome.status === 'fulfilled' ? animeOutcome.value : null;
         if (animeRes?.success && Array.isArray(animeRes.data)) {
           setAnimeResults(animeRes.data);
@@ -201,7 +192,6 @@ const Search = () => {
           setAnimeHasNextPage(false);
         }
 
-        // Process Manga Results
         const mangaRes = mangaOutcome.status === 'fulfilled' ? mangaOutcome.value : null;
         if (mangaRes?.success && Array.isArray(mangaRes.data)) {
           setMangaResults(mangaRes.data);
@@ -230,7 +220,6 @@ const Search = () => {
     };
   }, [query, sortBy, animeFormatFilter, mangaFormatFilter, statusFilter]);
 
-  // Handle in-page search submission
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     const clean = searchInput.trim();
@@ -239,17 +228,17 @@ const Search = () => {
     }
   };
 
-  // Run a tag click search
   const handleTagClick = (tag) => {
     setSearchInput(tag);
     updateSearchParams({ q: tag }, { replace: false });
   };
 
-  // Remove a single recent search term
   const handleRemoveRecent = (e, term) => {
     e.stopPropagation();
     try {
-      const updated = recentSearches.filter((t) => t.toLowerCase() !== term.toLowerCase());
+      const updated = recentSearches.filter(
+        (t) => t.toLowerCase() !== term.toLowerCase()
+      );
       localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated));
       setRecentSearches(updated);
     } catch (err) {
@@ -257,7 +246,6 @@ const Search = () => {
     }
   };
 
-  // Clear all recent searches
   const handleClearAllRecent = () => {
     try {
       localStorage.removeItem(RECENT_SEARCHES_KEY);
@@ -267,7 +255,6 @@ const Search = () => {
     }
   };
 
-  // Load More Anime (Page Increment with AniList write-through fallback)
   const handleLoadMoreAnime = async () => {
     if (loadingAnimeMore || !animeHasNextPage) return;
     const nextPage = animePage + 1;
@@ -284,7 +271,9 @@ const Search = () => {
       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
         setAnimeResults((prev) => {
           const existingIds = new Set(prev.map((item) => item.malId || item.id));
-          const fresh = res.data.filter((item) => !existingIds.has(item.malId || item.id));
+          const fresh = res.data.filter(
+            (item) => !existingIds.has(item.malId || item.id)
+          );
           return [...prev, ...fresh];
         });
         setAnimePage(nextPage);
@@ -299,7 +288,6 @@ const Search = () => {
     }
   };
 
-  // Load More Manga (Page Increment with AniList write-through fallback)
   const handleLoadMoreManga = async () => {
     if (loadingMangaMore || !mangaHasNextPage) return;
     const nextPage = mangaPage + 1;
@@ -316,7 +304,9 @@ const Search = () => {
       if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
         setMangaResults((prev) => {
           const existingIds = new Set(prev.map((item) => item.malId || item.id));
-          const fresh = res.data.filter((item) => !existingIds.has(item.malId || item.id));
+          const fresh = res.data.filter(
+            (item) => !existingIds.has(item.malId || item.id)
+          );
           return [...prev, ...fresh];
         });
         setMangaPage(nextPage);
@@ -332,85 +322,63 @@ const Search = () => {
   };
 
   const totalLoaded = animeResults.length + mangaResults.length;
+  const hasActiveFilters = Boolean(formatFilter || statusFilter || sortBy !== 'relevance');
 
   return (
-    <div className="min-h-screen py-6 sm:py-8 text-white">
+    <div className="min-h-screen bg-[#0d0d0f] pt-6 sm:pt-8 pb-20 text-[#f4f4f5]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* =====================================================================
-            1. AMBIENT HEADER & IN-PAGE HERO SEARCH BAR
-        ===================================================================== */}
-        <div className="relative overflow-hidden rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-8 mb-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
-          <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute -bottom-24 right-0 w-72 h-72 bg-purple-600/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="relative max-w-3xl mx-auto">
-            <div className="flex items-center justify-center gap-3 mb-5">
-              <div className="p-2 rounded-xl bg-primary/20 text-primary border border-primary/20">
-                <MagnifyingGlassIcon className="w-5 h-5" />
-              </div>
-              <div className="text-center sm:text-left">
-                <h1 className="font-display font-black tracking-tight text-2xl sm:text-3xl text-white">
-                  Search &amp; Discover
-                </h1>
-              </div>
+        {/* Search header */}
+        <header className="max-w-2xl mb-10">
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f4f4f5] mb-5">
+            Search
+          </h1>
+
+          <form onSubmit={handleSearchSubmit} className="relative">
+            <MagnifyingGlassIcon className="w-5 h-5 text-[#8c8c96] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Anime, manga, characters, genres"
+              className="w-full bg-[#141417] border border-white/[0.08] focus:border-white/25 rounded-lg py-3 pl-11 pr-28 text-sm sm:text-base text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none transition-colors"
+            />
+            <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+              {searchInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchInput('');
+                    updateSearchParams({ q: '' });
+                  }}
+                  className="p-1.5 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <XMarkIcon className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="submit"
+                className="px-3.5 py-1.5 rounded-md bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-medium text-xs transition-colors cursor-pointer"
+              >
+                Search
+              </button>
             </div>
-            <form onSubmit={handleSearchSubmit} className="relative group">
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search anime, manga, characters, genres..."
-                  className="w-full bg-[#121524]/60 backdrop-blur-xl border border-white/[0.10] hover:border-white/[0.15] focus:border-primary/60 focus:ring-2 focus:ring-primary/25 rounded-2xl py-3.5 pl-12 pr-28 text-sm sm:text-base text-white placeholder-gray-500 focus:outline-none shadow-xl transition-all duration-200"
-                />
-                <MagnifyingGlassIcon className="w-5 h-5 text-gray-400 absolute left-4 pointer-events-none group-focus-within:text-primary transition-colors" />
+          </form>
+        </header>
 
-                <div className="absolute right-2.5 flex items-center gap-1.5">
-                  {searchInput && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSearchInput('');
-                        updateSearchParams({ q: '' });
-                      }}
-                      className="p-1.5 rounded-full text-gray-400 hover:text-white hover:bg-white/10 transition-colors"
-                      title="Clear search"
-                    >
-                      <XMarkIcon className="w-4 h-4" />
-                    </button>
-                  )}
-                  <button
-                    type="submit"
-                    className="inline-flex items-center justify-center px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-xs shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
-                  >
-                    Search
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-
-        {/* =====================================================================
-            2. EMPTY QUERY VIEW: DISCOVERY & TRENDING HUB
-        ===================================================================== */}
+        {/* Empty query discovery hub */}
         {!query && (
-          <div className="max-w-4xl mx-auto space-y-10 py-6 animate-fade-in">
-            {/* Recent Searches */}
+          <div className="max-w-3xl space-y-12">
             {recentSearches.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-300">
-                    <ClockIcon className="w-4 h-4 text-primary" />
-                    <span>Recent Searches</span>
-                  </div>
+              <section>
+                <div className="flex items-baseline justify-between mb-3">
+                  <h2 className="text-sm font-medium text-[#b4b4bc]">Recent searches</h2>
                   <button
                     type="button"
                     onClick={handleClearAllRecent}
-                    className="text-xs text-gray-400 hover:text-red-400 flex items-center gap-1 transition-colors cursor-pointer"
+                    className="text-xs text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
                   >
-                    <TrashIcon className="w-3.5 h-3.5" />
-                    <span>Clear History</span>
+                    Clear
                   </button>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -418,298 +386,287 @@ const Search = () => {
                     <div
                       key={term}
                       onClick={() => handleTagClick(term)}
-                      className="group/chip inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-primary/40 text-xs font-medium text-gray-200 hover:text-white cursor-pointer transition-all"
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-sm text-[#d4d4d9] hover:text-[#f4f4f5] cursor-pointer transition-colors"
                     >
                       <span>{term}</span>
                       <button
                         type="button"
                         onClick={(e) => handleRemoveRecent(e, term)}
-                        className="text-gray-400 hover:text-red-400 p-0.5 rounded-full"
-                        title="Remove term"
+                        className="text-[#8c8c96] hover:text-[#ff6b6b] transition-colors cursor-pointer"
+                        aria-label={`Remove ${term}`}
                       >
-                        <XMarkIcon className="w-3 h-3" />
+                        <XMarkIcon className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Trending Searches */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-300">
-                <FireIcon className="w-4 h-4 text-primary fill-primary" />
-                <span>Trending Searches</span>
-              </div>
+            <section>
+              <h2 className="text-sm font-medium text-[#b4b4bc] mb-3">Trending searches</h2>
               <div className="flex flex-wrap gap-2">
                 {TRENDING_SEARCHES.map((title) => (
                   <button
                     key={title}
                     type="button"
                     onClick={() => handleTagClick(title)}
-                    className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-white/[0.04] to-white/[0.08] hover:from-primary/20 hover:to-secondary/20 border border-white/10 hover:border-primary/50 text-xs sm:text-sm font-semibold text-gray-200 hover:text-white transition-all transform hover:scale-105 active:scale-95 cursor-pointer shadow-sm"
+                    className="px-3.5 py-1.5 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-sm text-[#f4f4f5] transition-colors cursor-pointer"
                   >
                     {title}
                   </button>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Quick Explore by Genre */}
-            <div className="space-y-3 pt-4 border-t border-white/5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-300">
-                <SparklesIcon className="w-4 h-4 text-secondary" />
-                <span>Explore Popular Genres</span>
-              </div>
+            <section>
+              <h2 className="text-sm font-medium text-[#b4b4bc] mb-3">Popular genres</h2>
               <div className="flex flex-wrap gap-2">
                 {POPULAR_GENRES.slice(0, 12).map((genre) => (
                   <Link
                     key={genre}
                     to={`/browse?genre=${encodeURIComponent(genre)}`}
-                    className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/5 text-xs text-gray-300 hover:text-white transition-colors"
+                    className="px-3 py-1.5 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-sm text-[#b4b4bc] hover:text-[#f4f4f5] transition-colors"
                   >
                     {genre}
                   </Link>
                 ))}
               </div>
-            </div>
+            </section>
 
-            {/* Surprise Me Banner */}
-            <div className="relative overflow-hidden p-6 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-primary/10 via-secondary/5 to-transparent" />
-              <div className="relative space-y-1 text-center sm:text-left">
-                <h3 className="text-base font-bold text-white flex items-center justify-center sm:justify-start gap-2">
-                  <span>Don't know what to watch?</span>
-                </h3>
-                <p className="text-xs text-gray-400">
-                  Roll the dice and discover a completely randomized anime or manga gem.
+            <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
+              <div>
+                <h2 className="text-base font-medium text-[#f4f4f5]">
+                  Not sure what to watch?
+                </h2>
+                <p className="text-sm text-[#8c8c96] mt-0.5">
+                  Pick a random title from the library
                 </p>
               </div>
               <Link
                 to="/random"
-                className="relative bg-gradient-to-r from-primary to-secondary text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-lg hover:shadow-glow-sm transform hover:scale-105 transition-all shrink-0"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#f4f4f5] hover:text-[#ff6b6b] transition-colors shrink-0"
               >
-                Roll Random Anime 🎲
+                <span>Roll random anime</span>
+                <ArrowRightIcon className="w-4 h-4" />
               </Link>
-            </div>
+            </section>
           </div>
         )}
 
-        {/* =====================================================================
-            3. ACTIVE QUERY RESULTS VIEW
-        ===================================================================== */}
+        {/* Active query results */}
         {query && (
           <div>
-            {/* Header & Controls Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-white/10">
+            <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-2xl sm:text-3xl font-display font-black text-white">
-                  Results for <span className="text-gradient">"{query}"</span>
+                <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#f4f4f5]">
+                  Results for &ldquo;{query}&rdquo;
                 </h2>
-                <p className="text-xs text-gray-400 mt-1">
-                  Loaded {totalLoaded} titles ({animeResults.length} anime, {mangaResults.length} manga)
+                <p className="text-xs font-mono tabular-nums text-[#8c8c96] mt-1">
+                  {totalLoaded} loaded · {animeResults.length} anime · {mangaResults.length} manga
                 </p>
               </div>
 
-              {/* Filter Bar Toggle Button */}
               <button
                 type="button"
                 onClick={() => setShowFilterBar(!showFilterBar)}
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                  showFilterBar || formatFilter || statusFilter || sortBy !== 'popularity'
-                    ? 'bg-primary/20 text-primary border-primary/40'
-                    : 'bg-white/5 text-gray-300 hover:text-white border-white/10'
+                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer self-start sm:self-auto ${
+                  showFilterBar || hasActiveFilters
+                    ? 'bg-[#1f1f24] text-[#f4f4f5]'
+                    : 'bg-[#141417] text-[#b4b4bc] hover:text-[#f4f4f5]'
                 }`}
               >
                 <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                <span>Filters & Sorting</span>
-                {(formatFilter || statusFilter || sortBy !== 'popularity') && (
-                  <span className="w-2 h-2 rounded-full bg-primary" />
+                <span>Filters</span>
+                {hasActiveFilters && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      activeTab === 'manga' ? 'bg-[#a78bfa]' : 'bg-[#ff6b6b]'
+                    }`}
+                  />
                 )}
               </button>
             </div>
 
-            {/* Expandable Filter / Sort Bar */}
             {showFilterBar && (
-              <div className="mb-8 p-5 rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] grid grid-cols-1 sm:grid-cols-3 gap-4 animate-fade-in">
-                {/* Sort Option */}
+              <div className="mb-8 grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                    Sort By
+                  <label
+                    htmlFor="search-sort"
+                    className="block text-xs text-[#8c8c96] mb-1.5"
+                  >
+                    Sort by
                   </label>
                   <select
+                    id="search-sort"
                     value={sortBy}
                     onChange={(e) => handleSortChange(e.target.value)}
-                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
-                      activeTab === 'manga'
-                        ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
-                        : 'focus:border-primary/60 focus:ring-primary/25'
-                    }`}
+                    className="w-full bg-[#141417] border border-white/[0.08] text-[#f4f4f5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-white/25 transition-colors cursor-pointer"
                   >
-                    <option value="relevance">Best Match ✨</option>
-                    <option value="popularity">Most Popular 🔥</option>
-                    <option value="score">Highest Rated ★</option>
-                    <option value="start_date">Newest Release 📅</option>
-                    <option value="title">Title A-Z 🔤</option>
+                    <option value="relevance" className="bg-[#141417]">Best match</option>
+                    <option value="popularity" className="bg-[#141417]">Most popular</option>
+                    <option value="score" className="bg-[#141417]">Highest rated</option>
+                    <option value="start_date" className="bg-[#141417]">Newest release</option>
+                    <option value="title" className="bg-[#141417]">Title A–Z</option>
                   </select>
                 </div>
 
-                {/* Format Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
+                  <label
+                    htmlFor="search-format"
+                    className="block text-xs text-[#8c8c96] mb-1.5"
+                  >
                     Format
                   </label>
                   <select
+                    id="search-format"
                     value={formatFilter}
                     onChange={(e) => setFormatFilter(e.target.value)}
-                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
-                      activeTab === 'manga'
-                        ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
-                        : 'focus:border-primary/60 focus:ring-primary/25'
-                    }`}
+                    className="w-full bg-[#141417] border border-white/[0.08] text-[#f4f4f5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-white/25 transition-colors cursor-pointer"
                   >
-                    <option value="">All Formats</option>
+                    <option value="" className="bg-[#141417]">All formats</option>
                     {activeTab === 'anime' ? (
                       <>
-                        <option value="tv">TV Series</option>
-                        <option value="movie">Movie</option>
-                        <option value="ova">OVA</option>
-                        <option value="special">Special</option>
+                        <option value="tv" className="bg-[#141417]">TV series</option>
+                        <option value="movie" className="bg-[#141417]">Movie</option>
+                        <option value="ova" className="bg-[#141417]">OVA</option>
+                        <option value="special" className="bg-[#141417]">Special</option>
                       </>
                     ) : (
                       <>
-                        <option value="manga">Manga</option>
-                        <option value="novel">Light Novel</option>
-                        <option value="manhwa">Manhwa</option>
+                        <option value="manga" className="bg-[#141417]">Manga</option>
+                        <option value="novel" className="bg-[#141417]">Light novel</option>
+                        <option value="manhwa" className="bg-[#141417]">Manhwa</option>
                       </>
                     )}
                   </select>
                 </div>
 
-                {/* Status Filter */}
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-1.5">
-                    Release Status
+                  <label
+                    htmlFor="search-status"
+                    className="block text-xs text-[#8c8c96] mb-1.5"
+                  >
+                    Status
                   </label>
                   <select
+                    id="search-status"
                     value={statusFilter}
                     onChange={(e) => handleStatusChange(e.target.value)}
-                    className={`w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:ring-2 transition-all cursor-pointer ${
-                      activeTab === 'manga'
-                        ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
-                        : 'focus:border-primary/60 focus:ring-primary/25'
-                    }`}
+                    className="w-full bg-[#141417] border border-white/[0.08] text-[#f4f4f5] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-white/25 transition-colors cursor-pointer"
                   >
-                    <option value="">All Statuses</option>
-                    <option value="airing">Airing / Publishing</option>
-                    <option value="complete">Completed</option>
+                    <option value="" className="bg-[#141417]">All statuses</option>
+                    <option value="airing" className="bg-[#141417]">Airing / publishing</option>
+                    <option value="complete" className="bg-[#141417]">Completed</option>
                   </select>
                 </div>
               </div>
             )}
 
-            {/* Media Tabs */}
-            <div className="flex gap-3 mb-8 border-b border-white/5">
+            {/* Underline tabs */}
+            <div className="flex items-center gap-6 mb-8 border-b border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => handleTabChange('anime')}
-                className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2 ${
                   activeTab === 'anime'
-                    ? 'text-primary border-primary font-bold'
-                    : 'text-gray-400 hover:text-white border-transparent'
+                    ? 'text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#d4d4d9]'
                 }`}
               >
                 <span>Anime</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-300 font-medium">
+                <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
                   {animeResults.length}
                 </span>
+                {activeTab === 'anime' && (
+                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#ff6b6b] rounded-full" />
+                )}
               </button>
+
               <button
                 type="button"
                 onClick={() => handleTabChange('manga')}
-                className={`pb-3 px-4 font-semibold text-sm transition-colors cursor-pointer flex items-center gap-2 border-b-2 ${
+                className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-2 ${
                   activeTab === 'manga'
-                    ? 'text-purple-400 border-purple-500 font-bold'
-                    : 'text-gray-400 hover:text-white border-transparent'
+                    ? 'text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#d4d4d9]'
                 }`}
               >
                 <span>Manga</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-white/10 text-gray-300 font-medium">
+                <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
                   {mangaResults.length}
                 </span>
+                {activeTab === 'manga' && (
+                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#a78bfa] rounded-full" />
+                )}
               </button>
             </div>
 
-            {/* Loading Indicator */}
             {initialLoading ? (
               <div className="py-20 flex justify-center">
                 <Loader />
               </div>
             ) : (
               <>
-                {/* Anime Tab Content */}
                 {activeTab === 'anime' && (
                   <div>
                     <AnimeGrid anime={animeResults} columns={5} type="anime" />
 
-                    {/* Load More Anime */}
                     {animeHasNextPage && (
-                      <div className="mt-10 text-center">
+                      <div className="mt-12 text-center">
                         <button
                           type="button"
                           onClick={handleLoadMoreAnime}
                           disabled={loadingAnimeMore}
-                          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-medium text-sm transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           {loadingAnimeMore ? (
                             <>
-                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                              <span>Fetching next page...</span>
+                              <span className="w-4 h-4 border-2 border-[#0d0d0f] border-t-transparent rounded-full animate-spin" />
+                              <span>Loading…</span>
                             </>
                           ) : (
-                            <span>Load More Anime</span>
+                            <span>Load more anime</span>
                           )}
                         </button>
                       </div>
                     )}
 
                     {!animeHasNextPage && animeResults.length > 0 && (
-                      <p className="mt-10 text-center text-xs text-gray-400">
-                        You've reached the end of anime results for "{query}".
+                      <p className="mt-12 text-center text-xs text-[#8c8c96]">
+                        End of anime results for &ldquo;{query}&rdquo;
                       </p>
                     )}
                   </div>
                 )}
 
-                {/* Manga Tab Content */}
                 {activeTab === 'manga' && (
                   <div>
                     <AnimeGrid anime={mangaResults} columns={5} type="manga" />
 
-                    {/* Load More Manga */}
                     {mangaHasNextPage && (
-                      <div className="mt-10 text-center">
+                      <div className="mt-12 text-center">
                         <button
                           type="button"
                           onClick={handleLoadMoreManga}
                           disabled={loadingMangaMore}
-                          className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-bold text-sm shadow-lg hover:shadow-purple-500/30 hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-medium text-sm transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           {loadingMangaMore ? (
                             <>
-                              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                              <span>Fetching next page...</span>
+                              <span className="w-4 h-4 border-2 border-[#0d0d0f] border-t-transparent rounded-full animate-spin" />
+                              <span>Loading…</span>
                             </>
                           ) : (
-                            <span>Load More Manga</span>
+                            <span>Load more manga</span>
                           )}
                         </button>
                       </div>
                     )}
 
                     {!mangaHasNextPage && mangaResults.length > 0 && (
-                      <p className="mt-10 text-center text-xs text-gray-400">
-                        You've reached the end of manga results for "{query}".
+                      <p className="mt-12 text-center text-xs text-[#8c8c96]">
+                        End of manga results for &ldquo;{query}&rdquo;
                       </p>
                     )}
                   </div>
