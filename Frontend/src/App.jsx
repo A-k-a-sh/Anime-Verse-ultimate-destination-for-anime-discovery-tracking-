@@ -49,11 +49,12 @@ const NotFound = lazy(() => import('./pages/NotFound'));
 function AppLayout() {
   const location = useLocation();
   const isReader = location.pathname.startsWith('/read');
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
 
   return (
     <div className="min-h-screen bg-dark-100 flex flex-col">
-      {!isReader && <Navbar />}
-      <main className={`flex-1 ${isReader ? 'pt-0' : 'pt-20 sm:pt-24'}`}>
+      {!isReader && !isAuthPage && <Navbar />}
+      <main className={`flex-1 ${isReader || isAuthPage ? 'pt-0' : 'pt-20 sm:pt-24'}`}>
         <Suspense fallback={<Loader fullScreen />}>
           <Routes>
           {/* Public Routes */}
@@ -167,7 +168,7 @@ function AppLayout() {
           </Routes>
         </Suspense>
       </main>
-      {!isReader && <Footer />}
+      {!isReader && !isAuthPage && <Footer />}
     </div>
   );
 }
