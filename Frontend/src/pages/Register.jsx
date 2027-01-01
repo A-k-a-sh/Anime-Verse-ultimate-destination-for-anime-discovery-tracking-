@@ -66,9 +66,30 @@ const Register = () => {
     'w-full h-11 bg-[#19191d] rounded-lg px-4 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors';
 
   return (
-    <div className="relative min-h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[45%_55%] overflow-hidden">
-      {/* Left 45%: Open Form Canvas */}
-      <div className="relative z-10 flex flex-col justify-between min-h-screen lg:min-h-0 px-6 sm:px-12 lg:px-14 xl:px-20 py-10">
+    <div className="relative min-h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
+      {/* Left 60%: Seamless Tokyo Twilight Artwork */}
+      <div className="hidden lg:block relative min-h-screen overflow-hidden bg-[#0d0d0f]">
+        <img
+          src={authArtwork}
+          alt="Painted Tokyo rooftop skyline at twilight"
+          className="absolute inset-0 w-full h-full object-cover object-right"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-l from-[#0d0d0f] via-[#0d0d0f]/55 via-[22%] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0f]/55 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d0d0f]/80 to-transparent"
+        />
+      </div>
+
+      {/* Right 40%: Open Form Canvas */}
+      <div className="relative z-10 flex flex-col justify-between min-h-screen lg:min-h-0 px-6 sm:px-12 lg:px-12 xl:px-16 py-10">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <Link
@@ -195,27 +216,6 @@ const Register = () => {
         <p className="text-xs text-[#6e6e77]">
           Anime &amp; manga tracking, streaming, and reading.
         </p>
-      </div>
-
-      {/* Right 55%: Seamless Tokyo Twilight Artwork */}
-      <div className="hidden lg:block relative min-h-screen overflow-hidden bg-[#0d0d0f]">
-        <img
-          src={authArtwork}
-          alt="Painted Tokyo rooftop skyline at twilight"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-r from-[#0d0d0f] via-[#0d0d0f]/55 via-[22%] to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0f]/55 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d0d0f]/80 to-transparent"
-        />
       </div>
     </div>
   );
