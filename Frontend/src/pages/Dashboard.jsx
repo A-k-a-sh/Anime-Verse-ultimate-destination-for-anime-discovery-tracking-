@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react';
-import { useAuth } from '../context/AuthContext';
+import { Link } from 'react-router-dom';
 import { watchlistService } from '../services/watchlistService';
 import { animeService } from '../services/animeService';
 import AnimeCard from '../components/AnimeCard';
 import Carousel from '../components/Carousel';
-import SectionHeader from '../components/SectionHeader';
 import Loader from '../components/Loader';
 import StatsCharts from '../components/StatsCharts';
-import { Link } from 'react-router-dom';
+import { FilmIcon } from '@heroicons/react/24/outline';
 
 const Dashboard = () => {
-  const { user } = useAuth();
   const [recentlyWatched, setRecentlyWatched] = useState([]);
   const [continueWatching, setContinueWatching] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
@@ -65,120 +63,159 @@ const Dashboard = () => {
 
   if (loading) return <Loader fullScreen />;
 
-  return (
-    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
-      {/* Ambient Neon Glow */}
-      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-32 right-1/4 w-96 h-96 bg-secondary/10 rounded-full blur-[140px] pointer-events-none" />
+  const statItems = [
+    { label: 'Completed', value: stats?.completed || 0 },
+    { label: 'Watching', value: stats?.watching || 0 },
+    { label: 'Plan to watch', value: stats?.planToWatch || 0 },
+    {
+      label: 'Average rating',
+      value: stats?.averageRating > 0 ? parseFloat(stats.averageRating).toFixed(1) : '—',
+    },
+  ];
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Welcome Header */}
-        <div className="mb-10 bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-2xl p-6 sm:p-8 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] relative overflow-hidden">
-          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
-                Welcome back, <span className="text-gradient">{user?.username}</span>!
-              </h1>
-              <p className="text-gray-400 text-sm">Here&apos;s what&apos;s happening with your anime</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <Link
-                to="/lists"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200"
-              >
-                Custom Lists
-              </Link>
+  return (
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pt-6 sm:pt-8 pb-24">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        {/* Clean Editorial Header */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-display font-medium tracking-[-0.025em] text-[#f4f4f5]">
+              Dashboard
+            </h1>
+            <p className="text-[#8c8c96] text-sm mt-1">
+              Recent progress and library overview
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              to="/lists"
+              className="h-9 inline-flex items-center px-3.5 rounded-lg bg-[#19191d] hover:bg-[#24242a] text-[#d4d4d9] hover:text-[#f4f4f5] font-medium text-xs transition-colors"
+            >
+              Custom lists
+            </Link>
+            <Link
+              to="/watchlist"
+              className="h-9 inline-flex items-center px-4 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-xs transition-colors"
+            >
+              Watchlist
+            </Link>
+          </div>
+        </header>
+
+        {/* Continue Watching — Primary Action Band */}
+        {continueWatching.length > 0 && (
+          <section>
+            <div className="flex items-baseline justify-between mb-5">
+              <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
+                Continue watching
+              </h2>
               <Link
                 to="/watchlist"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-gray-200 hover:text-white font-semibold text-sm backdrop-blur-md border border-white/10 hover:border-white/25 transition-all duration-200"
+                className="text-xs font-medium text-[#8c8c96] hover:text-[#f4f4f5] transition-colors"
               >
-                My Watchlist →
+                View all
               </Link>
             </div>
-          </div>
-        </div>
-
-        {/* Stats Overview */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-          <div className="bg-[#141728]/60 backdrop-blur-xl bg-gradient-to-br from-emerald-500/15 to-transparent border border-white/[0.12] hover:border-emerald-500/30 rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200">
-            <div className="text-3xl font-display font-black text-emerald-400 mb-1">{stats?.completed || 0}</div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Completed</p>
-          </div>
-          <div className="bg-[#141728]/60 backdrop-blur-xl bg-gradient-to-br from-primary/15 to-transparent border border-white/[0.12] hover:border-primary/30 rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200">
-            <div className="text-3xl font-display font-black text-primary mb-1">{stats?.watching || 0}</div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Watching</p>
-          </div>
-          <div className="bg-[#141728]/60 backdrop-blur-xl bg-gradient-to-br from-secondary/15 to-transparent border border-white/[0.12] hover:border-secondary/30 rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200">
-            <div className="text-3xl font-display font-black text-secondary mb-1">{stats?.planToWatch || 0}</div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Plan to Watch</p>
-          </div>
-          <div className="bg-[#141728]/60 backdrop-blur-xl bg-gradient-to-br from-amber-500/15 to-transparent border border-white/[0.12] hover:border-amber-500/30 rounded-2xl p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200">
-            <div className="text-3xl font-display font-black text-amber-400 mb-1">
-              {stats?.averageRating > 0 ? stats.averageRating : 'N/A'}
-            </div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Avg Rating</p>
-          </div>
-        </div>
-
-        {/* Stats Charts */}
-        <StatsCharts stats={stats} />
-
-        {/* Continue Watching */}
-        {continueWatching.length > 0 && (
-          <section className="mb-12">
-            <SectionHeader
-              title="Continue Watching"
-              subtitle="Pick up where you left off"
-              linkTo="/watchlist"
-              linkText="View Watchlist"
-            />
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
               {continueWatching.slice(0, 5).map((item) => {
-                const isMangaItem = Boolean(item.anime?.isManga || item.isManga);
+                const media = item.anime || {};
+                const isMangaItem = Boolean(media.isManga || item.isManga);
+                const malId = media.malId || item.malId;
+                const watched = item.episodesWatched || 0;
+                const total = media.episodes || 0;
+                const nextNum = Math.max(1, watched + 1);
+                const pct = total > 0 ? Math.min((watched / total) * 100, 100) : 0;
+
                 return (
-                <div key={item._id}>
-                  <AnimeCard
-                    anime={item.anime}
-                    type={isMangaItem ? 'manga' : 'anime'}
-                  />
-                  <div className="mt-2.5 bg-white/[0.04] backdrop-blur-sm border border-white/[0.11] rounded-xl p-2.5">
-                    <div className="flex items-center justify-between text-[11px] font-medium text-gray-400 mb-1.5">
-                      <span>{isMangaItem ? 'Chapter' : 'Episode'} {item.episodesWatched || 0}</span>
-                      <span className="text-gray-300">{item.anime?.episodes || '?'}</span>
+                  <Link
+                    key={item._id}
+                    to={isMangaItem ? `/read/${malId}/${nextNum}` : `/watch/${malId}/${nextNum}`}
+                    className="group flex flex-col"
+                  >
+                    <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-[#16161a]">
+                      <img
+                        src={media.imageUrl || 'https://via.placeholder.com/300x450'}
+                        alt={media.title || 'Title'}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 h-1 bg-white/15">
+                        <div
+                          className="h-full"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: isMangaItem ? '#a78bfa' : '#ff6b6b',
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="w-full bg-white/10 rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className={`h-1.5 rounded-full transition-all duration-300 ${
-                          isMangaItem
-                            ? 'bg-gradient-to-r from-purple-500 to-purple-400'
-                            : 'bg-gradient-to-r from-primary to-secondary'
-                        }`}
-                        style={{
-                          width: `${
-                            item.anime?.episodes > 0
-                              ? Math.min(((item.episodesWatched || 0) / item.anime.episodes) * 100, 100)
-                              : 0
-                          }%`,
-                        }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
+
+                    <p
+                      className={`mt-2.5 text-sm font-medium text-[#f4f4f5] truncate transition-colors ${
+                        isMangaItem ? 'group-hover:text-[#a78bfa]' : 'group-hover:text-[#ff6b6b]'
+                      }`}
+                    >
+                      {media.title || 'Unknown Title'}
+                    </p>
+                    <p className="text-xs text-[#8c8c96] font-mono tabular-nums mt-0.5">
+                      {isMangaItem ? `Ch ${watched}` : `Ep ${watched}`}
+                      {total > 0 ? ` / ${total}` : ''}
+                    </p>
+                  </Link>
                 );
               })}
             </div>
           </section>
         )}
 
+        {/* Empty State */}
+        {continueWatching.length === 0 && recentlyWatched.length === 0 && (
+          <div className="text-center py-20 px-6">
+            <FilmIcon className="w-8 h-8 text-[#52525b] mx-auto mb-3" />
+            <h3 className="text-xl font-display font-medium text-[#f4f4f5] mb-1.5">
+              Your dashboard is empty
+            </h3>
+            <p className="text-[#8c8c96] text-sm mb-6 max-w-md mx-auto">
+              Start watching anime or reading manga to see your progress and stats here.
+            </p>
+            <Link
+              to="/browse"
+              className="h-10 inline-flex items-center px-5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-sm transition-colors"
+            >
+              Explore anime
+            </Link>
+          </div>
+        )}
+
+        {/* Open Stats Row */}
+        <section className="grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-8">
+          {statItems.map((item) => (
+            <div key={item.label}>
+              <p className="text-xs text-[#8c8c96] mb-1">{item.label}</p>
+              <p className="text-3xl font-display font-medium text-[#f4f4f5] tabular-nums leading-none">
+                {item.value}
+              </p>
+            </div>
+          ))}
+        </section>
+
+        {/* Charts */}
+        <StatsCharts stats={stats} />
+
         {/* Recently Completed */}
         {recentlyWatched.length > 0 && (
-          <section className="mb-12">
-            <SectionHeader
-              title="Recently Completed"
-              subtitle="Your finished anime"
-            />
+          <section>
+            <div className="flex items-baseline justify-between mb-5">
+              <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
+                Recently completed
+              </h2>
+              <Link
+                to="/watchlist?tab=completed"
+                className="text-xs font-medium text-[#8c8c96] hover:text-[#f4f4f5] transition-colors"
+              >
+                View all
+              </Link>
+            </div>
             <Carousel
               items={recentlyWatched}
               slidesToShow={5}
@@ -192,31 +229,20 @@ const Dashboard = () => {
           </section>
         )}
 
-
-
-        {/* Empty State */}
-        {continueWatching.length === 0 && recentlyWatched.length === 0 && (
-          <div className="bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-3xl text-center py-16 px-6 mb-12 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-            <div className="text-6xl mb-4">🍿</div>
-            <h3 className="text-2xl font-display font-bold text-white mb-2">Your Dashboard is Empty</h3>
-            <p className="text-gray-400 text-sm mb-6 max-w-md mx-auto">Start watching anime to see your activity, progress, and stats here</p>
-            <Link
-              to="/browse"
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-6 py-3 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all duration-200"
-            >
-              Explore Anime
-            </Link>
-          </div>
-        )}
-
         {/* Recommendations */}
         {recommendations.length > 0 && (
           <section>
-            <SectionHeader
-              title="Recommended for You"
-              subtitle="Based on your preferences"
-              linkTo="/browse"
-            />
+            <div className="flex items-baseline justify-between mb-5">
+              <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
+                Top anime
+              </h2>
+              <Link
+                to="/browse"
+                className="text-xs font-medium text-[#8c8c96] hover:text-[#f4f4f5] transition-colors"
+              >
+                Browse all
+              </Link>
+            </div>
             <Carousel
               items={recommendations}
               slidesToShow={5}
@@ -224,8 +250,6 @@ const Dashboard = () => {
             />
           </section>
         )}
-
-
       </div>
     </div>
   );
