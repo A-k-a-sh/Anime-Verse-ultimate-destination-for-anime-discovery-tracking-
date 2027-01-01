@@ -14,11 +14,8 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 
-const CARD_CLASS =
-  'bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]';
-
 const INPUT_CLASS =
-  'w-full bg-[#121524]/60 border border-white/[0.12] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all';
+  'w-full bg-[#141417] border border-white/[0.08] text-[#f4f4f5] placeholder-[#8c8c96] rounded-lg px-3.5 py-2.5 text-sm focus:outline-none focus:border-white/25 transition-colors';
 
 const getImageUrl = (entry) =>
   entry?.imageUrl ||
@@ -104,7 +101,7 @@ const ListEditor = () => {
 
       if (res?.success === false) {
         setSearchResults([]);
-        setSearchError(res.error || res.message || `Failed to search ${type}. Please try again.`);
+        setSearchError(res.error || res.message || `Failed to search ${type}.`);
       } else {
         setSearchResults(Array.isArray(res?.data) ? res.data : []);
       }
@@ -130,16 +127,7 @@ const ListEditor = () => {
     }
 
     const q = searchTerm.trim();
-    if (!q) {
-      searchRequestIdRef.current += 1;
-      setSearchResults([]);
-      setSearchError('');
-      setHasSearched(false);
-      setSearching(false);
-      return;
-    }
-
-    if (q.length < 2) {
+    if (!q || q.length < 2) {
       searchRequestIdRef.current += 1;
       setSearchResults([]);
       setSearchError('');
@@ -185,7 +173,9 @@ const ListEditor = () => {
 
     const isManga =
       forceIsManga !== undefined ? Boolean(forceIsManga) : Boolean(entry?.isManga);
-    const exists = items.some((i) => i.malId === malId && Boolean(i.isManga) === isManga);
+    const exists = items.some(
+      (i) => i.malId === malId && Boolean(i.isManga) === isManga
+    );
     if (exists) return;
 
     if (items.length >= 100) {
@@ -279,123 +269,132 @@ const ListEditor = () => {
   if (loading) return <Loader fullScreen />;
 
   return (
-    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
-      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-32 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0d0d0f] pt-6 sm:pt-8 pb-24">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Link
           to={isEditing ? `/lists/${id}` : '/lists'}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-gray-400 hover:text-white mb-6 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm text-[#8c8c96] hover:text-[#f4f4f5] mb-6 transition-colors"
         >
           <ArrowLeftIcon className="w-4 h-4" />
-          {isEditing ? 'Back to List' : 'Back to Lists'}
+          <span>{isEditing ? 'Back to list' : 'Back to lists'}</span>
         </Link>
 
-        <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-8">
-          {isEditing ? 'Edit Custom List' : 'Create Custom List'}
+        <h1 className="text-3xl font-semibold tracking-tight text-[#f4f4f5] mb-8">
+          {isEditing ? 'Edit list' : 'Create list'}
         </h1>
 
         {error && (
-          <div className="mb-6 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+          <div className="mb-6 px-4 py-3 rounded-lg bg-[#19191d] border border-[#ff6b6b]/30 text-[#f4f4f5] text-sm">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Metadata Card */}
-          <div className={`${CARD_CLASS} p-6 sm:p-8 space-y-5`}>
+        <form onSubmit={handleSubmit} className="space-y-10">
+          {/* Metadata */}
+          <section className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-                List Title *
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="list-title" className="text-xs text-[#8c8c96]">
+                  Title
+                </label>
+                <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
+                  {title.length}/100
+                </span>
+              </div>
               <input
+                id="list-title"
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={100}
-                placeholder="e.g., My Top 10 Sci-Fi Masterpieces"
+                placeholder="Top 10 sci-fi anime"
                 className={INPUT_CLASS}
                 required
               />
-              <p className="text-[11px] text-gray-500 mt-1 text-right">{title.length}/100</p>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">
-                Description
-              </label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label htmlFor="list-description" className="text-xs text-[#8c8c96]">
+                  Description (optional)
+                </label>
+                <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
+                  {description.length}/1000
+                </span>
+              </div>
               <textarea
+                id="list-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 maxLength={1000}
                 rows={3}
-                placeholder="Tell others what makes this collection special..."
+                placeholder="What connects the titles in this list?"
                 className={`${INPUT_CLASS} resize-none`}
               />
-              <p className="text-[11px] text-gray-500 mt-1 text-right">{description.length}/1000</p>
             </div>
 
-            <div className="flex flex-wrap gap-6 pt-2">
-              <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+            <div className="flex flex-wrap gap-6 pt-1">
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={isPublic}
                   onChange={(e) => setIsPublic(e.target.checked)}
-                  className="w-4 h-4 rounded accent-primary"
+                  className="w-4 h-4 rounded accent-[#ff6b6b]"
                 />
-                <span className="text-sm font-medium text-gray-200">
-                  Public list (visible in community feed)
-                </span>
+                <span className="text-sm text-[#d4d4d9]">Public list</span>
               </label>
 
-              <label className="inline-flex items-center gap-3 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2.5 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={isRanked}
                   onChange={(e) => setIsRanked(e.target.checked)}
-                  className="w-4 h-4 rounded accent-primary"
+                  className="w-4 h-4 rounded accent-[#ff6b6b]"
                 />
-                <span className="text-sm font-medium text-gray-200">
-                  Ranked list (#1, #2, #3...)
-                </span>
+                <span className="text-sm text-[#d4d4d9]">Ranked order (#1, #2, #3)</span>
               </label>
             </div>
-          </div>
+          </section>
 
-          {/* Search & Add Anime / Manga */}
-          <div className={`${CARD_CLASS} p-6 sm:p-8`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-lg font-display font-bold text-white">Add Titles</h2>
-              <div className="inline-flex rounded-xl bg-[#121524]/80 border border-white/[0.1] p-1">
+          {/* Search & add titles */}
+          <section className="pt-8 border-t border-white/[0.08]">
+            <div className="flex flex-wrap items-end justify-between gap-4 mb-5">
+              <h2 className="text-lg font-medium text-[#f4f4f5]">Add titles</h2>
+              <div className="flex items-center gap-5 border-b border-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => handleSearchTypeChange('anime')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`relative pb-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     searchType === 'anime'
-                      ? 'bg-primary/20 border border-primary/40 text-primary shadow-sm'
-                      : 'text-gray-400 hover:text-white border border-transparent'
+                      ? 'text-[#f4f4f5]'
+                      : 'text-[#8c8c96] hover:text-[#d4d4d9]'
                   }`}
                 >
                   Anime
+                  {searchType === 'anime' && (
+                    <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#ff6b6b] rounded-full" />
+                  )}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleSearchTypeChange('manga')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  className={`relative pb-1.5 text-xs font-medium transition-colors cursor-pointer ${
                     searchType === 'manga'
-                      ? 'bg-purple-500/20 border border-purple-500/40 text-purple-300 shadow-sm'
-                      : 'text-gray-400 hover:text-white border border-transparent'
+                      ? 'text-[#f4f4f5]'
+                      : 'text-[#8c8c96] hover:text-[#d4d4d9]'
                   }`}
                 >
                   Manga
+                  {searchType === 'manga' && (
+                    <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#a78bfa] rounded-full" />
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 mb-5">
+            <div className="flex flex-col sm:flex-row gap-2.5 mb-5">
               <div className="relative flex-1">
-                <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <MagnifyingGlassIcon className="w-4 h-4 text-[#8c8c96] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchTerm}
@@ -406,7 +405,7 @@ const ListEditor = () => {
                       handleSearch(e);
                     }
                   }}
-                  placeholder={`Search ${searchType} to add...`}
+                  placeholder={`Search ${searchType} to add`}
                   className={`${INPUT_CLASS} pl-10 pr-9`}
                 />
                 {searchTerm && (
@@ -414,7 +413,7 @@ const ListEditor = () => {
                     type="button"
                     onClick={() => setSearchTerm('')}
                     aria-label="Clear search"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-white transition-colors"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
                   >
                     <XMarkIcon className="w-4 h-4" />
                   </button>
@@ -424,27 +423,25 @@ const ListEditor = () => {
                 type="button"
                 onClick={handleSearch}
                 disabled={searching || !searchTerm.trim()}
-                className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-sm font-semibold text-white transition-all disabled:opacity-50 shrink-0"
+                className="px-4 py-2.5 rounded-lg bg-[#19191d] hover:bg-[#232329] text-sm font-medium text-[#f4f4f5] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
               >
-                {searching ? 'Searching...' : 'Search'}
+                {searching ? 'Searching…' : 'Search'}
               </button>
             </div>
 
             {searching && (
-              <div className="flex items-center justify-center gap-2.5 py-6 text-sm text-gray-400">
-                <div className="w-4 h-4 border-2 border-primary/40 border-t-primary rounded-full animate-spin" />
-                <span>Searching {searchType}...</span>
+              <div className="flex items-center justify-center gap-2 py-6 text-sm text-[#8c8c96]">
+                <span className="w-4 h-4 border-2 border-white/15 border-t-[#f4f4f5] rounded-full animate-spin" />
+                <span>Searching {searchType}…</span>
               </div>
             )}
 
             {!searching && searchError && (
-              <div className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
-                {searchError}
-              </div>
+              <p className="text-sm text-[#ff6b6b] py-2">{searchError}</p>
             )}
 
             {!searching && !searchError && hasSearched && searchResults.length === 0 && (
-              <p className="text-sm text-gray-400 py-6 text-center">
+              <p className="text-sm text-[#8c8c96] py-6 text-center">
                 No {searchType} found for &ldquo;{searchTerm.trim()}&rdquo;.
               </p>
             )}
@@ -459,22 +456,27 @@ const ListEditor = () => {
                     (i) => i.malId === malId && Boolean(i.isManga) === entryIsManga
                   );
                   const img = getImageUrl(entry);
-                  const displayTitle = entry.title || entry.titleEnglish || entry.title_english;
+                  const displayTitle =
+                    entry.title || entry.titleEnglish || entry.title_english;
                   return (
                     <div
                       key={`${searchType}-${malId}`}
-                      className="flex items-center gap-3 p-2.5 rounded-xl bg-[#121524]/60 border border-white/[0.08]"
+                      className="flex items-center gap-3 p-2.5 rounded-lg bg-[#141417]"
                     >
-                      <div className="w-10 h-14 rounded-lg overflow-hidden bg-dark-300 shrink-0">
+                      <div className="w-10 h-14 rounded overflow-hidden bg-[#19191d] shrink-0">
                         {img && (
-                          <img src={img} alt={displayTitle} className="w-full h-full object-cover" />
+                          <img
+                            src={img}
+                            alt={displayTitle}
+                            className="w-full h-full object-cover"
+                          />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-white truncate">
+                        <p className="text-sm font-medium text-[#f4f4f5] truncate">
                           {displayTitle}
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-[#8c8c96] tabular-nums">
                           {entry.year || entry.type || (entryIsManga ? 'Manga' : 'Anime')}
                         </p>
                       </div>
@@ -482,13 +484,15 @@ const ListEditor = () => {
                         type="button"
                         onClick={() => handleAddItem(entry, entryIsManga)}
                         disabled={isAdded}
-                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all shrink-0 ${
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-medium transition-colors shrink-0 ${
                           isAdded
-                            ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 cursor-default'
-                            : 'bg-primary/15 hover:bg-primary/25 border border-primary/35 text-primary'
+                            ? 'text-[#6ee7b7] cursor-default'
+                            : 'bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] cursor-pointer'
                         }`}
                       >
-                        {isAdded ? 'Added' : (
+                        {isAdded ? (
+                          'Added'
+                        ) : (
                           <>
                             <PlusIcon className="w-3.5 h-3.5" /> Add
                           </>
@@ -499,32 +503,33 @@ const ListEditor = () => {
                 })}
               </div>
             )}
-          </div>
+          </section>
 
-          {/* Current Items */}
-          <div className={`${CARD_CLASS} p-6 sm:p-8`}>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-display font-bold text-white">
-                List Items ({items.length}/100)
-              </h2>
+          {/* Items list */}
+          <section className="pt-8 border-t border-white/[0.08]">
+            <div className="flex items-baseline justify-between mb-4">
+              <h2 className="text-lg font-medium text-[#f4f4f5]">Items</h2>
+              <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
+                {items.length}/100
+              </span>
             </div>
 
             {items.length === 0 ? (
-              <p className="text-sm text-gray-400 py-8 text-center">
-                No titles added yet. Use the search bar above to add anime or manga to this list.
+              <p className="text-sm text-[#8c8c96] py-8 text-center">
+                No titles added yet. Search above to start building your list.
               </p>
             ) : (
-              <div className="space-y-3">
+              <div className="divide-y divide-white/[0.06]">
                 {items.map((item, idx) => (
                   <div
                     key={`${item.isManga ? 'm' : 'a'}-${item.malId}-${idx}`}
-                    className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-xl bg-[#121524]/60 border border-white/[0.08]"
+                    className="py-4 flex flex-col sm:flex-row gap-3"
                   >
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="w-7 text-center text-sm font-display font-bold text-gray-400">
-                        {isRanked ? `#${idx + 1}` : idx + 1}
+                      <span className="w-7 text-right text-xs font-mono tabular-nums text-[#8c8c96]">
+                        {String(idx + 1).padStart(2, '0')}
                       </span>
-                      <div className="w-12 h-16 rounded-lg overflow-hidden bg-dark-300 shrink-0">
+                      <div className="w-11 h-16 rounded overflow-hidden bg-[#19191d] shrink-0">
                         {item.imageUrl && (
                           <img
                             src={item.imageUrl}
@@ -538,15 +543,14 @@ const ListEditor = () => {
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${
-                            item.isManga
-                              ? 'bg-purple-500/15 border-purple-500/30 text-purple-300'
-                              : 'bg-primary/15 border-primary/30 text-primary'
+                          className={`text-xs font-medium ${
+                            item.isManga ? 'text-[#a78bfa]' : 'text-[#8c8c96]'
                           }`}
                         >
                           {item.isManga ? 'Manga' : 'Anime'}
                         </span>
-                        <span className="text-sm font-semibold text-white truncate">
+                        <span className="text-[#5a5a63]">·</span>
+                        <span className="text-sm font-medium text-[#f4f4f5] truncate">
                           {item.title}
                         </span>
                       </div>
@@ -555,59 +559,59 @@ const ListEditor = () => {
                         value={item.note || ''}
                         onChange={(e) => handleNoteChange(idx, e.target.value)}
                         maxLength={500}
-                        placeholder="Optional note about why this title is on the list..."
-                        className="w-full bg-[#0C0E18]/70 border border-white/[0.08] text-gray-200 placeholder-gray-500 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-primary transition-all"
+                        placeholder="Optional note"
+                        className="w-full bg-[#141417] border border-white/[0.08] text-[#d4d4d9] placeholder-[#8c8c96] rounded-md px-3 py-1.5 text-xs focus:outline-none focus:border-white/25 transition-colors"
                       />
                     </div>
 
-                    <div className="flex sm:flex-col items-center justify-end gap-1.5 shrink-0">
+                    <div className="flex sm:flex-col items-center justify-end gap-1 shrink-0">
                       <button
                         type="button"
                         onClick={() => handleMoveItem(idx, -1)}
                         disabled={idx === 0}
-                        title="Move up"
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 transition-all"
+                        aria-label="Move up"
+                        className="p-1.5 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-[#19191d] disabled:opacity-25 transition-colors cursor-pointer disabled:cursor-not-allowed"
                       >
-                        <ArrowUpIcon className="w-4 h-4" />
+                        <ArrowUpIcon className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleMoveItem(idx, 1)}
                         disabled={idx === items.length - 1}
-                        title="Move down"
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 disabled:opacity-30 transition-all"
+                        aria-label="Move down"
+                        className="p-1.5 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-[#19191d] disabled:opacity-25 transition-colors cursor-pointer disabled:cursor-not-allowed"
                       >
-                        <ArrowDownIcon className="w-4 h-4" />
+                        <ArrowDownIcon className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => handleRemoveItem(idx)}
-                        title="Remove"
-                        className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition-all"
+                        aria-label="Remove item"
+                        className="p-1.5 rounded-md text-[#8c8c96] hover:text-[#ff6b6b] hover:bg-[#19191d] transition-colors cursor-pointer"
                       >
-                        <TrashIcon className="w-4 h-4" />
+                        <TrashIcon className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
                 ))}
               </div>
             )}
-          </div>
+          </section>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/[0.08]">
             <Link
               to={isEditing ? `/lists/${id}` : '/lists'}
-              className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 transition-all"
+              className="px-4 py-2 rounded-lg text-sm font-medium text-[#b4b4bc] hover:text-[#f4f4f5] transition-colors"
             >
               Cancel
             </Link>
             <button
               type="submit"
               disabled={saving}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-white font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:hover:scale-100"
+              className="px-5 py-2 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-medium text-sm transition-colors disabled:opacity-50 cursor-pointer"
             >
-              {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create List'}
+              {saving ? 'Saving…' : isEditing ? 'Save changes' : 'Create list'}
             </button>
           </div>
         </form>
