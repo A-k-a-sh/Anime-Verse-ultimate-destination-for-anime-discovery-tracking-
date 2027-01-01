@@ -48,7 +48,7 @@ const Login = () => {
     'w-full h-11 bg-[#19191d] rounded-lg px-4 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors';
 
   return (
-    <div className="relative min-h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
+    <div className="relative min-h-screen lg:h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
       {/* Left 60%: Dynamic Rotating Anime Backdrop from DB */}
       <AuthBackdrop />
 

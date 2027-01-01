@@ -66,12 +66,12 @@ const Register = () => {
     'w-full h-11 bg-[#19191d] rounded-lg px-4 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors';
 
   return (
-    <div className="relative min-h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
+    <div className="relative min-h-screen lg:h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
       {/* Left 60%: Dynamic Rotating Anime Backdrop from DB */}
       <AuthBackdrop />
 
       {/* Right 40%: Open Form Canvas */}
-      <div className="relative z-10 flex flex-col justify-between min-h-screen lg:min-h-0 px-6 sm:px-12 lg:px-12 xl:px-16 py-10">
+      <div className="relative z-10 flex flex-col justify-between min-h-screen lg:min-h-0 px-6 sm:px-12 lg:px-12 xl:px-16 py-7">
         {/* Top Bar */}
         <div className="flex items-center justify-between">
           <Link
@@ -90,7 +90,7 @@ const Register = () => {
         </div>
 
         {/* Center Form */}
-        <div className="w-full max-w-sm mx-auto lg:mx-0 py-10">
+        <div className="w-full max-w-sm mx-auto lg:mx-0 py-4">
           <h1 className="text-3xl sm:text-[34px] font-display font-medium tracking-[-0.025em] text-[#f4f4f5] mb-2">
             Create account
           </h1>

@@ -64,16 +64,20 @@ const AuthBackdrop = () => {
         />
       ))}
 
-      {/* Soft right-edge melt into the #0d0d0f form column */}
+      {/* Soft wide multi-stop right-edge melt into the #0d0d0f form column */}
       <div
         aria-hidden="true"
-        className="absolute inset-y-0 right-0 w-48 xl:w-64 bg-gradient-to-l from-[#0d0d0f] via-[#0d0d0f]/60 to-transparent pointer-events-none"
+        className="absolute inset-y-0 right-0 w-72 xl:w-[26rem] pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(to left, #0d0d0f 0%, rgba(13,13,15,0.88) 18%, rgba(13,13,15,0.52) 45%, rgba(13,13,15,0.16) 75%, transparent 100%)',
+        }}
       />
 
-      {/* Subtle bottom scrim only for the caption legibility */}
+      {/* Stronger bottom scrim so Featured caption stays legible on bright banners */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d0d0f]/80 via-[#0d0d0f]/25 to-transparent pointer-events-none"
+        className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#0d0d0f]/95 via-[#0d0d0f]/55 to-transparent pointer-events-none"
       />
 
       {/* Quiet Featured Caption */}
@@ -81,9 +85,9 @@ const AuthBackdrop = () => {
         <div className="absolute bottom-8 left-10 right-24 z-10 flex items-end justify-between gap-4">
           <Link
             to={`/anime/${current.malId}`}
-            className="group min-w-0"
+            className="group min-w-0 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)]"
           >
-            <p className="text-[11px] text-[#b4b4bc]/85 mb-0.5">
+            <p className="text-[11px] text-[#d4d4d9] mb-0.5">
               Featured{current.year ? ` · ${current.year}` : ''}
             </p>
             <p className="text-sm font-medium text-[#f4f4f5] group-hover:text-white truncate transition-colors">
