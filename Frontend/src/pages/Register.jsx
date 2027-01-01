@@ -71,20 +71,12 @@ const Register = () => {
       <div className="hidden lg:block relative min-h-screen overflow-hidden bg-[#0d0d0f]">
         <img
           src={authArtwork}
-          alt="Painted Tokyo rooftop skyline at twilight"
-          className="absolute inset-0 w-full h-full object-cover object-right"
+          alt="Painted Tokyo skyline at twilight"
+          className="absolute inset-0 w-full h-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-l from-[#0d0d0f] via-[#0d0d0f]/55 via-[22%] to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-[#0d0d0f]/55 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[#0d0d0f]/80 to-transparent"
+          className="absolute inset-y-0 right-0 w-48 xl:w-64 bg-gradient-to-l from-[#0d0d0f] via-[#0d0d0f]/60 to-transparent"
         />
       </div>
 
