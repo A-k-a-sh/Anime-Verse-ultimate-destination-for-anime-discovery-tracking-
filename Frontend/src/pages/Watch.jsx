@@ -550,7 +550,7 @@ const Watch = () => {
 
       {/* Main Container */}
       <div
-        className={`mx-auto px-4 sm:px-6 lg:px-8 pt-20 ${
+        className={`mx-auto px-4 sm:px-6 lg:px-8 pt-2 ${
           isTheater ? 'max-w-[1680px]' : 'max-w-[1400px]'
         }`}
       >
@@ -683,7 +683,7 @@ const Watch = () => {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
               <div className="lg:col-span-8 space-y-6">
                 {/* Anime Details (Borderless Editorial) */}
-                <div className="pt-4 border-t border-white/[0.07]">
+                <div className="pt-6">
                   <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
                     <h1 className="text-2xl sm:text-3xl font-display font-medium text-[#f4f4f5] tracking-[-0.02em]">
                       {title}
@@ -893,7 +893,7 @@ const Watch = () => {
               </div>
 
               {/* Anime Meta Details (Borderless Editorial) */}
-              <div className="pt-6 border-t border-white/[0.07] space-y-3">
+              <div className="pt-8 space-y-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
                   <h1 className="text-xl sm:text-2xl font-display font-medium text-[#f4f4f5] tracking-[-0.02em]">
                     {title}

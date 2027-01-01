@@ -15,7 +15,7 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
 
   if (loading) {
     return (
-      <section className="pt-8 border-t border-white/[0.07]">
+      <section className="pt-4">
         <h3 className="text-lg font-display font-medium text-[#f4f4f5] mb-4">
           You might also like
         </h3>
@@ -50,7 +50,7 @@ const RelatedAnimeList = ({ recommendations = [], loading = false }) => {
   });
 
   return (
-    <section className="pt-8 border-t border-white/[0.07]">
+    <section className="pt-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-display font-medium text-[#f4f4f5]">
           You might also like

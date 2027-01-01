@@ -16,7 +16,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
 
   if (loading) {
     return (
-      <section className="pt-10 border-t border-white/[0.07]">
+      <section>
         <h2 className="text-xl font-display font-medium text-[#f4f4f5] mb-5">
           Seasons &amp; related
         </h2>
@@ -34,7 +34,7 @@ const RelatedSeasonsSection = ({ relations = [], type = 'anime', loading = false
   const basePath = isManga ? '/manga' : '/anime';
 
   return (
-    <section className="pt-10 border-t border-white/[0.07]">
+    <section>
       <div className="flex items-baseline justify-between mb-5">
         <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
           Seasons &amp; related

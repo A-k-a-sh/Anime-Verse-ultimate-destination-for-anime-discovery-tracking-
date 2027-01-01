@@ -156,7 +156,7 @@ const MangaBrowse = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pt-24 pb-20">
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pt-6 sm:pt-8 pb-20">
       <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Clean Editorial Header */}
         <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-white/[0.07]">

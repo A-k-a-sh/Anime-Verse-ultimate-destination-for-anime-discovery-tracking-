@@ -696,10 +696,10 @@ const AnimeDetails = () => {
       </header>
 
       {/* Open Editorial Main Content */}
-      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-20 space-y-12">
+      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-16">
         {/* Band 1: Synopsis + Trailer + Artwork | Information Ledger (no right-column void!) */}
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-12 items-start">
-          <div className="min-w-0 space-y-10">
+          <div className="min-w-0 space-y-12">
             {/* Next Episode Airing Line */}
             {isUpcomingAiring(anime.nextAiringEpisode) && (
               <div className="flex flex-wrap items-center justify-between gap-4 py-3.5 px-4 rounded-xl bg-white/[0.04]">
@@ -769,7 +769,7 @@ const AnimeDetails = () => {
               )}
 
               {anime.background && (
-                <div className="mt-8 pt-6 border-t border-white/[0.07]">
+                <div className="mt-8">
                   <h3 className="text-sm font-medium text-[#f4f4f5] mb-2">Background</h3>
                   <p className="text-sm text-[#b4b4bc] leading-relaxed max-w-[68ch]">
                     {anime.background}
@@ -780,7 +780,7 @@ const AnimeDetails = () => {
 
             {/* Trailer */}
             {trailerUrl && (
-              <section id="trailer" className="pt-8 border-t border-white/[0.07]">
+              <section id="trailer">
                 <h2 className="text-lg font-display font-medium text-[#f4f4f5] mb-4">
                   Trailer
                 </h2>
@@ -798,7 +798,7 @@ const AnimeDetails = () => {
 
             {/* Pictures & Artwork — sized naturally for 1–2 items vs 3+ items */}
             {pictures.length > 0 && (
-              <section className="pt-8 border-t border-white/[0.07]">
+              <section>
                 <div className="flex items-baseline justify-between mb-4">
                   <h2 className="text-lg font-display font-medium text-[#f4f4f5]">
                     Pictures &amp; artwork
@@ -813,13 +813,13 @@ const AnimeDetails = () => {
           </div>
 
           {/* Right Information Ledger — single left hairline, zero clipping */}
-          <aside className="min-w-0 lg:border-l lg:border-white/[0.07] lg:pl-8 pt-8 lg:pt-0 border-t lg:border-t-0 border-white/[0.07]">
+          <aside className="min-w-0 lg:border-l lg:border-white/[0.07] lg:pl-8 pt-4 lg:pt-0">
             <InfoSidebar anime={anime} />
           </aside>
         </div>
 
         {/* Band 2: Characters (Full Width — roomier cards so VA names breathe) */}
-        <section className="pt-10 border-t border-white/[0.07]">
+        <section>
           <div className="flex items-baseline justify-between mb-5">
             <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
               Characters
@@ -848,7 +848,7 @@ const AnimeDetails = () => {
         </section>
 
         {/* Band 3: Staff & Production (Full Width, Deduplicated, Borderless List) */}
-        <section className="pt-8 border-t border-white/[0.07]">
+        <section>
           <button
             type="button"
             onClick={() => setShowStaff(!showStaff)}
@@ -914,7 +914,7 @@ const AnimeDetails = () => {
         </section>
 
         {/* Band 4: Community (Reviews & Pulses — Full Width, Open Canvas) */}
-        <section className="pt-10 border-t border-white/[0.07]">
+        <section>
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-6 border-b border-white/[0.07]">
             <div className="inline-flex items-center gap-6">
               <button
@@ -1059,7 +1059,7 @@ const AnimeDetails = () => {
         <RelatedSeasonsSection relations={relations} type="anime" loading={loadingRelations} />
 
         {/* Band 6: Recommendations (Full Width, Open Canvas) */}
-        <section className="pt-10 border-t border-white/[0.07]">
+        <section>
           <h2 className="text-xl font-display font-medium text-[#f4f4f5] mb-5">
             You might also like
           </h2>
