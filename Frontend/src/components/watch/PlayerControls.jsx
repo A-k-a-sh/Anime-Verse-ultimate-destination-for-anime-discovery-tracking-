@@ -7,11 +7,8 @@ import {
   FilmIcon,
   ArrowsPointingOutIcon,
   ArrowsPointingInIcon,
-} from '@heroicons/react/24/solid';
+} from '@heroicons/react/24/outline';
 
-/**
- * Player Navigation and Quick Action Toggles Bar
- */
 const PlayerControls = ({
   currentEpisode = 1,
   totalEpisodes = null,
@@ -43,154 +40,131 @@ const PlayerControls = ({
     ? 'Sends ?asi flag to Zoko iframe (full Auto-Skip works best on AnimeVerse Native)'
     : 'Cross-origin embed players block external auto-skip. Switch to AnimeVerse Native for guaranteed Auto-Skip.';
 
+  const toggleClass = (active) =>
+    `h-8 inline-flex items-center gap-1.5 px-2.5 rounded-lg text-xs font-medium transition-colors duration-150 ${
+      active
+        ? 'bg-[#25252b] text-[#f4f4f5]'
+        : 'text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-white/[0.05]'
+    }`;
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 px-4 bg-dark-200/90 rounded-xl border border-white/5">
-      {/* Navigation Buttons (Prev / Next) */}
-      {!isMovie && (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2">
+      {/* Prev / Next Navigation */}
+      {!isMovie ? (
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={onPrevEpisode}
             disabled={isFirst}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              isFirst
-                ? 'bg-dark-100/50 text-gray-600 cursor-not-allowed border border-white/5'
-                : 'bg-dark-100 hover:bg-dark-300 text-gray-200 hover:text-white border border-white/10 active:scale-95'
-            }`}
             title="Previous Episode (P)"
+            className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-medium transition-colors ${
+              isFirst
+                ? 'text-[#52525b] cursor-not-allowed'
+                : 'bg-[#19191d] hover:bg-[#24242a] text-[#f4f4f5]'
+            }`}
           >
-            <ChevronLeftIcon className="w-4 h-4" />
+            <ChevronLeftIcon className="w-3.5 h-3.5" />
             <span>Prev</span>
           </button>
 
-          <span className="text-xs text-gray-400 font-medium px-1">
-            Ep <strong className="text-white">{currentEpisode}</strong>
+          <span className="text-xs text-[#8c8c96] tabular-nums px-1.5">
+            Ep <span className="text-[#f4f4f5] font-medium">{currentEpisode}</span>
             {totalEpisodes ? ` / ${totalEpisodes}` : ''}
           </span>
 
           <button
+            type="button"
             onClick={onNextEpisode}
             disabled={isLast}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              isLast
-                ? 'bg-dark-100/50 text-gray-600 cursor-not-allowed border border-white/5'
-                : 'bg-dark-100 hover:bg-dark-300 text-gray-200 hover:text-white border border-white/10 active:scale-95'
-            }`}
             title="Next Episode (N)"
+            className={`h-8 inline-flex items-center gap-1 px-3 rounded-lg text-xs font-medium transition-colors ${
+              isLast
+                ? 'text-[#52525b] cursor-not-allowed'
+                : 'bg-[#19191d] hover:bg-[#24242a] text-[#f4f4f5]'
+            }`}
           >
             <span>Next</span>
-            <ChevronRightIcon className="w-4 h-4" />
+            <ChevronRightIcon className="w-3.5 h-3.5" />
           </button>
         </div>
+      ) : (
+        <span className="text-xs font-medium text-[#b4b4bc]">Feature film</span>
       )}
 
-      {isMovie && (
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1 bg-primary/20 text-primary border border-primary/30 rounded-md text-xs font-semibold">
-            Feature Film / Movie
-          </span>
-        </div>
-      )}
-
-      {/* Feature Toggles */}
-      <div className="flex flex-wrap items-center gap-2">
-        {/* Auto-Next (Series only) */}
+      {/* Quiet Feature Toggles */}
+      <div className="flex flex-wrap items-center gap-1">
         {!isMovie && (
           <button
+            type="button"
             onClick={onToggleAutoNext}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              autoNext
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
-            }`}
             title="Automatically play next episode when current finishes"
+            className={toggleClass(autoNext)}
           >
             <ForwardIcon className="w-3.5 h-3.5" />
-            <span>Auto-Next</span>
+            <span>Auto-next</span>
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                autoNext ? 'bg-emerald-400 animate-pulse' : 'bg-gray-600'
+                autoNext ? 'bg-[#4cc38a]' : 'bg-white/20'
               }`}
             />
           </button>
         )}
 
-        {/* Auto-Skip Intro/Outro */}
         <button
+          type="button"
           onClick={onToggleAutoSkip}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            autoSkip
-              ? isNativeServer
-                ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                : 'bg-purple-500/10 text-purple-300/70 border border-purple-500/20'
-              : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
-          }`}
           title={autoSkipTitle}
+          className={toggleClass(autoSkip)}
         >
-          <span>Auto-Skip</span>
+          <span>Auto-skip</span>
           {!isNativeServer && (
-            <span className="text-[10px] text-gray-400/90 font-normal">
+            <span className="text-[10px] text-[#8c8c96]">
               {isZokoServer ? '(Zoko)' : '(Native)'}
             </span>
           )}
           <span
             className={`w-1.5 h-1.5 rounded-full ${
-              autoSkip
-                ? isNativeServer
-                  ? 'bg-purple-400'
-                  : 'bg-purple-400/50'
-                : 'bg-gray-600'
+              autoSkip ? (isNativeServer ? 'bg-[#4cc38a]' : 'bg-[#8c8c96]') : 'bg-white/20'
             }`}
           />
         </button>
 
-        {/* Theater Mode */}
         <button
+          type="button"
           onClick={onToggleTheater}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            isTheater
-              ? 'bg-primary/20 text-primary border border-primary/30'
-              : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
-          }`}
           title="Theater Mode (T)"
+          className={toggleClass(isTheater)}
         >
           <TvIcon className="w-3.5 h-3.5" />
           <span>Theater</span>
         </button>
 
-        {/* Lights Off (Normal) */}
         <button
+          type="button"
           onClick={onToggleLights}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            isLightsOff && !isCinema
-              ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
-              : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
-          }`}
           title="Lights Off / On (L)"
+          className={toggleClass(isLightsOff && !isCinema)}
         >
           <LightBulbIcon className="w-3.5 h-3.5" />
           <span>Light</span>
         </button>
 
-        {/* Lights Off + Fullscreen Page (No Browser Tabs) */}
         <button
+          type="button"
           onClick={onToggleCinema}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-            isCinema
-              ? 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30'
-              : 'bg-dark-100 text-gray-400 border border-white/5 hover:text-gray-200'
-          }`}
           title="Cinema: Lights Off & Hide Browser Tabs (Esc)"
+          className={toggleClass(isCinema)}
         >
           <FilmIcon className="w-3.5 h-3.5" />
           <span>Cinema</span>
         </button>
 
-        {/* Fullscreen Button */}
         <button
+          type="button"
           onClick={onToggleFullscreen}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-dark-100 hover:bg-dark-300 text-gray-400 hover:text-white border border-white/5 transition-all"
           title={isFullscreen ? 'Exit Fullscreen (F)' : 'Fullscreen (F)'}
           aria-label={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+          className="h-8 w-8 inline-flex items-center justify-center rounded-lg text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-white/[0.05] transition-colors"
         >
           {isFullscreen ? (
             <ArrowsPointingInIcon className="w-3.5 h-3.5" />
@@ -204,4 +178,3 @@ const PlayerControls = ({
 };
 
 export default PlayerControls;
-

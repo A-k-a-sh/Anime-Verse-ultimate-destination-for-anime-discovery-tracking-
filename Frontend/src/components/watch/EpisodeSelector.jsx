@@ -46,10 +46,6 @@ const writeSavedRangeState = (malId, selectedRangeIndex, currentEpisode) => {
   }
 };
 
-/**
- * Interactive Episode Selector with Range Pagination, Search,
- * Grid/List View Modes, and Persistent Watched Status.
- */
 const EpisodeSelector = ({
   malId,
   totalEpisodes = 1,
@@ -67,13 +63,8 @@ const EpisodeSelector = ({
   const prevEpisodeRef = useRef(currentEpisode);
   const prevMalIdRef = useRef(effectiveMalId);
 
-  // Compute total count from known total or fetched episode list (never inflate from URL param)
-  const count = Math.max(
-    1,
-    totalEpisodes || episodeList.length || 1
-  );
+  const count = Math.max(1, totalEpisodes || episodeList.length || 1);
 
-  // Map of episode titles from API
   const episodeTitleMap = useMemo(() => {
     const map = new Map();
     if (Array.isArray(episodeList)) {
@@ -87,7 +78,6 @@ const EpisodeSelector = ({
     return map;
   }, [episodeList]);
 
-  // Determine active tab range index based on currentEpisode
   const initialTabIndex = Math.floor((Math.max(1, currentEpisode) - 1) / EPISODES_PER_TAB);
   const [selectedRangeIndex, setSelectedRangeIndex] = useState(() => {
     const saved = readSavedRangeState(effectiveMalId);
@@ -97,8 +87,6 @@ const EpisodeSelector = ({
     return initialTabIndex;
   });
 
-  // Restore saved index when malId changes, reset when currentEpisode actually changes,
-  // and clamp without clobbering when count updates.
   useEffect(() => {
     const maxTabIndex = Math.max(0, Math.ceil(count / EPISODES_PER_TAB) - 1);
     const computedTabIndex = Math.min(
@@ -111,7 +99,11 @@ const EpisodeSelector = ({
       prevEpisodeRef.current = currentEpisode;
       const saved = readSavedRangeState(effectiveMalId);
       if (saved && saved.currentEpisode === currentEpisode) {
-        setSelectedRangeIndex(count > EPISODES_PER_TAB ? Math.min(saved.selectedRangeIndex, maxTabIndex) : saved.selectedRangeIndex);
+        setSelectedRangeIndex(
+          count > EPISODES_PER_TAB
+            ? Math.min(saved.selectedRangeIndex, maxTabIndex)
+            : saved.selectedRangeIndex
+        );
       } else {
         setSelectedRangeIndex(computedTabIndex);
       }
@@ -135,14 +127,13 @@ const EpisodeSelector = ({
     writeSavedRangeState(effectiveMalId, index, currentEpisode);
   };
 
-  // Compute range tabs
   const rangeTabs = useMemo(() => {
     const tabs = [];
     const totalTabs = Math.ceil(count / EPISODES_PER_TAB);
     for (let i = 0; i < totalTabs; i++) {
       const start = i * EPISODES_PER_TAB + 1;
       const end = Math.min((i + 1) * EPISODES_PER_TAB, count);
-      tabs.push({ index: i, start, end, label: `${start} - ${end}` });
+      tabs.push({ index: i, start, end, label: `${start}–${end}` });
     }
     return tabs;
   }, [count]);
@@ -152,7 +143,6 @@ const EpisodeSelector = ({
     Math.max(0, rangeTabs.length - 1)
   );
 
-  // Scroll active episode into view
   useEffect(() => {
     if (activeEpisodeRef.current) {
       activeEpisodeRef.current.scrollIntoView({
@@ -163,15 +153,13 @@ const EpisodeSelector = ({
     }
   }, [currentEpisode, clampedRangeIndex, viewMode]);
 
-  // Set of watched episode numbers for fast lookup
-  const watchedSet = useMemo(() => {
-    return new Set((watchedEpisodes || []).map(Number));
-  }, [watchedEpisodes]);
+  const watchedSet = useMemo(
+    () => new Set((watchedEpisodes || []).map(Number)),
+    [watchedEpisodes]
+  );
 
-  // Current tab range
   const currentTab = rangeTabs[clampedRangeIndex] || rangeTabs[0];
 
-  // List of episodes for current view (filtered by search if present)
   const visibleEpisodes = useMemo(() => {
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
@@ -199,72 +187,75 @@ const EpisodeSelector = ({
   };
 
   return (
-    <div className="bg-dark-200/80 backdrop-blur-xl rounded-2xl p-4 border border-white/10 flex flex-col max-h-[580px] w-full shadow-lg">
+    <div className="flex flex-col max-h-[600px] w-full lg:border-l lg:border-white/[0.07] lg:pl-6">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <div className="flex items-center gap-2">
-          <h3 className="font-bold text-white text-base">Episodes</h3>
-          <span className="text-xs bg-dark-100 text-gray-400 px-2 py-0.5 rounded-full border border-white/10 font-medium">
-            {isMovie ? '1 Movie' : `${count} total`}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/[0.07]">
+        <div className="flex items-baseline gap-2">
+          <h3 className="font-medium text-[#f4f4f5] text-sm">Episodes</h3>
+          <span className="text-xs font-mono text-[#8c8c96] tabular-nums">
+            {isMovie ? 'Movie' : count}
           </span>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Grid / List View Toggle */}
           {!isMovie && (
-            <div className="flex items-center bg-dark-100 p-0.5 rounded-lg border border-white/10">
+            <div className="flex items-center bg-[#19191d] p-0.5 rounded-lg">
               <button
+                type="button"
                 onClick={() => handleToggleViewMode('grid')}
-                className={`p-1 rounded text-xs transition-colors ${
+                className={`p-1 rounded transition-colors ${
                   viewMode === 'grid'
-                    ? 'bg-primary text-white'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'bg-[#2a2a32] text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#f4f4f5]'
                 }`}
-                title="Grid View (Episode Numbers)"
+                title="Grid View"
+                aria-label="Grid view"
               >
                 <Squares2X2Icon className="w-3.5 h-3.5" />
               </button>
               <button
+                type="button"
                 onClick={() => handleToggleViewMode('list')}
-                className={`p-1 rounded text-xs transition-colors ${
+                className={`p-1 rounded transition-colors ${
                   viewMode === 'list'
-                    ? 'bg-primary text-white'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'bg-[#2a2a32] text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#f4f4f5]'
                 }`}
-                title="List View (with Episode Titles)"
+                title="List View"
+                aria-label="List view"
               >
                 <ListBulletIcon className="w-3.5 h-3.5" />
               </button>
             </div>
           )}
 
-          {/* Quick Search */}
           {!isMovie && count > 12 && (
             <div className="relative w-28 sm:w-32">
-              <MagnifyingGlassIcon className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <MagnifyingGlassIcon className="w-3.5 h-3.5 text-[#8c8c96] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search..."
+                placeholder="Filter"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-2 py-1 text-xs bg-dark-100 text-white rounded-lg border border-white/10 focus:border-primary focus:outline-none placeholder-gray-500"
+                className="w-full h-7 pl-7 pr-2 text-xs bg-[#19191d] text-[#f4f4f5] rounded-lg focus:outline-none focus:ring-1 focus:ring-white/20 placeholder-[#8c8c96]"
               />
             </div>
           )}
         </div>
       </div>
 
-      {/* Range Tabs (for series with > 50 episodes) */}
+      {/* Range Tabs */}
       {!isMovie && rangeTabs.length > 1 && !searchQuery && (
-        <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3 scrollbar-thin scrollbar-thumb-white/10 shrink-0">
+        <div className="flex gap-1.5 overflow-x-auto pb-2 mb-3 scrollbar-thin shrink-0">
           {rangeTabs.map((tab) => (
             <button
               key={tab.index}
+              type="button"
               onClick={() => handleSelectRange(tab.index)}
-              className={`px-2.5 py-1 text-xs rounded-md font-medium whitespace-nowrap transition-all ${
+              className={`px-2.5 py-1 text-xs rounded-md font-mono tabular-nums whitespace-nowrap transition-colors ${
                 clampedRangeIndex === tab.index
-                  ? 'bg-primary text-white shadow-sm'
-                  : 'bg-dark-100 text-gray-400 hover:text-white hover:bg-dark-300'
+                  ? 'bg-[#f4f4f5] text-[#0d0d0f] font-medium'
+                  : 'bg-[#19191d] text-[#8c8c96] hover:text-[#f4f4f5]'
               }`}
             >
               {tab.label}
@@ -273,19 +264,19 @@ const EpisodeSelector = ({
         </div>
       )}
 
-      {/* Episode Container */}
-      <div className="overflow-y-auto pr-1 space-y-1 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+      {/* Episode List / Grid */}
+      <div className="overflow-y-auto pr-1 scrollbar-thin">
         {isMovie ? (
           <button
+            type="button"
             onClick={() => onSelectEpisode(1)}
-            className="w-full py-4 px-3 rounded-lg bg-primary/20 border-2 border-primary text-white font-bold flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(139,92,246,0.5)]"
+            className="w-full py-3.5 px-4 rounded-lg bg-[#f4f4f5] text-[#0d0d0f] font-semibold text-sm flex items-center justify-center gap-2"
           >
-            <PlayIcon className="w-5 h-5 text-primary" />
-            <span>Play Full Movie</span>
+            <PlayIcon className="w-4 h-4" />
+            <span>Play full movie</span>
           </button>
         ) : viewMode === 'list' ? (
-          /* ================= LIST VIEW (with Titles) ================= */
-          <div className="space-y-1.5">
+          <div className="divide-y divide-white/[0.06]">
             {visibleEpisodes.map((epNum) => {
               const isCurrent = epNum === currentEpisode;
               const isWatched = watchedSet.has(epNum);
@@ -294,48 +285,34 @@ const EpisodeSelector = ({
               return (
                 <button
                   key={epNum}
+                  type="button"
                   ref={isCurrent ? activeEpisodeRef : null}
                   onClick={() => onSelectEpisode(epNum)}
-                  className={`w-full flex items-center justify-between p-2.5 rounded-lg text-xs transition-all text-left group ${
+                  className={`w-full flex items-center justify-between py-2.5 px-2.5 rounded-lg text-xs transition-colors text-left ${
                     isCurrent
-                      ? 'bg-primary/20 border-l-4 border-primary text-white shadow-sm'
+                      ? 'bg-[#1f1f24] text-[#f4f4f5]'
                       : isWatched
-                      ? 'bg-dark-100/60 text-gray-400 hover:text-gray-200 border-l-4 border-emerald-600/50 hover:bg-dark-100'
-                      : 'bg-dark-100 text-gray-300 hover:text-white hover:bg-dark-300 border-l-4 border-transparent'
+                      ? 'text-[#8c8c96] hover:text-[#d4d4d9] hover:bg-white/[0.03]'
+                      : 'text-[#d4d4d9] hover:text-[#f4f4f5] hover:bg-white/[0.04]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                  <div className="flex items-center gap-3 min-w-0 pr-2">
                     <span
-                      className={`w-6 h-6 rounded flex items-center justify-center font-bold text-[11px] shrink-0 ${
-                        isCurrent
-                          ? 'bg-primary text-white'
-                          : isWatched
-                          ? 'bg-dark-300 text-gray-400'
-                          : 'bg-dark-200 text-gray-300'
+                      className={`w-6 text-right font-mono tabular-nums shrink-0 ${
+                        isCurrent ? 'text-[#ff6b6b] font-medium' : 'text-[#8c8c96]'
                       }`}
                     >
                       {epNum}
                     </span>
-                    <span
-                      className={`truncate font-medium ${
-                        isCurrent ? 'text-white font-bold' : ''
-                      }`}
-                    >
+                    <span className={`truncate ${isCurrent ? 'font-medium' : ''}`}>
                       {epTitle}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {isCurrent && (
-                      <span className="flex items-center gap-1 text-[10px] text-primary font-bold uppercase tracking-wider bg-primary/20 px-1.5 py-0.5 rounded">
-                        <PlayIcon className="w-2.5 h-2.5 animate-pulse" />
-                        Playing
-                      </span>
-                    )}
+                    {isCurrent && <PlayIcon className="w-3 h-3 text-[#ff6b6b]" />}
                     {isWatched && !isCurrent && (
-                      <span className="text-emerald-500" title="Watched">
-                        <CheckIcon className="w-3.5 h-3.5" />
-                      </span>
+                      <CheckIcon className="w-3.5 h-3.5 text-[#4cc38a]" />
                     )}
                   </div>
                 </button>
@@ -343,8 +320,7 @@ const EpisodeSelector = ({
             })}
           </div>
         ) : (
-          /* ================= GRID VIEW (Compact Numbers) ================= */
-          <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-4 xl:grid-cols-5 gap-2">
+          <div className="grid grid-cols-5 gap-1.5">
             {visibleEpisodes.map((epNum) => {
               const isCurrent = epNum === currentEpisode;
               const isWatched = watchedSet.has(epNum);
@@ -353,31 +329,24 @@ const EpisodeSelector = ({
               return (
                 <button
                   key={epNum}
+                  type="button"
                   ref={isCurrent ? activeEpisodeRef : null}
                   onClick={() => onSelectEpisode(epNum)}
-                  className={`relative py-2.5 px-2 rounded-lg text-xs font-semibold flex flex-col items-center justify-center transition-all group ${
-                    isCurrent
-                      ? 'bg-primary/25 border-2 border-primary text-white shadow-[0_0_15px_rgba(139,92,246,0.5)] scale-[1.03]'
-                      : isWatched
-                      ? 'bg-dark-300/40 text-gray-500 hover:text-gray-300 border border-white/10 hover:border-white/20'
-                      : 'bg-dark-100 text-gray-300 hover:text-white border border-white/10 hover:border-primary/50'
-                  }`}
                   title={`Ep ${epNum}: ${epTitle}${isWatched ? ' (Watched)' : ''}`}
+                  className={`relative h-10 rounded-lg text-xs font-mono tabular-nums flex items-center justify-center transition-colors ${
+                    isCurrent
+                      ? 'bg-[#f4f4f5] text-[#0d0d0f] font-semibold'
+                      : isWatched
+                      ? 'bg-[#141417] text-[#6e6e77] hover:text-[#d4d4d9] hover:bg-[#1f1f24]'
+                      : 'bg-[#19191d] text-[#d4d4d9] hover:text-[#f4f4f5] hover:bg-[#24242a]'
+                  }`}
                 >
-                  {/* Watched Checkmark */}
                   {isWatched && !isCurrent && (
-                    <span className="absolute top-1 right-1 text-emerald-500/70">
-                      <CheckIcon className="w-3 h-3" />
-                    </span>
+                    <span
+                      className="absolute top-1.5 right-1.5 w-1 h-1 rounded-full bg-[#4cc38a]/70"
+                      aria-hidden="true"
+                    />
                   )}
-
-                  {/* Playing Indicator */}
-                  {isCurrent && (
-                    <span className="text-primary animate-pulse mb-0.5">
-                      <PlayIcon className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-
                   <span>{epNum}</span>
                 </button>
               );
@@ -386,8 +355,8 @@ const EpisodeSelector = ({
         )}
 
         {visibleEpisodes.length === 0 && (
-          <div className="text-center py-8 text-gray-500 text-xs">
-            No episode found matching &ldquo;{searchQuery}&rdquo;
+          <div className="text-center py-8 text-[#8c8c96] text-xs">
+            No episode matching &ldquo;{searchQuery}&rdquo;
           </div>
         )}
       </div>

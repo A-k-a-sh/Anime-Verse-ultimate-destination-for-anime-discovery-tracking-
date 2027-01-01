@@ -506,10 +506,10 @@ const Watch = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-100">
+      <div className="min-h-screen flex items-center justify-center bg-[#0d0d0f]">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-          <p className="text-gray-400 text-sm font-medium">Loading Anime Stream...</p>
+          <div className="w-8 h-8 border-2 border-white/10 border-t-[#f4f4f5] rounded-full animate-spin" />
+          <p className="text-[#8c8c96] text-sm">Loading stream</p>
         </div>
       </div>
     );
@@ -517,19 +517,19 @@ const Watch = () => {
 
   if (error || !anime) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-dark-100 px-4">
-        <div className="text-center max-w-md bg-[#141728]/60 backdrop-blur-xl p-8 rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-          <InformationCircleIcon className="w-12 h-12 text-primary mx-auto mb-3" />
-          <h2 className="text-xl font-bold text-white mb-2">Anime Not Found</h2>
-          <p className="text-gray-400 text-sm mb-6">
+      <div className="min-h-screen flex items-center justify-center bg-[#0d0d0f] px-4">
+        <div className="text-center max-w-md py-8">
+          <InformationCircleIcon className="w-10 h-10 text-[#8c8c96] mx-auto mb-3" />
+          <h2 className="text-xl font-display font-medium text-[#f4f4f5] mb-2">Anime not found</h2>
+          <p className="text-[#8c8c96] text-sm mb-6">
             {error || 'Unable to load episode information for this anime.'}
           </p>
           <Link
             to="/browse"
-            className="inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-xl text-sm font-semibold transition-all"
+            className="h-10 inline-flex items-center gap-1.5 bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] px-5 rounded-lg text-sm font-semibold transition-colors"
           >
             <ChevronLeftIcon className="w-4 h-4" />
-            <span>Browse Anime</span>
+            <span>Browse anime</span>
           </Link>
         </div>
       </div>
@@ -539,44 +539,47 @@ const Watch = () => {
   const title = anime.title || anime.titleEnglish || 'Unknown Anime';
   const synopsis = anime.synopsis || 'No synopsis available.';
   const shouldTruncate = synopsis.length > 320;
+  const genreNames = (anime.genres || [])
+    .map((g) => (typeof g === 'string' ? g : g?.name || g?.title))
+    .filter(Boolean);
 
   return (
-    <div className="min-h-screen bg-dark-100 text-gray-100 pb-16">
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pb-20">
       {/* Lights-Off Cinema Backdrop */}
       <CinemaOverlay isLightsOff={isLightsOff} onClose={handleCloseLights} />
 
       {/* Main Container */}
       <div
-        className={`mx-auto px-4 sm:px-6 transition-all duration-300 ${
-          isTheater ? 'max-w-[1720px]' : 'max-w-7xl'
+        className={`mx-auto px-4 sm:px-6 lg:px-8 pt-20 ${
+          isTheater ? 'max-w-[1680px]' : 'max-w-[1400px]'
         }`}
       >
         {/* Breadcrumb Navigation */}
-        <div className="flex items-center justify-between py-2.5 text-xs text-gray-400">
+        <div className="flex items-center justify-between py-3 mb-2 text-xs text-[#8c8c96]">
           <div className="flex items-center gap-2 overflow-hidden whitespace-nowrap">
-            <Link to="/" className="hover:text-white transition-colors">
+            <Link to="/" className="hover:text-[#f4f4f5] transition-colors">
               Home
             </Link>
-            <span>/</span>
-            <Link to="/browse" className="hover:text-white transition-colors">
+            <span className="text-white/20">/</span>
+            <Link to="/browse" className="hover:text-[#f4f4f5] transition-colors">
               Anime
             </Link>
-            <span>/</span>
-            <Link to={`/anime/${id}`} className="hover:text-white transition-colors truncate max-w-[200px] sm:max-w-xs">
+            <span className="text-white/20">/</span>
+            <Link to={`/anime/${id}`} className="hover:text-[#f4f4f5] transition-colors truncate max-w-[200px] sm:max-w-xs">
               {title}
             </Link>
-            <span>/</span>
-            <span className="text-primary font-semibold">
+            <span className="text-white/20">/</span>
+            <span className="text-[#f4f4f5] font-medium tabular-nums">
               {isMovie ? 'Movie' : `Episode ${currentEpisode}`}
             </span>
           </div>
 
           <Link
             to={`/anime/${id}`}
-            className="flex items-center gap-1 text-gray-400 hover:text-white text-xs transition-colors shrink-0"
+            className="flex items-center gap-1 text-[#8c8c96] hover:text-[#f4f4f5] text-xs transition-colors shrink-0"
           >
             <ChevronLeftIcon className="w-3.5 h-3.5" />
-            <span>Anime Details</span>
+            <span>Details</span>
           </Link>
         </div>
 
@@ -588,21 +591,22 @@ const Watch = () => {
             {/* Currently Playing Episode Header */}
             <div className="flex flex-wrap items-center justify-between gap-2 pb-1 text-sm">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="px-2.5 py-0.5 rounded-md bg-primary/20 text-primary font-bold text-xs uppercase tracking-wide border border-primary/30 shrink-0">
+                <span className="text-xs font-mono text-[#ff6b6b] font-medium shrink-0 tabular-nums">
                   {isMovie ? 'Movie' : `Ep ${currentEpisode}`}
                 </span>
+                <span className="text-white/20">·</span>
                 {currentEpisodeTitle ? (
-                  <span className="text-white font-semibold text-sm sm:text-base truncate" title={currentEpisodeTitle}>
+                  <span className="text-[#f4f4f5] font-medium text-sm sm:text-base truncate" title={currentEpisodeTitle}>
                     {currentEpisodeTitle}
                   </span>
                 ) : (
-                  <span className="text-gray-300 font-medium text-sm truncate">
-                    {title} - Episode {currentEpisode}
+                  <span className="text-[#d4d4d9] font-medium text-sm truncate">
+                    {title} — Episode {currentEpisode}
                   </span>
                 )}
               </div>
               {totalEpisodes && !isMovie && (
-                <span className="text-xs text-gray-500 font-medium shrink-0">
+                <span className="text-xs font-mono text-[#8c8c96] tabular-nums shrink-0">
                   {currentEpisode} / {totalEpisodes}
                 </span>
               )}
@@ -678,67 +682,59 @@ const Watch = () => {
             {/* Below Player in Theater Mode: 2 Columns (Meta + Episodes) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-4">
               <div className="lg:col-span-8 space-y-6">
-                {/* Anime Details Card */}
-                <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <h1 className="text-2xl sm:text-3xl font-bold text-white">
+                {/* Anime Details (Borderless Editorial) */}
+                <div className="pt-4 border-t border-white/[0.07]">
+                  <div className="flex flex-wrap items-baseline justify-between gap-3 mb-2">
+                    <h1 className="text-2xl sm:text-3xl font-display font-medium text-[#f4f4f5] tracking-[-0.02em]">
                       {title}
                     </h1>
                     {anime.score && (
-                      <div className="flex items-center gap-1 bg-yellow-500/20 text-yellow-400 px-3 py-1 rounded-full text-xs font-bold border border-yellow-500/30">
-                        <StarIcon className="w-3.5 h-3.5" />
-                        <span>{Number(anime.score).toFixed(1)}</span>
+                      <div className="inline-flex items-center gap-1.5 text-sm font-mono tabular-nums">
+                        <StarIcon className="w-4 h-4 text-[#ff6b6b]" />
+                        <span className="text-[#f4f4f5] font-medium">{Number(anime.score).toFixed(2)}</span>
                       </div>
                     )}
                   </div>
 
                   {anime.title_japanese && (
-                    <p className="text-sm text-gray-400 mb-4">{anime.title_japanese}</p>
+                    <p className="text-xs text-[#8c8c96] mb-3" lang="ja">{anime.title_japanese}</p>
                   )}
 
-                  {/* Metadata Tags */}
-                  <div className="flex flex-wrap gap-2 mb-4 text-xs">
-                    {anime.year && (
-                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                        📅 {anime.year}
-                      </span>
-                    )}
+                  {/* Clean inline metadata */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mb-4 text-xs text-[#b4b4bc] tabular-nums">
+                    {anime.year && <span>{anime.year}</span>}
                     {anime.status && (
-                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                        📺 {anime.status}
-                      </span>
+                      <>
+                        <span className="text-white/20">·</span>
+                        <span>{anime.status}</span>
+                      </>
                     )}
                     {totalEpisodes && (
-                      <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                        🎞️ {totalEpisodes} episodes
-                      </span>
+                      <>
+                        <span className="text-white/20">·</span>
+                        <span>{totalEpisodes} episodes</span>
+                      </>
                     )}
-                    {anime.genres?.map((g, idx) => {
-                      const genreName = typeof g === 'string' ? g : g?.name || g?.title;
-                      if (!genreName) return null;
-                      return (
-                        <span
-                          key={g.mal_id || genreName || idx}
-                          className="px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded"
-                        >
-                          {genreName}
-                        </span>
-                      );
-                    })}
+                    {genreNames.length > 0 && (
+                      <>
+                        <span className="text-white/20">·</span>
+                        <span className="text-[#8c8c96]">{genreNames.join(' · ')}</span>
+                      </>
+                    )}
                   </div>
 
-                  {/* Synopsis */}
-                  <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-line">
+                  <p className="text-[#d4d4d9] text-sm leading-[1.7] max-w-[70ch] whitespace-pre-line">
                     {shouldTruncate && !showFullSynopsis
-                      ? `${synopsis.slice(0, 320)}...`
+                      ? `${synopsis.slice(0, 320).trimEnd()}…`
                       : synopsis}
                   </p>
                   {shouldTruncate && (
                     <button
+                      type="button"
                       onClick={() => setShowFullSynopsis(!showFullSynopsis)}
-                      className="mt-2 text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1"
+                      className="mt-2.5 text-xs text-[#ff6b6b] hover:text-[#ff8585] font-medium inline-flex items-center gap-1"
                     >
-                      <span>{showFullSynopsis ? 'Show Less' : 'Read More'}</span>
+                      <span>{showFullSynopsis ? 'Show less' : 'Read more'}</span>
                       {showFullSynopsis ? (
                         <ChevronUpIcon className="w-3.5 h-3.5" />
                       ) : (
@@ -747,8 +743,7 @@ const Watch = () => {
                     </button>
                   )}
 
-                  {/* Disqus Thread Placeholder */}
-                  <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/10" />
+                  <div id="disqus_thread" className="mt-8 pt-6 border-t border-white/[0.07]" />
                 </div>
 
                 {/* Per-Episode Comments */}
@@ -797,21 +792,22 @@ const Watch = () => {
               {/* Currently Playing Episode Header */}
               <div className="flex flex-wrap items-center justify-between gap-2 pb-1 text-sm">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="px-2.5 py-0.5 rounded-md bg-primary/20 text-primary font-bold text-xs uppercase tracking-wide border border-primary/30 shrink-0">
+                  <span className="text-xs font-mono text-[#ff6b6b] font-medium shrink-0 tabular-nums">
                     {isMovie ? 'Movie' : `Ep ${currentEpisode}`}
                   </span>
+                  <span className="text-white/20">·</span>
                   {currentEpisodeTitle ? (
-                    <span className="text-white font-semibold text-sm sm:text-base truncate" title={currentEpisodeTitle}>
+                    <span className="text-[#f4f4f5] font-medium text-sm sm:text-base truncate" title={currentEpisodeTitle}>
                       {currentEpisodeTitle}
                     </span>
                   ) : (
-                    <span className="text-gray-300 font-medium text-sm truncate">
-                      {title} - Episode {currentEpisode}
+                    <span className="text-[#d4d4d9] font-medium text-sm truncate">
+                      {title} — Episode {currentEpisode}
                     </span>
                   )}
                 </div>
                 {totalEpisodes && !isMovie && (
-                  <span className="text-xs text-gray-500 font-medium shrink-0">
+                  <span className="text-xs font-mono text-[#8c8c96] tabular-nums shrink-0">
                     {currentEpisode} / {totalEpisodes}
                   </span>
                 )}
@@ -896,67 +892,58 @@ const Watch = () => {
                 />
               </div>
 
-              {/* Anime Meta Details Card */}
-              <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h1 className="text-xl sm:text-2xl font-bold text-white">
+              {/* Anime Meta Details (Borderless Editorial) */}
+              <div className="pt-6 border-t border-white/[0.07] space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                  <h1 className="text-xl sm:text-2xl font-display font-medium text-[#f4f4f5] tracking-[-0.02em]">
                     {title}
                   </h1>
                   {anime.score && (
-                    <div className="flex items-center gap-1 bg-yellow-500/20 text-yellow-400 px-3 py-1 rounded-full text-xs font-bold border border-yellow-500/30">
-                      <StarIcon className="w-3.5 h-3.5" />
-                      <span>{Number(anime.score).toFixed(1)}</span>
+                    <div className="inline-flex items-center gap-1.5 text-sm font-mono tabular-nums">
+                      <StarIcon className="w-4 h-4 text-[#ff6b6b]" />
+                      <span className="text-[#f4f4f5] font-medium">{Number(anime.score).toFixed(2)}</span>
                     </div>
                   )}
                 </div>
 
                 {anime.title_japanese && (
-                  <p className="text-xs text-gray-400">{anime.title_japanese}</p>
+                  <p className="text-xs text-[#8c8c96]" lang="ja">{anime.title_japanese}</p>
                 )}
 
-                {/* Tags */}
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {anime.year && (
-                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                      📅 {anime.year}
-                    </span>
-                  )}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[#b4b4bc] tabular-nums">
+                  {anime.year && <span>{anime.year}</span>}
                   {anime.status && (
-                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                      📺 {anime.status}
-                    </span>
+                    <>
+                      <span className="text-white/20">·</span>
+                      <span>{anime.status}</span>
+                    </>
                   )}
                   {totalEpisodes && (
-                    <span className="px-2.5 py-1 bg-white/[0.04] border border-white/[0.11] rounded text-gray-300">
-                      🎞️ {totalEpisodes} episodes
-                    </span>
+                    <>
+                      <span className="text-white/20">·</span>
+                      <span>{totalEpisodes} episodes</span>
+                    </>
                   )}
-                  {anime.genres?.map((g, idx) => {
-                    const genreName = typeof g === 'string' ? g : g?.name || g?.title;
-                    if (!genreName) return null;
-                    return (
-                      <span
-                        key={g.mal_id || genreName || idx}
-                        className="px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded"
-                      >
-                        {genreName}
-                      </span>
-                    );
-                  })}
+                  {genreNames.length > 0 && (
+                    <>
+                      <span className="text-white/20">·</span>
+                      <span className="text-[#8c8c96]">{genreNames.join(' · ')}</span>
+                    </>
+                  )}
                 </div>
 
-                {/* Synopsis */}
-                <p className="text-gray-300 text-sm leading-relaxed whitespace-pre-line">
+                <p className="text-[#d4d4d9] text-sm leading-[1.7] max-w-[70ch] whitespace-pre-line pt-1">
                   {shouldTruncate && !showFullSynopsis
-                    ? `${synopsis.slice(0, 320)}...`
+                    ? `${synopsis.slice(0, 320).trimEnd()}…`
                     : synopsis}
                 </p>
                 {shouldTruncate && (
                   <button
+                    type="button"
                     onClick={() => setShowFullSynopsis(!showFullSynopsis)}
-                    className="text-xs text-primary hover:text-primary/80 font-semibold flex items-center gap-1"
+                    className="text-xs text-[#ff6b6b] hover:text-[#ff8585] font-medium inline-flex items-center gap-1"
                   >
-                    <span>{showFullSynopsis ? 'Show Less' : 'Read More'}</span>
+                    <span>{showFullSynopsis ? 'Show less' : 'Read more'}</span>
                     {showFullSynopsis ? (
                       <ChevronUpIcon className="w-3.5 h-3.5" />
                     ) : (
