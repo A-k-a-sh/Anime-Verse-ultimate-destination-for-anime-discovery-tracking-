@@ -7,7 +7,6 @@ import {
   ChevronDownIcon,
   ChatBubbleLeftIcon,
   TrashIcon,
-  ChevronRightIcon
 } from '@heroicons/react/24/outline';
 
 const formatTimeAgo = (dateString) => {
@@ -31,7 +30,7 @@ const PulseCommentItem = ({
   pulseId,
   commentsEnabled = true,
   onCommentDeleted,
-  onReplyAdded
+  onReplyAdded,
 }) => {
   const { user, isAuthenticated } = useAuth();
   const [isReplying, setIsReplying] = useState(false);
@@ -42,18 +41,20 @@ const PulseCommentItem = ({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const currentUserId = user?._id || user?.id;
-  const isAuthor = currentUserId && comment.author?._id && String(currentUserId) === String(comment.author._id);
+  const isAuthor =
+    currentUserId &&
+    comment.author?._id &&
+    String(currentUserId) === String(comment.author._id);
 
   const handleVote = async (dir) => {
     if (!isAuthenticated) {
-      alert('Please log in to vote on discussion comments.');
+      alert('Please log in to vote on comments.');
       return;
     }
     if (isVoting || comment.isDeleted) return;
 
     const prevScore = score;
     const prevVote = userVote;
-
     let nextScore = prevScore;
     let nextVote = prevVote;
 
@@ -101,7 +102,7 @@ const PulseCommentItem = ({
   };
 
   const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to delete this reply?')) return;
+    if (!window.confirm('Delete this reply?')) return;
 
     try {
       setIsDeleting(true);
@@ -111,7 +112,7 @@ const PulseCommentItem = ({
       }
     } catch (err) {
       console.error('Failed to delete comment:', err);
-      alert('Failed to delete comment. You may not have permission.');
+      alert('Failed to delete comment.');
     } finally {
       setIsDeleting(false);
     }
@@ -125,130 +126,130 @@ const PulseCommentItem = ({
   const repliesCount = (comment.replies || []).length;
 
   return (
-    <div className="relative group/comment">
-      {/* Comment Card Body */}
-      <div className={`p-3 sm:p-4 rounded-2xl transition-all ${
-        comment.isDeleted
-          ? 'bg-dark-200/30 border border-white/5 opacity-75'
-          : 'bg-dark-200/60 border border-white/10 hover:border-white/15 shadow-sm'
-      }`}>
-        {/* Header: Author Avatar, Username, Timestamp, Collapse Toggle */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+    <div className="relative">
+      <div className={comment.isDeleted ? 'opacity-60' : ''}>
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-2 min-w-0">
             {comment.isDeleted ? (
-              <div className="w-6 h-6 rounded-full bg-dark-100 border border-white/10 flex items-center justify-center text-[10px] text-gray-500">
-                ✕
-              </div>
+              <span className="w-6 h-6 rounded-full bg-[#19191d] shrink-0" />
             ) : (
               <img
-                src={comment.author?.avatar || `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(comment.author?.username || 'U')}`}
+                src={
+                  comment.author?.avatar ||
+                  `https://ui-avatars.com/api/?background=1f1f24&color=f4f4f5&name=${encodeURIComponent(
+                    comment.author?.username || 'U'
+                  )}`
+                }
                 alt={comment.author?.username}
-                className="w-6 h-6 rounded-full object-cover border border-white/10 flex-shrink-0"
+                className="w-6 h-6 rounded-full object-cover shrink-0 bg-[#1f1f24]"
               />
             )}
 
-            <div className="flex items-center gap-2 min-w-0">
-              <span className={`text-xs font-bold truncate ${comment.isDeleted ? 'text-gray-500' : 'text-gray-200 hover:text-primary transition-colors'}`}>
-                {comment.isDeleted ? '[deleted]' : `@${comment.author?.username || 'otaku'}`}
-              </span>
-              <span className="text-gray-600 text-xs">•</span>
-              <span className="text-[11px] text-gray-500 flex-shrink-0">
-                {formatTimeAgo(comment.createdAt)}
-              </span>
-            </div>
+            <span
+              className={`text-xs font-medium truncate ${
+                comment.isDeleted ? 'text-[#8c8c96]' : 'text-[#f4f4f5]'
+              }`}
+            >
+              {comment.isDeleted ? '[deleted]' : `@${comment.author?.username || 'otaku'}`}
+            </span>
+            <span className="text-[#8c8c96] text-xs">·</span>
+            <span className="text-xs text-[#8c8c96] shrink-0 tabular-nums">
+              {formatTimeAgo(comment.createdAt)}
+            </span>
           </div>
 
-          {/* Collapse/Expand Toggle */}
           {repliesCount > 0 && (
             <button
               type="button"
               onClick={() => setIsCollapsed(!isCollapsed)}
-              className="text-[11px] text-gray-500 hover:text-gray-300 font-medium px-2 py-0.5 rounded-lg hover:bg-white/5 transition-all flex items-center gap-1"
+              className="text-xs font-mono text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
             >
-              <span>{isCollapsed ? `[+${repliesCount}]` : '[-]'}</span>
+              {isCollapsed ? `+${repliesCount}` : 'Hide'}
             </button>
           )}
         </div>
 
-        {/* Comment Content */}
         {!isCollapsed && (
-          <>
-            <div className={`text-xs sm:text-sm leading-relaxed mb-3 break-words ${
-              comment.isDeleted ? 'text-gray-500 italic font-serif' : 'text-gray-200 whitespace-pre-wrap'
-            }`}>
+          <div className="pl-8">
+            <div
+              className={`text-sm leading-relaxed mb-2.5 break-words ${
+                comment.isDeleted
+                  ? 'text-[#8c8c96]'
+                  : 'text-[#d4d4d9] whitespace-pre-wrap'
+              }`}
+            >
               {comment.content}
             </div>
 
-            {/* Actions Bar: Voting, Reply, Delete */}
-            <div className="flex items-center justify-between pt-2 border-t border-white/5">
-              <div className="flex items-center gap-3">
-                {/* Voting Pills (hidden if deleted) */}
-                {!comment.isDeleted && (
-                  <div className="inline-flex items-center rounded-xl bg-dark-100 border border-white/10 px-1 py-0.5 gap-1">
-                    <button
-                      type="button"
-                      onClick={() => handleVote('up')}
-                      disabled={isVoting}
-                      title="Upvote comment"
-                      className={`p-1 rounded-lg transition-colors ${
-                        userVote === 'up'
-                          ? 'text-emerald-400 bg-emerald-500/20'
-                          : 'text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      <ChevronUpIcon className="w-3.5 h-3.5" />
-                    </button>
-                    <span className={`text-[11px] font-extrabold tabular-nums select-none ${
-                      score > 0 ? 'text-emerald-400' : score < 0 ? 'text-rose-400' : 'text-gray-400'
-                    }`}>
-                      {score > 0 ? `+${score}` : `${score}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleVote('down')}
-                      disabled={isVoting}
-                      title="Downvote comment"
-                      className={`p-1 rounded-lg transition-colors ${
-                        userVote === 'down'
-                          ? 'text-rose-400 bg-rose-500/20'
-                          : 'text-gray-400 hover:text-white'
-                      }`}
-                    >
-                      <ChevronDownIcon className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Reply Button */}
-                {commentsEnabled && !comment.isDeleted && (
+            <div className="flex items-center gap-3">
+              {!comment.isDeleted && (
+                <div className="inline-flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={() => setIsReplying(!isReplying)}
-                    className="flex items-center gap-1 text-xs text-gray-400 hover:text-primary transition-colors px-2 py-1 rounded-lg hover:bg-white/5"
+                    onClick={() => handleVote('up')}
+                    disabled={isVoting}
+                    aria-label="Upvote comment"
+                    className={`p-1 rounded transition-colors cursor-pointer ${
+                      userVote === 'up'
+                        ? 'text-[#6ee7b7]'
+                        : 'text-[#8c8c96] hover:text-[#f4f4f5]'
+                    }`}
                   >
-                    <ChatBubbleLeftIcon className="w-3.5 h-3.5" />
-                    <span>Reply</span>
+                    <ChevronUpIcon className="w-3.5 h-3.5" />
                   </button>
-                )}
-              </div>
+                  <span
+                    className={`text-xs font-mono tabular-nums select-none ${
+                      score > 0
+                        ? 'text-[#6ee7b7]'
+                        : score < 0
+                        ? 'text-[#ff6b6b]'
+                        : 'text-[#8c8c96]'
+                    }`}
+                  >
+                    {score > 0 ? `+${score}` : `${score}`}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleVote('down')}
+                    disabled={isVoting}
+                    aria-label="Downvote comment"
+                    className={`p-1 rounded transition-colors cursor-pointer ${
+                      userVote === 'down'
+                        ? 'text-[#ff6b6b]'
+                        : 'text-[#8c8c96] hover:text-[#f4f4f5]'
+                    }`}
+                  >
+                    <ChevronDownIcon className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
 
-              {/* Delete Button (for author or admin) */}
+              {commentsEnabled && !comment.isDeleted && (
+                <button
+                  type="button"
+                  onClick={() => setIsReplying(!isReplying)}
+                  className="inline-flex items-center gap-1 text-xs text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
+                >
+                  <ChatBubbleLeftIcon className="w-3.5 h-3.5" />
+                  <span>Reply</span>
+                </button>
+              )}
+
               {!comment.isDeleted && isAuthor && (
                 <button
                   type="button"
                   onClick={handleDelete}
                   disabled={isDeleting}
-                  className="p-1 text-gray-500 hover:text-rose-400 transition-colors"
-                  title="Delete comment"
+                  aria-label="Delete comment"
+                  className="p-1 text-[#8c8c96] hover:text-[#ff6b6b] transition-colors cursor-pointer"
                 >
                   <TrashIcon className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Nested Reply Input */}
             {isReplying && (
-              <div className="mt-3 pt-3 border-t border-white/10">
+              <div className="mt-4">
                 <PulseCommentInput
                   pulseId={pulseId}
                   parentId={comment._id}
@@ -259,13 +260,12 @@ const PulseCommentItem = ({
                 />
               </div>
             )}
-          </>
+          </div>
         )}
       </div>
 
-      {/* Recursive Nested Replies Tree */}
       {!isCollapsed && repliesCount > 0 && (
-        <div className="pl-3 sm:pl-5 border-l-2 border-white/10 hover:border-primary/40 transition-colors mt-2.5 space-y-2.5">
+        <div className="ml-3 pl-5 border-l border-white/[0.08] mt-4 space-y-4">
           {comment.replies.map((childReply) => (
             <PulseCommentItem
               key={childReply._id}

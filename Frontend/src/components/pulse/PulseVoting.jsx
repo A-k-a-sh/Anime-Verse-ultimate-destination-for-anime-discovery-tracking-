@@ -7,9 +7,9 @@ const PulseVoting = ({
   pulseId,
   initialScore = 0,
   initialUserVote = null,
-  direction = 'vertical', // 'vertical' | 'horizontal'
-  size = 'md', // 'sm' | 'md' | 'lg'
-  onChange
+  direction = 'vertical',
+  size = 'md',
+  onChange,
 }) => {
   const { isAuthenticated } = useAuth();
   const [score, setScore] = useState(initialScore);
@@ -26,17 +26,15 @@ const PulseVoting = ({
 
   const handleVote = async (dir) => {
     if (!isAuthenticated) {
-      alert('Please log in to vote on Pulses and shape community rankings.');
+      alert('Please log in to vote on pulses.');
       return;
     }
 
     if (!pulseId || isVoting) return;
 
-    // Save previous state for rollback
     const prevScore = score;
     const prevVote = userVote;
 
-    // Calculate optimistic state
     let nextScore = prevScore;
     let nextVote = prevVote;
 
@@ -64,7 +62,6 @@ const PulseVoting = ({
       }
     }
 
-    // Apply optimistic update
     setScore(nextScore);
     setUserVote(nextVote);
     onChange?.({ pulseScore: nextScore, userVote: nextVote });
@@ -79,7 +76,6 @@ const PulseVoting = ({
       }
     } catch (err) {
       console.error('Pulse voting failed:', err);
-      // Rollback on failure
       setScore(prevScore);
       setUserVote(prevVote);
       onChange?.({ pulseScore: prevScore, userVote: prevVote });
@@ -90,75 +86,60 @@ const PulseVoting = ({
 
   const isVertical = direction === 'vertical';
 
-  const sizeClasses = {
-    sm: {
-      btn: 'p-1',
-      icon: 'w-3.5 h-3.5',
-      text: 'text-xs font-bold px-1',
-      container: 'gap-0.5'
-    },
-    md: {
-      btn: 'p-1.5',
-      icon: 'w-4 h-4',
-      text: 'text-xs sm:text-sm font-extrabold px-1.5',
-      container: 'gap-1'
-    },
-    lg: {
-      btn: 'p-2',
-      icon: 'w-5 h-5',
-      text: 'text-sm sm:text-base font-extrabold px-2',
-      container: 'gap-1.5'
-    }
-  }[size] || sizeClasses.md;
+  const sizeMap = {
+    sm: { btn: 'p-1', icon: 'w-3.5 h-3.5', text: 'text-xs px-1', gap: 'gap-0.5' },
+    md: { btn: 'p-1', icon: 'w-4 h-4', text: 'text-xs px-1.5', gap: 'gap-1' },
+    lg: { btn: 'p-1.5', icon: 'w-4 h-4', text: 'text-sm px-2', gap: 'gap-1.5' },
+  };
+  const sz = sizeMap[size] || sizeMap.md;
 
   const scoreColor =
     score > 0
-      ? 'text-emerald-400'
+      ? 'text-[#6ee7b7]'
       : score < 0
-      ? 'text-rose-400'
-      : 'text-gray-400';
+      ? 'text-[#ff6b6b]'
+      : 'text-[#8c8c96]';
 
   const formattedScore = score > 0 ? `+${score}` : `${score}`;
 
   return (
     <div
-      className={`inline-flex items-center rounded-2xl bg-dark-100/90 border border-white/10 p-1 backdrop-blur-md shadow-inner ${
+      className={`inline-flex items-center rounded-lg bg-[#141417] border border-white/[0.08] p-0.5 ${
         isVertical ? 'flex-col' : 'flex-row'
-      } ${sizeClasses.container}`}
+      } ${sz.gap}`}
     >
-      {/* Upvote Button */}
       <button
         type="button"
         onClick={() => handleVote('up')}
         disabled={isVoting}
-        title="Upvote Pulse"
-        className={`rounded-xl transition-all duration-150 transform active:scale-90 ${sizeClasses.btn} ${
+        title="Upvote"
+        aria-label="Upvote"
+        className={`rounded-md transition-colors cursor-pointer ${sz.btn} ${
           userVote === 'up'
-            ? 'bg-emerald-500/20 text-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.35)]'
-            : 'text-gray-400 hover:text-white hover:bg-white/10'
+            ? 'bg-[#6ee7b7]/15 text-[#6ee7b7]'
+            : 'text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-white/5'
         }`}
       >
-        <ChevronUpIcon className={sizeClasses.icon} />
+        <ChevronUpIcon className={sz.icon} />
       </button>
 
-      {/* Pulse Score Count */}
-      <span className={`tabular-nums tracking-tight select-none ${sizeClasses.text} ${scoreColor}`}>
+      <span className={`font-mono font-medium tabular-nums select-none ${sz.text} ${scoreColor}`}>
         {formattedScore}
       </span>
 
-      {/* Downvote Button */}
       <button
         type="button"
         onClick={() => handleVote('down')}
         disabled={isVoting}
-        title="Downvote Pulse"
-        className={`rounded-xl transition-all duration-150 transform active:scale-90 ${sizeClasses.btn} ${
+        title="Downvote"
+        aria-label="Downvote"
+        className={`rounded-md transition-colors cursor-pointer ${sz.btn} ${
           userVote === 'down'
-            ? 'bg-rose-500/20 text-rose-400 shadow-[0_0_12px_rgba(251,113,133,0.35)]'
-            : 'text-gray-400 hover:text-white hover:bg-white/10'
+            ? 'bg-[#ff6b6b]/15 text-[#ff6b6b]'
+            : 'text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-white/5'
         }`}
       >
-        <ChevronDownIcon className={sizeClasses.icon} />
+        <ChevronDownIcon className={sz.icon} />
       </button>
     </div>
   );

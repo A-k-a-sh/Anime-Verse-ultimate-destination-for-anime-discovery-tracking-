@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import pulseService from '../../services/pulseService';
-import { PaperAirplaneIcon, ArrowPathIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, XMarkIcon } from '@heroicons/react/24/outline';
 
 const PulseCommentInput = ({
   pulseId,
@@ -11,7 +11,7 @@ const PulseCommentInput = ({
   onCommentAdded,
   onCancel,
   autoFocus = false,
-  placeholder = 'Join the discussion... (Markdown supported)'
+  placeholder = 'Add a comment',
 }) => {
   const { user, isAuthenticated } = useAuth();
   const [content, setContent] = useState('');
@@ -36,7 +36,7 @@ const PulseCommentInput = ({
 
       const res = await pulseService.createComment(pulseId, {
         content: content.trim(),
-        parentId
+        parentId,
       });
 
       if (res?.success) {
@@ -46,7 +46,7 @@ const PulseCommentInput = ({
       }
     } catch (err) {
       console.error('Failed to post comment:', err);
-      setErrorMsg(err.response?.data?.message || 'Failed to post reply. Please try again.');
+      setErrorMsg(err.response?.data?.message || 'Failed to post reply.');
     } finally {
       setIsSubmitting(false);
     }
@@ -54,15 +54,15 @@ const PulseCommentInput = ({
 
   if (!isAuthenticated) {
     return (
-      <div className="p-4 sm:p-5 rounded-2xl bg-dark-200/60 border border-white/10 text-center flex flex-col sm:flex-row items-center justify-between gap-3">
-        <div className="text-sm text-gray-300">
-          <span className="font-semibold text-white">Feel the Fandom?</span> Log in to join this Pulse discussion and share your theory.
-        </div>
+      <div className="px-4 py-3.5 rounded-lg bg-[#141417] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-sm text-[#b4b4bc]">
+          Sign in to join the discussion and post a reply.
+        </p>
         <Link
           to="/login"
-          className="px-4 py-2 rounded-xl text-xs font-bold bg-primary hover:bg-primary-600 text-white transition-all shadow-md shadow-primary/20 flex-shrink-0"
+          className="px-4 py-1.5 rounded-lg text-xs font-medium bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] transition-colors shrink-0 text-center"
         >
-          Sign In to Reply
+          Sign in
         </Link>
       </div>
     );
@@ -71,15 +71,16 @@ const PulseCommentInput = ({
   return (
     <form onSubmit={handleSubmit} className="space-y-2">
       {replyingToUsername && (
-        <div className="flex items-center justify-between text-xs text-gray-400 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
+        <div className="flex items-center justify-between text-xs text-[#8c8c96]">
           <span>
-            Replying to <span className="font-bold text-primary">@{replyingToUsername}</span>
+            Replying to <span className="text-[#f4f4f5]">@{replyingToUsername}</span>
           </span>
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="text-gray-400 hover:text-white"
+              className="text-[#8c8c96] hover:text-[#f4f4f5] cursor-pointer"
+              aria-label="Cancel reply"
             >
               <XMarkIcon className="w-3.5 h-3.5" />
             </button>
@@ -87,34 +88,35 @@ const PulseCommentInput = ({
         </div>
       )}
 
-      <div className="relative rounded-2xl bg-dark-100 border border-white/10 focus-within:border-primary/50 transition-all p-3 shadow-inner">
+      <div className="rounded-lg bg-[#141417] border border-white/[0.08] focus-within:border-white/25 transition-colors p-3">
         <div className="flex items-start gap-3">
           <img
-            src={user?.avatar || `https://ui-avatars.com/api/?background=random&name=${encodeURIComponent(user?.username || 'U')}`}
+            src={
+              user?.avatar ||
+              `https://ui-avatars.com/api/?background=1f1f24&color=f4f4f5&name=${encodeURIComponent(
+                user?.username || 'U'
+              )}`
+            }
             alt={user?.username}
-            className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-white/10 mt-0.5"
+            className="w-7 h-7 rounded-full object-cover shrink-0 bg-[#1f1f24] mt-0.5"
           />
-          <div className="flex-1 min-w-0">
-            <textarea
-              ref={textareaRef}
-              rows={parentId ? 2 : 3}
-              value={content}
-              maxLength={2500}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={placeholder}
-              className="w-full bg-transparent text-sm text-gray-200 placeholder-gray-500 focus:outline-none resize-none leading-relaxed"
-            />
-          </div>
+          <textarea
+            ref={textareaRef}
+            rows={parentId ? 2 : 3}
+            value={content}
+            maxLength={2500}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder={placeholder}
+            className="w-full bg-transparent text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none resize-none leading-relaxed"
+          />
         </div>
 
         {errorMsg && (
-          <div className="text-xs text-rose-400 px-2 py-1 mt-1 font-medium">
-            {errorMsg}
-          </div>
+          <p className="text-xs text-[#ff6b6b] mt-2 pl-10">{errorMsg}</p>
         )}
 
-        <div className="flex items-center justify-between pt-2 border-t border-white/5 mt-2">
-          <span className="text-[11px] text-gray-500">
+        <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-white/[0.06]">
+          <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
             {content.length}/2500
           </span>
           <div className="flex items-center gap-2">
@@ -122,7 +124,7 @@ const PulseCommentInput = ({
               <button
                 type="button"
                 onClick={onCancel}
-                className="px-3 py-1.5 text-xs text-gray-400 hover:text-white transition-colors"
+                className="px-3 py-1.5 text-xs text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -130,18 +132,15 @@ const PulseCommentInput = ({
             <button
               type="submit"
               disabled={!content.trim() || isSubmitting}
-              className="px-4 py-1.5 rounded-xl text-xs font-bold bg-primary hover:bg-primary-600 disabled:opacity-40 text-white transition-all flex items-center gap-1.5 shadow-md shadow-primary/25 cursor-pointer disabled:cursor-not-allowed"
+              className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-[#f4f4f5] hover:bg-white disabled:opacity-40 text-[#0d0d0f] transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <>
                   <ArrowPathIcon className="w-3.5 h-3.5 animate-spin" />
-                  <span>Posting...</span>
+                  <span>Posting…</span>
                 </>
               ) : (
-                <>
-                  <PaperAirplaneIcon className="w-3.5 h-3.5" />
-                  <span>{parentId ? 'Reply' : 'Post Echo'}</span>
-                </>
+                <span>{parentId ? 'Reply' : 'Post'}</span>
               )}
             </button>
           </div>
