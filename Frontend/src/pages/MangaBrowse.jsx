@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { mangaService } from '../services/mangaService';
 import AnimeGrid from '../components/AnimeGrid';
 import CollapsibleGenreFilter from '../components/CollapsibleGenreFilter';
-import { FunnelIcon, BookOpenIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { FunnelIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const BROWSE_STATE_KEY = 'animeverse_manga_browse_state';
@@ -44,7 +44,6 @@ const MangaBrowse = () => {
     genre: searchParams.get('genre') || '',
   });
 
-  // Dynamic Browser Tab Title based on active genre or filters
   const mangaBrowseTitle = filters.genre
     ? `${filters.genre.split(',').join(', ')} Manga`
     : 'Browse Manga & Webtoons';
@@ -78,7 +77,7 @@ const MangaBrowse = () => {
         setLoading(true);
         setError('');
         const params = { ...filters, page, limit: 25 };
-        Object.keys(params).forEach(key => !params[key] && delete params[key]);
+        Object.keys(params).forEach((key) => !params[key] && delete params[key]);
 
         const response = await mangaService.search('', params);
         if (!isMounted) return;
@@ -90,8 +89,8 @@ const MangaBrowse = () => {
           if (page === 1) {
             nextList = items;
           } else {
-            const seen = new Set(prev.map(x => x.malId ?? x.mal_id ?? x._id));
-            nextList = [...prev, ...items.filter(x => !seen.has(x.malId ?? x.mal_id ?? x._id))];
+            const seen = new Set(prev.map((x) => x.malId ?? x.mal_id ?? x._id));
+            nextList = [...prev, ...items.filter((x) => !seen.has(x.malId ?? x.mal_id ?? x._id))];
           }
           try {
             sessionStorage.setItem(
@@ -121,20 +120,24 @@ const MangaBrowse = () => {
   }, [filters, page, retryCount]);
 
   const handleFilterChange = (key, value) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({ ...prev, [key]: value }));
     setPage(1);
     setManga([]);
-    
+
     const paramKey = key === 'order_by' ? 'sort' : key;
     const newParams = new URLSearchParams(searchParams);
     if (key === 'order_by') newParams.delete('order_by');
-    value ? newParams.set(paramKey, value) : newParams.delete(paramKey);
+    if (value) {
+      newParams.set(paramKey, value);
+    } else {
+      newParams.delete(paramKey);
+    }
     setSearchParams(newParams);
   };
 
   const loadMore = () => {
     if (hasNextPage && !loading) {
-      setPage(prev => prev + 1);
+      setPage((prev) => prev + 1);
     }
   };
 
@@ -145,141 +148,132 @@ const MangaBrowse = () => {
     setSearchParams({});
   };
 
+  const selectClass =
+    'w-full h-10 bg-[#19191d] text-[#f4f4f5] rounded-lg px-3.5 text-sm focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors';
+
+  const hasActiveFilters = Boolean(
+    filters.type || filters.status || filters.adult || filters.genre || filters.order_by !== 'popularity'
+  );
+
   return (
-    <div className="min-h-screen py-6 sm:py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Ambient Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-8 mb-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-purple-500/35 to-transparent" />
-          <div className="absolute -top-24 -left-16 w-72 h-72 bg-purple-600/15 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute -bottom-24 right-0 w-64 h-64 bg-fuchsia-500/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-start gap-4">
-              <div className="p-2.5 rounded-xl bg-purple-500/20 text-purple-400 border border-purple-500/20 shrink-0">
-                <BookOpenIcon className="w-6 h-6" />
-              </div>
-              <div>
-                <h1 className="font-display font-black tracking-tight text-3xl sm:text-4xl text-white">
-                  Browse Manga
-                </h1>
-                <p className="text-gray-400 text-sm sm:text-base mt-1">
-                  Explore manga, manhwa, webtoons, and light novels
-                </p>
-              </div>
-            </div>
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] pt-24 pb-20">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Clean Editorial Header */}
+        <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 mb-8 border-b border-white/[0.07]">
+          <div>
+            <h1 className="font-display font-medium tracking-[-0.025em] text-3xl sm:text-4xl text-[#f4f4f5]">
+              Browse manga
+            </h1>
+            <p className="text-[#8c8c96] text-sm mt-1.5">
+              Explore manga, manhwa, webtoons, and light novels
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-mono text-[#8c8c96] tabular-nums">
+              {loading && page === 1 ? 'Loading' : `${manga.length} titles`}
+            </span>
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className="lg:hidden inline-flex items-center justify-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.11] hover:border-purple-500/40 px-4 py-2.5 rounded-xl text-sm font-semibold transition-all shrink-0"
+              className="lg:hidden h-9 inline-flex items-center gap-2 bg-[#19191d] hover:bg-[#24242a] text-[#f4f4f5] px-3.5 rounded-lg text-xs font-medium transition-colors"
             >
-              <FunnelIcon className="w-5 h-5" />
+              <FunnelIcon className="w-4 h-4" />
               <span>Filters</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-          {/* Filters Sidebar */}
-          <div className={`lg:block ${showFilters ? 'block' : 'hidden'}`}>
-            <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.06]">
-                <h2 className="text-lg font-display font-bold text-white flex items-center gap-2">
-                  <FunnelIcon className="w-5 h-5 text-purple-400" />
-                  <span>Filters</span>
-                </h2>
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-10 items-start">
+          {/* Open Filter Rail */}
+          <aside
+            className={`lg:block ${showFilters ? 'block' : 'hidden'} lg:border-r lg:border-white/[0.07] lg:pr-8 space-y-5 lg:sticky lg:top-24`}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-medium text-[#f4f4f5]">Filters</h2>
+              {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="bg-white/[0.04] hover:bg-white/[0.08] text-gray-200 hover:text-white border border-white/[0.11] hover:border-purple-500/40 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all"
+                  className="text-xs text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
                 >
                   Reset
                 </button>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Sort By</label>
-                <select
-                  value={filters.order_by}
-                  onChange={(e) => handleFilterChange('order_by', e.target.value)}
-                  className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
-                >
-                  <option value="popularity">Popularity</option>
-                  <option value="score">Score</option>
-                  <option value="start_date">Start Date</option>
-                  <option value="title">Title</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Type</label>
-                <select
-                  value={filters.type}
-                  onChange={(e) => handleFilterChange('type', e.target.value)}
-                  className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
-                >
-                  <option value="">All Types</option>
-                  <option value="manga">Manga</option>
-                  <option value="novel">Light Novel</option>
-                  <option value="oneshot">One-shot</option>
-                  <option value="manhwa">Manhwa</option>
-                  <option value="manhua">Manhua</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Status</label>
-                <select
-                  value={filters.status}
-                  onChange={(e) => handleFilterChange('status', e.target.value)}
-                  className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
-                >
-                  <option value="">All Status</option>
-                  <option value="publishing">Publishing</option>
-                  <option value="complete">Completed</option>
-                  <option value="upcoming">Upcoming</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Age Rating / Scope</label>
-                <select
-                  value={filters.adult}
-                  onChange={(e) => handleFilterChange('adult', e.target.value)}
-                  className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-purple-500/60 focus:ring-2 focus:ring-purple-500/25 transition-all"
-                >
-                  <option value="">All Safe Content</option>
-                  <option value="all">Include 18+ / Adult</option>
-                  <option value="only_adult">18+ / Adult & Hentai Only</option>
-                </select>
-              </div>
-
-              {/* Collapsible Genre Filter */}
-              <CollapsibleGenreFilter
-                selectedGenre={filters.genre}
-                onSelectGenre={(val) => handleFilterChange('genre', val)}
-              />
-            </div>
-          </div>
-
-          {/* Manga Grid */}
-          <div className="lg:col-span-3">
-            <div className="mb-6 flex items-center justify-between text-sm text-gray-400">
-              {loading && page === 1 ? (
-                <span>Loading catalog...</span>
-              ) : (
-                <span>
-                  <span className="font-semibold text-white">{manga.length}</span> manga found
-                </span>
               )}
             </div>
 
+            <div>
+              <label className="block text-xs text-[#8c8c96] mb-1.5">Sort by</label>
+              <select
+                value={filters.order_by}
+                onChange={(e) => handleFilterChange('order_by', e.target.value)}
+                className={selectClass}
+              >
+                <option value="popularity">Popularity</option>
+                <option value="score">Score</option>
+                <option value="start_date">Start date</option>
+                <option value="title">Title</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#8c8c96] mb-1.5">Type</label>
+              <select
+                value={filters.type}
+                onChange={(e) => handleFilterChange('type', e.target.value)}
+                className={selectClass}
+              >
+                <option value="">All types</option>
+                <option value="manga">Manga</option>
+                <option value="novel">Light novel</option>
+                <option value="oneshot">One-shot</option>
+                <option value="manhwa">Manhwa</option>
+                <option value="manhua">Manhua</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#8c8c96] mb-1.5">Status</label>
+              <select
+                value={filters.status}
+                onChange={(e) => handleFilterChange('status', e.target.value)}
+                className={selectClass}
+              >
+                <option value="">All status</option>
+                <option value="publishing">Publishing</option>
+                <option value="complete">Completed</option>
+                <option value="upcoming">Upcoming</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs text-[#8c8c96] mb-1.5">Age rating / scope</label>
+              <select
+                value={filters.adult}
+                onChange={(e) => handleFilterChange('adult', e.target.value)}
+                className={selectClass}
+              >
+                <option value="">Safe content</option>
+                <option value="all">Include 18+ / Adult</option>
+                <option value="only_adult">18+ / Adult &amp; Hentai only</option>
+              </select>
+            </div>
+
+            <CollapsibleGenreFilter
+              selectedGenre={filters.genre}
+              onSelectGenre={(val) => handleFilterChange('genre', val)}
+            />
+          </aside>
+
+          {/* Catalog Grid */}
+          <div className="min-w-0">
             {error && (
-              <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/30 backdrop-blur-sm flex items-center justify-between gap-4">
-                <p className="text-red-300 text-sm">{error}</p>
+              <div className="mb-6 p-4 rounded-xl bg-[#241618] flex items-center justify-between gap-4">
+                <p className="text-red-200 text-sm">{error}</p>
                 <button
                   type="button"
-                  onClick={() => setRetryCount(c => c + 1)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 border border-red-500/30 text-red-100 text-xs font-semibold transition-all shrink-0"
+                  onClick={() => setRetryCount((c) => c + 1)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-medium transition-colors shrink-0"
                 >
                   <ArrowPathIcon className="w-3.5 h-3.5" />
                   <span>Retry</span>
@@ -290,20 +284,20 @@ const MangaBrowse = () => {
             <AnimeGrid anime={manga} loading={loading && page === 1} columns={4} type="manga" />
 
             {hasNextPage && !loading && manga.length > 0 && (
-              <div className="mt-10 text-center">
+              <div className="mt-12 text-center">
                 <button
                   type="button"
                   onClick={loadMore}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-bold text-sm shadow-lg hover:shadow-purple-500/30 hover:scale-105 active:scale-95 transition-all duration-200"
+                  className="h-10 inline-flex items-center justify-center px-6 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-sm transition-colors duration-150 active:scale-[0.98]"
                 >
-                  Load More
+                  Load more
                 </button>
               </div>
             )}
 
             {loading && page > 1 && (
               <div className="mt-10 text-center">
-                <div className="inline-block w-8 h-8 border-4 border-purple-500 border-t-transparent rounded-full animate-spin"></div>
+                <div className="inline-block w-6 h-6 border-2 border-white/15 border-t-[#f4f4f5] rounded-full animate-spin" />
               </div>
             )}
           </div>
