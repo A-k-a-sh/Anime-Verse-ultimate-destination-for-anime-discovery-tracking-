@@ -4,7 +4,6 @@ import { commentService } from '../services/commentService';
 import { useAuth } from '../context/AuthContext';
 import { formatRelativeTime } from '../utils/helpers';
 import {
-  ChatBubbleLeftRightIcon,
   HeartIcon,
   PencilSquareIcon,
   TrashIcon,
@@ -28,23 +27,19 @@ const getIsLiked = (item, currentUserId) => {
   return item.likes.some((id) => String(id?._id || id) === String(currentUserId));
 };
 
-const Avatar = ({ user, isManga }) => {
+const Avatar = ({ user }) => {
   const name = user?.username || 'User';
   if (user?.avatar) {
     return (
       <img
         src={user.avatar}
         alt={name}
-        className="w-9 h-9 rounded-full object-cover ring-1 ring-white/15 shrink-0"
+        className="w-8 h-8 rounded-full object-cover bg-[#1f1f24] shrink-0"
       />
     );
   }
   return (
-    <div
-      className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white ring-1 ring-white/15 shrink-0 ${
-        isManga ? 'bg-purple-600/40' : 'bg-primary/35'
-      }`}
-    >
+    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium text-[#f4f4f5] bg-[#1f1f24] shrink-0">
       {name.charAt(0).toUpperCase()}
     </div>
   );
@@ -78,13 +73,9 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
 
   const [busyId, setBusyId] = useState(null);
 
-  const accentText = isManga ? 'text-purple-400' : 'text-primary';
-  const accentBtn = isManga
-    ? 'bg-gradient-to-r from-purple-600 to-fuchsia-500 hover:shadow-purple-500/30'
-    : 'bg-gradient-to-r from-primary to-secondary hover:shadow-glow-sm';
-  const accentFocus = isManga
-    ? 'focus:border-purple-500/60 focus:ring-purple-500/25'
-    : 'focus:border-primary/60 focus:ring-primary/25';
+  const accentText = isManga ? 'text-[#a78bfa]' : 'text-[#ff6b6b]';
+  const accentFocus = isManga ? 'focus:border-[#a78bfa]/60' : 'focus:border-[#ff6b6b]/60';
+  const accentSpinner = isManga ? 'border-t-[#a78bfa]' : 'border-t-[#ff6b6b]';
 
   const fetchComments = useCallback(
     async (pageNum = 1, append = false) => {
@@ -215,14 +206,22 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
       setComments((prev) =>
         prev.map((c) => {
           if (!parentId && c._id === commentId) {
-            return { ...c, text: updatedText, updatedAt: res?.data?.updatedAt || new Date().toISOString() };
+            return {
+              ...c,
+              text: updatedText,
+              updatedAt: res?.data?.updatedAt || new Date().toISOString(),
+            };
           }
           if (parentId && c._id === parentId) {
             return {
               ...c,
               replies: (c.replies || []).map((r) =>
                 r._id === commentId
-                  ? { ...r, text: updatedText, updatedAt: res?.data?.updatedAt || new Date().toISOString() }
+                  ? {
+                      ...r,
+                      text: updatedText,
+                      updatedAt: res?.data?.updatedAt || new Date().toISOString(),
+                    }
                   : r
               ),
             };
@@ -240,7 +239,11 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
   };
 
   const handleDelete = async (commentId, parentId = null) => {
-    if (!window.confirm(parentId ? 'Delete this reply?' : 'Delete this comment and all its replies?')) {
+    if (
+      !window.confirm(
+        parentId ? 'Delete this reply?' : 'Delete this comment and all its replies?'
+      )
+    ) {
       return;
     }
 
@@ -303,34 +306,29 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
   };
 
   const renderCommentItem = (comment, parentId = null) => {
-    const isOwner = Boolean(currentUserId && String(getAuthorId(comment)) === String(currentUserId));
+    const isOwner = Boolean(
+      currentUserId && String(getAuthorId(comment)) === String(currentUserId)
+    );
     const liked = getIsLiked(comment, currentUserId);
     const likeCount = getLikeCount(comment);
     const isEditing = editingId === comment._id;
     const isReply = Boolean(parentId);
 
     return (
-      <div
-        key={comment._id}
-        className={`rounded-xl border transition-colors ${
-          isReply
-            ? 'bg-white/[0.03] border-white/[0.08] p-3.5'
-            : 'bg-white/[0.045] border-white/[0.10] hover:border-white/[0.14] p-4'
-        }`}
-      >
+      <div key={comment._id} className={isReply ? 'py-3 first:pt-0 last:pb-0' : 'py-5 first:pt-0'}>
         <div className="flex items-start gap-3">
-          <Avatar user={comment.userId} isManga={isManga} />
+          <Avatar user={comment.userId} />
           <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="font-semibold text-white text-sm truncate">
+                <span className="font-medium text-[#f4f4f5] text-sm truncate">
                   {comment.userId?.username || 'Anonymous'}
                 </span>
-                <span className="text-xs text-gray-500">
+                <span className="text-xs text-[#8c8c96] tabular-nums">
                   {comment.createdAt ? formatRelativeTime(comment.createdAt) : ''}
                 </span>
                 {comment.updatedAt && comment.updatedAt !== comment.createdAt && (
-                  <span className="text-[11px] text-gray-500 italic">(edited)</span>
+                  <span className="text-xs text-[#8c8c96]">(edited)</span>
                 )}
               </div>
 
@@ -339,37 +337,40 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
                   <button
                     type="button"
                     onClick={() => handleStartEdit(comment)}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
+                    className="p-1 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-[#19191d] transition-colors cursor-pointer"
                     aria-label="Edit comment"
                     title="Edit"
                   >
-                    <PencilSquareIcon className="w-4 h-4" />
+                    <PencilSquareIcon className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleDelete(comment._id, parentId)}
                     disabled={busyId === comment._id}
-                    className="p-1.5 rounded-lg text-gray-400 hover:text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                    className="p-1 rounded-md text-[#8c8c96] hover:text-[#ff6b6b] hover:bg-[#19191d] transition-colors cursor-pointer disabled:opacity-50"
                     aria-label="Delete comment"
                     title="Delete"
                   >
-                    <TrashIcon className="w-4 h-4" />
+                    <TrashIcon className="w-3.5 h-3.5" />
                   </button>
                 </div>
               )}
             </div>
 
             {isEditing ? (
-              <form onSubmit={(e) => handleSaveEdit(e, comment._id, parentId)} className="space-y-2 mt-2">
+              <form
+                onSubmit={(e) => handleSaveEdit(e, comment._id, parentId)}
+                className="space-y-2 mt-2"
+              >
                 <textarea
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
                   maxLength={MAX_COMMENT_LENGTH}
                   rows={3}
-                  className={`w-full bg-[#121524]/60 border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all resize-y ${accentFocus}`}
+                  className={`w-full bg-[#141417] border border-white/[0.1] rounded-lg px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none transition-colors resize-y ${accentFocus}`}
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
                     {editText.length}/{MAX_COMMENT_LENGTH}
                   </span>
                   <div className="flex items-center gap-2">
@@ -379,43 +380,41 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
                         setEditingId(null);
                         setEditText('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-gray-300 text-xs font-medium transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] text-xs font-medium transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={savingEdit || !editText.trim()}
-                      className={`px-3.5 py-1.5 rounded-lg text-white text-xs font-semibold shadow-md transition-all cursor-pointer disabled:opacity-50 ${accentBtn}`}
+                      className="px-3.5 py-1.5 rounded-md bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      {savingEdit ? 'Saving...' : 'Save'}
+                      {savingEdit ? 'Saving…' : 'Save'}
                     </button>
                   </div>
                 </div>
               </form>
             ) : (
-              <p className="text-gray-200 text-sm leading-relaxed whitespace-pre-line break-words">
+              <p className="text-[#d4d4d9] text-sm leading-relaxed whitespace-pre-line break-words">
                 {comment.text}
               </p>
             )}
 
             {!isEditing && (
-              <div className="flex items-center gap-4 mt-3">
+              <div className="flex items-center gap-4 mt-2.5">
                 <button
                   type="button"
                   onClick={() => handleToggleLike(comment._id, parentId)}
                   disabled={!isAuthenticated || busyId === comment._id}
                   title={isAuthenticated ? (liked ? 'Unlike' : 'Like') : 'Sign in to like'}
-                  className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors ${
-                    liked
-                      ? accentText
-                      : 'text-gray-400 hover:text-white'
+                  className={`inline-flex items-center gap-1.5 text-xs font-mono tabular-nums transition-colors ${
+                    liked ? accentText : 'text-[#8c8c96] hover:text-[#f4f4f5]'
                   } ${isAuthenticated ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}
                 >
                   {liked ? (
-                    <HeartSolidIcon className="w-4 h-4" />
+                    <HeartSolidIcon className="w-3.5 h-3.5" />
                   ) : (
-                    <HeartIcon className="w-4 h-4" />
+                    <HeartIcon className="w-3.5 h-3.5" />
                   )}
                   <span>{likeCount}</span>
                 </button>
@@ -428,7 +427,7 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
                       setReplyText('');
                       setEditingId(null);
                     }}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 hover:text-white transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs text-[#8c8c96] hover:text-[#f4f4f5] transition-colors cursor-pointer"
                   >
                     <ArrowUturnLeftIcon className="w-3.5 h-3.5" />
                     <span>Reply</span>
@@ -441,18 +440,18 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
             {!isReply && replyingTo === comment._id && (
               <form
                 onSubmit={(e) => handleCreateReply(e, comment._id)}
-                className="mt-3 pt-3 border-t border-white/[0.08] space-y-2"
+                className="mt-4 space-y-2"
               >
                 <textarea
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   maxLength={MAX_COMMENT_LENGTH}
                   rows={2}
-                  placeholder={`Reply to ${comment.userId?.username || 'this comment'}...`}
-                  className={`w-full bg-[#121524]/60 border border-white/[0.12] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all resize-y ${accentFocus}`}
+                  placeholder={`Reply to ${comment.userId?.username || 'this comment'}`}
+                  className={`w-full bg-[#141417] border border-white/[0.1] rounded-lg px-3.5 py-2.5 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none transition-colors resize-y ${accentFocus}`}
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
                     {replyText.length}/{MAX_COMMENT_LENGTH}
                   </span>
                   <div className="flex items-center gap-2">
@@ -462,25 +461,25 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
                         setReplyingTo(null);
                         setReplyText('');
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-gray-300 text-xs font-medium transition-colors cursor-pointer"
+                      className="px-3 py-1.5 rounded-md text-[#8c8c96] hover:text-[#f4f4f5] text-xs font-medium transition-colors cursor-pointer"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submittingReply || !replyText.trim()}
-                      className={`px-3.5 py-1.5 rounded-lg text-white text-xs font-semibold shadow-md transition-all cursor-pointer disabled:opacity-50 ${accentBtn}`}
+                      className="px-3.5 py-1.5 rounded-md bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
                     >
-                      {submittingReply ? 'Replying...' : 'Post Reply'}
+                      {submittingReply ? 'Posting…' : 'Reply'}
                     </button>
                   </div>
                 </div>
               </form>
             )}
 
-            {/* Single-level Replies */}
+            {/* Replies */}
             {!isReply && Array.isArray(comment.replies) && comment.replies.length > 0 && (
-              <div className="mt-3 pl-3 border-l border-white/[0.10] space-y-2.5">
+              <div className="mt-4 pl-4 border-l border-white/[0.08]">
                 {comment.replies.map((reply) => renderCommentItem(reply, comment._id))}
               </div>
             )}
@@ -491,88 +490,73 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
   };
 
   return (
-    <section className="relative overflow-hidden bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-      <div
-        className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-          isManga ? 'via-purple-500/35' : 'via-primary/35'
-        } to-transparent`}
-      />
-
+    <section>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`p-2 rounded-xl border ${
-              isManga
-                ? 'bg-purple-500/20 border-purple-500/30 text-purple-300'
-                : 'bg-primary/20 border-primary/30 text-primary'
-            }`}
-          >
-            <ChatBubbleLeftRightIcon className="w-5 h-5" />
-          </div>
-          <div>
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-white">
-              {!isManga && episode ? `Episode ${episode} Comments` : 'Comments'}{' '}
-              {totalResults > 0 && (
-                <span className="text-sm font-medium text-gray-400">({totalResults})</span>
-              )}
-            </h2>
-          </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-3 mb-6">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-xl font-medium text-[#f4f4f5]">
+            {!isManga && episode ? `Episode ${episode} comments` : 'Comments'}
+          </h2>
+          {totalResults > 0 && (
+            <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
+              {totalResults}
+            </span>
+          )}
         </div>
 
         <select
           value={sort}
           onChange={(e) => setSort(e.target.value)}
           aria-label="Sort comments"
-          className={`bg-[#121524]/60 border border-white/[0.10] text-gray-200 rounded-xl px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 transition-all ${accentFocus}`}
+          className={`bg-[#141417] border border-white/[0.08] text-[#d4d4d9] rounded-lg px-3 py-1.5 text-xs focus:outline-none transition-colors cursor-pointer ${accentFocus}`}
         >
-          <option value="recent">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="liked">Most Liked</option>
+          <option value="recent" className="bg-[#141417]">Newest first</option>
+          <option value="oldest" className="bg-[#141417]">Oldest first</option>
+          <option value="liked" className="bg-[#141417]">Most liked</option>
         </select>
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-2.5 rounded-xl bg-red-500/10 border border-red-500/25 text-red-200 text-xs font-medium">
+        <div className="mb-4 px-4 py-2.5 rounded-lg bg-[#19191d] border border-[#ff6b6b]/30 text-[#f4f4f5] text-xs">
           {error}
         </div>
       )}
 
-      {/* Composer or Guest Prompt */}
+      {/* Composer */}
       {isAuthenticated ? (
-        <form onSubmit={handleCreateComment} className="mb-6 space-y-2.5">
+        <form onSubmit={handleCreateComment} className="mb-8 space-y-2.5">
           <textarea
             value={newComment}
             onChange={(e) => setNewComment(e.target.value)}
             maxLength={MAX_COMMENT_LENGTH}
             rows={3}
-            placeholder={`Share your thoughts on this ${isManga ? 'manga' : 'anime'}...`}
-            className={`w-full bg-[#121524]/60 border border-white/[0.10] rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:ring-2 transition-all resize-y ${accentFocus}`}
+            placeholder={`Share your thoughts on this ${isManga ? 'manga' : 'episode'}`}
+            className={`w-full bg-[#141417] border border-white/[0.08] rounded-lg px-4 py-3 text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none transition-colors resize-y ${accentFocus}`}
           />
           <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-gray-500">
+            <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
               {newComment.length}/{MAX_COMMENT_LENGTH}
             </span>
             <button
               type="submit"
               disabled={submitting || !newComment.trim()}
-              className={`px-5 py-2 rounded-xl text-white text-sm font-semibold shadow-lg transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${accentBtn}`}
+              className="px-4 py-2 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-sm font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {submitting ? 'Posting...' : 'Post Comment'}
+              {submitting ? 'Posting…' : 'Post comment'}
             </button>
           </div>
         </form>
       ) : (
-        <div className="mb-6 p-4 rounded-xl bg-white/[0.04] border border-white/[0.10] flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-gray-300">
-            Join the conversation — sign in to post comments, reply, and like.
+        <div className="mb-8 px-4 py-3.5 rounded-lg bg-[#141417] flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[#b4b4bc]">
+            Sign in to post comments, reply, and like.
           </p>
           <Link
             to="/login"
             state={{ from: location.pathname }}
-            className={`px-4 py-2 rounded-xl text-white text-xs font-semibold shadow-md transition-all ${accentBtn}`}
+            className="px-4 py-1.5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-medium transition-colors"
           >
-            Sign In
+            Sign in
           </Link>
         </div>
       )}
@@ -581,28 +565,26 @@ const CommentsSection = ({ targetId, type = 'anime', episode = null }) => {
       {loading ? (
         <div className="flex items-center justify-center py-10">
           <div
-            className={`animate-spin rounded-full h-8 w-8 border-2 border-white/10 ${
-              isManga ? 'border-t-purple-400' : 'border-t-primary'
-            }`}
+            className={`animate-spin rounded-full h-6 w-6 border-2 border-white/10 ${accentSpinner}`}
           />
         </div>
       ) : comments.length === 0 ? (
-        <div className="text-center py-10 rounded-xl bg-white/[0.02] border border-white/[0.06]">
-          <p className="text-gray-400 text-sm">No comments yet. Be the first to share your thoughts!</p>
-        </div>
+        <p className="text-[#8c8c96] text-sm py-8">
+          No comments yet. Be the first to share your thoughts.
+        </p>
       ) : (
-        <div className="space-y-3.5">
+        <div className="divide-y divide-white/[0.06]">
           {comments.map((comment) => renderCommentItem(comment))}
 
           {hasNextPage && (
-            <div className="pt-2 flex justify-center">
+            <div className="pt-6 text-center">
               <button
                 type="button"
                 onClick={() => fetchComments(page + 1, true)}
                 disabled={loadingMore}
-                className="px-5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.12] text-gray-200 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-[#d4d4d9] hover:text-[#f4f4f5] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
-                {loadingMore ? 'Loading...' : 'Load More Comments'}
+                {loadingMore ? 'Loading…' : 'Load more comments'}
               </button>
             </div>
           )}
