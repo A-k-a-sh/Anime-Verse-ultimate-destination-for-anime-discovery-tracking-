@@ -7,27 +7,20 @@ import {
   PlusIcon,
   HeartIcon,
   LockClosedIcon,
-  GlobeAltIcon,
   QueueListIcon,
   MagnifyingGlassIcon,
-  ListBulletIcon,
 } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolidIcon, UserCircleIcon } from '@heroicons/react/24/solid';
-
-const CARD_CLASS =
-  'bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] rounded-2xl shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]';
 
 const ListCard = ({ list }) => {
   const previewItems = (list.items || []).slice(0, 4);
   const author = list.userId;
+  const itemCount = (list.items || []).length;
 
   return (
-    <Link
-      to={`/lists/${list.slug || list._id}`}
-      className={`${CARD_CLASS} group overflow-hidden hover:border-primary/40 transition-all duration-200 flex flex-col`}
-    >
-      {/* Cover Mosaic */}
-      <div className="relative h-40 bg-[#0F1220] border-b border-white/[0.08] overflow-hidden">
+    <Link to={`/lists/${list.slug || list._id}`} className="group block min-w-0">
+      {/* Cover mosaic */}
+      <div className="relative h-40 rounded-xl bg-[#141417] overflow-hidden mb-3">
         {previewItems.length > 0 ? (
           <div
             className={`grid h-full w-full ${
@@ -38,97 +31,84 @@ const ListCard = ({ list }) => {
                   : previewItems.length === 3
                     ? 'grid-cols-3'
                     : 'grid-cols-4'
-            } gap-0.5 bg-[#0C0E18]`}
+            } gap-0.5 bg-[#0d0d0f]`}
           >
             {previewItems.map((item, idx) => (
-              <div key={`${item.isManga ? 'm' : 'a'}-${item.malId}-${idx}`} className="relative overflow-hidden bg-dark-300">
+              <div
+                key={`${item.isManga ? 'm' : 'a'}-${item.malId}-${idx}`}
+                className="relative overflow-hidden bg-[#19191d]"
+              >
                 {item.imageUrl ? (
                   <img
                     src={item.imageUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover"
                     loading="lazy"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-600">
-                    <QueueListIcon className="w-6 h-6" />
+                  <div className="w-full h-full flex items-center justify-center text-[#5a5a63]">
+                    <QueueListIcon className="w-5 h-5" />
                   </div>
                 )}
               </div>
             ))}
           </div>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-gray-500 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:16px_16px]">
-            <QueueListIcon className="w-10 h-10 mb-1 opacity-50" />
-            <span className="text-xs font-medium">No titles yet</span>
+          <div className="w-full h-full flex flex-col items-center justify-center text-[#5a5a63]">
+            <QueueListIcon className="w-7 h-7 mb-1" />
+            <span className="text-xs">Empty list</span>
           </div>
         )}
 
-        {/* Badges */}
+        {/* Quiet status / count tags */}
         <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
           {list.isRanked && (
-            <span className="px-2 py-0.5 rounded-lg bg-[#0C0E18]/80 backdrop-blur-md border border-primary/30 text-primary text-[10px] font-bold uppercase tracking-wider">
+            <span className="px-2 py-0.5 rounded bg-[#0d0d0f]/80 text-[#ff6b6b] text-[11px] font-medium">
               Ranked
             </span>
           )}
-          <span
-            className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#0C0E18]/80 backdrop-blur-md border text-[10px] font-semibold ${
-              list.isPublic
-                ? 'border-white/15 text-gray-300'
-                : 'border-amber-500/30 text-amber-300'
-            }`}
-          >
-            {list.isPublic ? (
-              <>
-                <GlobeAltIcon className="w-3 h-3" /> Public
-              </>
-            ) : (
-              <>
-                <LockClosedIcon className="w-3 h-3" /> Private
-              </>
-            )}
-          </span>
+          {!list.isPublic && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#0d0d0f]/80 text-[#d4d4d9] text-[11px]">
+              <LockClosedIcon className="w-3 h-3" /> Private
+            </span>
+          )}
         </div>
 
-        <div className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-[#0C0E18]/85 backdrop-blur-md border border-white/15 text-xs font-semibold text-white">
-          {(list.items || []).length} {(list.items || []).length === 1 ? 'item' : 'items'}
-        </div>
+        <span className="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded bg-[#0d0d0f]/80 text-[11px] font-mono tabular-nums text-[#f4f4f5]">
+          {itemCount} {itemCount === 1 ? 'title' : 'titles'}
+        </span>
       </div>
 
-      {/* Card Body */}
-      <div className="p-5 flex-1 flex flex-col">
-        <h3 className="text-lg font-display font-bold text-white group-hover:text-primary transition-colors line-clamp-1 mb-1.5">
-          {list.title}
-        </h3>
-        <p className="text-xs text-gray-400 line-clamp-2 mb-4 flex-1">
-          {list.description || 'Curated collection on AnimeVerse.'}
-        </p>
+      {/* Meta */}
+      <h3 className="text-base font-medium text-[#f4f4f5] group-hover:text-[#ff6b6b] transition-colors line-clamp-1">
+        {list.title}
+      </h3>
+      <p className="text-xs text-[#8c8c96] line-clamp-2 mt-1 mb-2.5 leading-relaxed">
+        {list.description || 'Curated collection on AnimeVerse'}
+      </p>
 
-        <div className="flex items-center justify-between pt-3 border-t border-white/[0.08]">
-          <div className="flex items-center gap-2 min-w-0">
-            {author?.avatar ? (
-              <img
-                src={author.avatar}
-                alt={author.username}
-                className="w-6 h-6 rounded-full object-cover ring-1 ring-white/15 shrink-0"
-              />
-            ) : (
-              <UserCircleIcon className="w-6 h-6 text-gray-500 shrink-0" />
-            )}
-            <span className="text-xs font-medium text-gray-300 truncate">
-              {author?.username || 'Community Member'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1 text-xs font-semibold text-gray-300 shrink-0">
-            {list.isLikedByCurrentUser ? (
-              <HeartSolidIcon className="w-4 h-4 text-primary" />
-            ) : (
-              <HeartIcon className="w-4 h-4 text-gray-400" />
-            )}
-            <span>{list.likesCount ?? (list.likes?.length || 0)}</span>
-          </div>
+      <div className="flex items-center justify-between gap-2 text-xs text-[#8c8c96]">
+        <div className="flex items-center gap-2 min-w-0">
+          {author?.avatar ? (
+            <img
+              src={author.avatar}
+              alt={author.username}
+              className="w-5 h-5 rounded-full object-cover bg-[#1f1f24] shrink-0"
+            />
+          ) : (
+            <UserCircleIcon className="w-5 h-5 text-[#5a5a63] shrink-0" />
+          )}
+          <span className="truncate">{author?.username || 'Member'}</span>
         </div>
+
+        <span className="inline-flex items-center gap-1 font-mono tabular-nums shrink-0">
+          {list.isLikedByCurrentUser ? (
+            <HeartSolidIcon className="w-3.5 h-3.5 text-[#ff6b6b]" />
+          ) : (
+            <HeartIcon className="w-3.5 h-3.5 text-[#8c8c96]" />
+          )}
+          {list.likesCount ?? (list.likes?.length || 0)}
+        </span>
       </div>
     </Link>
   );
@@ -193,7 +173,11 @@ const ListsBrowse = () => {
         });
         setLists(res?.data || []);
         setPagination(
-          res?.pagination || { currentPage: 1, totalPages: 1, totalResults: (res?.data || []).length }
+          res?.pagination || {
+            currentPage: 1,
+            totalPages: 1,
+            totalResults: (res?.data || []).length,
+          }
         );
       }
     } catch (err) {
@@ -210,176 +194,161 @@ const ListsBrowse = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     const trimmed = searchInput.trim();
-    updateParams({
-      search: trimmed || null,
-      page: null,
-    });
+    updateParams({ search: trimmed || null, page: null });
   };
 
   const handleTabChange = (tab) => {
     const nextTab = VALID_TABS.includes(tab) ? tab : DEFAULT_TAB;
-    updateParams({
-      tab: nextTab === DEFAULT_TAB ? null : nextTab,
-      page: null,
-    });
+    updateParams({ tab: nextTab === DEFAULT_TAB ? null : nextTab, page: null });
   };
 
   const handleSortChange = (nextSort) => {
     const validSort = VALID_SORTS.includes(nextSort) ? nextSort : DEFAULT_SORT;
-    updateParams({
-      sort: validSort === DEFAULT_SORT ? null : validSort,
-      page: null,
-    });
+    updateParams({ sort: validSort === DEFAULT_SORT ? null : validSort, page: null });
   };
 
   const handlePageChange = (nextPage) => {
     const clamped = Math.max(1, nextPage);
-    updateParams({
-      page: clamped <= 1 ? null : clamped,
-    });
+    updateParams({ page: clamped <= 1 ? null : clamped });
   };
 
   return (
-    <div className="relative min-h-screen py-12 overflow-hidden bg-dark-100">
-      <div className="absolute -top-24 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute top-32 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-[140px] pointer-events-none" />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className={`${CARD_CLASS} p-6 sm:p-8 mb-8 relative overflow-hidden`}>
-          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-primary/35 to-transparent pointer-events-none" />
-          <div className="absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/25 text-primary text-xs font-semibold mb-3">
-                <ListBulletIcon className="w-3.5 h-3.5" />
-                Curated Collections
-              </div>
-              <h1 className="text-3xl md:text-4xl font-display font-black tracking-tight text-white mb-2">
-                Custom Lists
-              </h1>
-              <p className="text-sm text-gray-400 max-w-xl">
-                Discover community Top 10s, themed recommendations, and organize your favorite anime &amp; manga.
-              </p>
-            </div>
-            <Link
-              to={user ? '/lists/new' : '/login'}
-              className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-5 py-2.5 rounded-xl font-bold text-sm shadow-lg hover:shadow-glow-md hover:scale-105 active:scale-95 transition-all shrink-0"
-            >
-              <PlusIcon className="w-5 h-5" />
-              Create List
-            </Link>
+    <div className="min-h-screen bg-[#0d0d0f] pt-6 sm:pt-8 pb-24">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f4f4f5]">
+              Lists
+            </h1>
+            <p className="text-sm text-[#8c8c96] mt-1.5">
+              Community rankings, themed collections, and personal watch guides
+            </p>
           </div>
-        </div>
+          <Link
+            to={user ? '/lists/new' : '/login'}
+            className="inline-flex items-center justify-center gap-1.5 bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] px-4 py-2 rounded-lg font-medium text-sm transition-colors w-fit shrink-0"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>Create list</span>
+          </Link>
+        </header>
 
-        {/* Controls Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-8">
-          <div className="inline-flex p-1 rounded-xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] self-start">
+        {/* Underline tabs + search/sort */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10">
+          <div className="flex items-center gap-6 border-b border-white/[0.08]">
             <button
+              type="button"
               onClick={() => handleTabChange('public')}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+              className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer ${
                 activeTab === 'public'
-                  ? 'bg-primary text-white shadow-glow-sm'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'text-[#f4f4f5]'
+                  : 'text-[#8c8c96] hover:text-[#d4d4d9]'
               }`}
             >
-              Public Feed
+              Public feed
+              {activeTab === 'public' && (
+                <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#ff6b6b] rounded-full" />
+              )}
             </button>
             {user && (
               <button
+                type="button"
                 onClick={() => handleTabChange('mine')}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-all ${
+                className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer ${
                   activeTab === 'mine'
-                    ? 'bg-primary text-white shadow-glow-sm'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#d4d4d9]'
                 }`}
               >
-                My Lists
+                My lists
+                {activeTab === 'mine' && (
+                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#ff6b6b] rounded-full" />
+                )}
               </button>
             )}
           </div>
 
           {activeTab === 'public' && (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
               <form onSubmit={handleSearchSubmit} className="relative">
-                <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <MagnifyingGlassIcon className="w-4 h-4 text-[#8c8c96] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Search lists..."
-                  className="w-full sm:w-64 bg-[#121524]/60 border border-white/[0.12] text-white placeholder-gray-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                  placeholder="Search lists"
+                  className="w-full sm:w-60 bg-[#141417] border border-white/[0.08] text-[#f4f4f5] placeholder-[#8c8c96] rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-white/25 transition-colors"
                 />
               </form>
 
               <select
                 value={sort}
                 onChange={(e) => handleSortChange(e.target.value)}
-                className="bg-[#121524]/60 border border-white/[0.12] text-gray-200 rounded-xl px-4 py-2 text-sm font-medium focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/30 transition-all"
+                aria-label="Sort lists"
+                className="bg-[#141417] border border-white/[0.08] text-[#d4d4d9] rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:border-white/25 transition-colors cursor-pointer"
               >
-                <option value="recent" className="bg-[#141728]">Most Recent</option>
-                <option value="liked" className="bg-[#141728]">Most Liked</option>
+                <option value="recent" className="bg-[#141417]">Most recent</option>
+                <option value="liked" className="bg-[#141417]">Most liked</option>
               </select>
             </div>
           )}
         </div>
 
-        {/* Error */}
         {error && (
-          <div className="mb-6 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+          <div className="mb-6 px-4 py-3 rounded-lg bg-[#19191d] border border-[#ff6b6b]/30 text-[#f4f4f5] text-sm">
             {error}
           </div>
         )}
 
-        {/* Grid */}
         {loading ? (
           <div className="py-20 flex justify-center">
             <Loader />
           </div>
         ) : lists.length === 0 ? (
-          <div className={`${CARD_CLASS} py-16 px-6 text-center`}>
-            <QueueListIcon className="w-12 h-12 text-gray-500 mx-auto mb-3 opacity-60" />
-            <h3 className="text-xl font-display font-bold text-white mb-2">
-              {activeTab === 'mine' ? 'You have no custom lists yet' : 'No custom lists found'}
-            </h3>
-            <p className="text-sm text-gray-400 mb-6 max-w-md mx-auto">
+          <div className="py-20 text-center">
+            <QueueListIcon className="w-8 h-8 text-[#8c8c96] mx-auto mb-3" />
+            <h2 className="text-base font-medium text-[#f4f4f5] mb-1">
+              {activeTab === 'mine' ? 'No lists yet' : 'No lists found'}
+            </h2>
+            <p className="text-sm text-[#8c8c96] mb-6 max-w-md mx-auto">
               {activeTab === 'mine'
-                ? 'Create your first Top 10 or thematic anime & manga collection.'
-                : 'Try adjusting your search or be the first to share a collection.'}
+                ? 'Create your first ranked list or themed collection.'
+                : 'Try adjusting your search or start a new collection.'}
             </p>
             <Link
               to={user ? '/lists/new' : '/login'}
-              className="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-secondary text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:shadow-glow-md transition-all"
+              className="inline-flex items-center gap-1.5 bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] px-4 py-2 rounded-lg font-medium text-sm transition-colors"
             >
               <PlusIcon className="w-4 h-4" />
-              Create List
+              <span>Create list</span>
             </Link>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
               {lists.map((list) => (
                 <ListCard key={list._id} list={list} />
               ))}
             </div>
 
             {activeTab === 'public' && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-center gap-3 mt-10">
+              <div className="flex items-center justify-center gap-3 mt-14">
                 <button
+                  type="button"
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  className="px-4 py-2 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-sm font-medium text-[#d4d4d9] hover:text-[#f4f4f5] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   Previous
                 </button>
-                <span className="text-sm text-gray-400">
-                  Page <span className="text-white font-semibold">{page}</span> of{' '}
-                  <span className="text-white font-semibold">{pagination.totalPages}</span>
+                <span className="text-xs font-mono tabular-nums text-[#8c8c96] px-2">
+                  {page} / {pagination.totalPages}
                 </span>
                 <button
+                  type="button"
                   onClick={() => handlePageChange(Math.min(pagination.totalPages, page + 1))}
                   disabled={page >= pagination.totalPages}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+                  className="px-4 py-2 rounded-lg bg-[#141417] hover:bg-[#1f1f24] text-sm font-medium text-[#d4d4d9] hover:text-[#f4f4f5] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
                 >
                   Next
                 </button>
