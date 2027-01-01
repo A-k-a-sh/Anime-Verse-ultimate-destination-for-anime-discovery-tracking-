@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { animeService } from '../services/animeService';
 import AnimeGrid from '../components/AnimeGrid';
 import Loader from '../components/Loader';
-import { CalendarDaysIcon } from '@heroicons/react/24/outline';
+import { TvIcon } from '@heroicons/react/24/outline';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const VALID_SEASONS = ['winter', 'spring', 'summer', 'fall'];
@@ -54,8 +54,7 @@ const Seasonal = () => {
   const [anime, setAnime] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  // Dynamic Browser Tab Title according to selected season & year
-  const seasonName = (selectedSeason || '').charAt(0).toUpperCase() + (selectedSeason || '').slice(1);
+  const seasonName = selectedSeason.charAt(0).toUpperCase() + selectedSeason.slice(1);
   useDocumentTitle(`${seasonName} ${selectedYear} Seasonal Anime`);
 
   useEffect(() => {
@@ -81,54 +80,62 @@ const Seasonal = () => {
   }, [selectedYear, selectedSeason]);
 
   return (
-    <div className="min-h-screen py-6 sm:py-8">
+    <div className="min-h-screen bg-[#0d0d0f] pt-6 sm:pt-8 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Ambient Header Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sm:p-8 mb-8">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/35 to-transparent" />
-          <div className="absolute -top-24 -left-16 w-72 h-72 bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="absolute -bottom-24 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-[120px] pointer-events-none" />
-          <div className="relative flex items-start gap-4">
-            <div className="p-2.5 rounded-xl bg-primary/20 text-primary border border-primary/20 shrink-0">
-              <CalendarDaysIcon className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="font-display font-black tracking-tight text-3xl sm:text-4xl text-white">
-                Seasonal Anime
-              </h1>
-              <p className="text-gray-400 text-sm sm:text-base mt-1">
-                Explore anime releases by season and year — currently airing cards show live next-episode countdowns.
-              </p>
-            </div>
+        <header className="mb-8">
+          <div className="flex items-baseline justify-between gap-4">
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#f4f4f5]">
+              Seasonal anime
+            </h1>
+            {!loading && anime.length > 0 && (
+              <span className="text-xs font-mono tabular-nums text-[#8c8c96]">
+                {anime.length} titles
+              </span>
+            )}
           </div>
-        </div>
+          <p className="text-sm text-[#8c8c96] mt-1.5">
+            {seasonName} {selectedYear} lineup — currently airing titles show next-episode countdowns
+          </p>
+        </header>
 
-        {/* Glass Season/Year Selector */}
-        <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-4 sm:p-5 mb-8 inline-flex flex-wrap items-end gap-4">
-          <div className="min-w-[150px]">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Season</label>
-            <select
-              value={selectedSeason}
-              onChange={(e) => setSelectedSeason(e.target.value)}
-              className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
-            >
-              {VALID_SEASONS.map((season) => (
-                <option key={season} value={season}>
-                  {season.charAt(0).toUpperCase() + season.slice(1)}
-                </option>
-              ))}
-            </select>
+        {/* Underline season tabs + compact year select */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+          <div className="flex items-center gap-6 border-b border-white/[0.08] overflow-x-auto scrollbar-none">
+            {VALID_SEASONS.map((season) => {
+              const isActive = selectedSeason === season;
+              const label = season.charAt(0).toUpperCase() + season.slice(1);
+              return (
+                <button
+                  key={season}
+                  type="button"
+                  onClick={() => setSelectedSeason(season)}
+                  className={`relative pb-2.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#f4f4f5]'
+                      : 'text-[#8c8c96] hover:text-[#d4d4d9]'
+                  }`}
+                >
+                  {label}
+                  {isActive && (
+                    <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#ff6b6b] rounded-full" />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="min-w-[130px]">
-            <label className="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Year</label>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <label htmlFor="seasonal-year" className="text-xs text-[#8c8c96]">
+              Year
+            </label>
             <select
+              id="seasonal-year"
               value={selectedYear}
-              onChange={(e) => setSelectedYear(parseInt(e.target.value))}
-              className="w-full bg-[#121524]/60 border border-white/[0.10] text-white placeholder-gray-500 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/25 transition-all"
+              onChange={(e) => setSelectedYear(parseInt(e.target.value, 10))}
+              className="bg-[#141417] border border-white/[0.08] text-[#f4f4f5] rounded-lg px-3 py-1.5 text-sm font-mono tabular-nums focus:outline-none focus:border-white/25 transition-colors cursor-pointer"
             >
               {years.map((year) => (
-                <option key={year} value={year}>
+                <option key={year} value={year} className="bg-[#141417] text-[#f4f4f5]">
                   {year}
                 </option>
               ))}
@@ -139,10 +146,10 @@ const Seasonal = () => {
         {loading ? (
           <Loader />
         ) : anime.length === 0 ? (
-          <div className="bg-[#141728]/60 backdrop-blur-xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] rounded-2xl text-center py-16 px-6">
-            <div className="text-5xl mb-4">📺</div>
-            <h3 className="font-display text-2xl font-bold text-white mb-2">No Anime Found</h3>
-            <p className="text-gray-400 text-sm">Try selecting a different season or year</p>
+          <div className="py-20 text-center">
+            <TvIcon className="w-8 h-8 text-[#8c8c96] mx-auto mb-3" />
+            <h2 className="text-lg font-medium text-[#f4f4f5] mb-1">No anime found</h2>
+            <p className="text-sm text-[#8c8c96]">Try selecting a different season or year</p>
           </div>
         ) : (
           <AnimeGrid anime={anime} loading={false} columns={5} />
