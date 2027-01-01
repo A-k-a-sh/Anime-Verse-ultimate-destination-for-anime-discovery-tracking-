@@ -15,18 +15,25 @@ const AuthBackdrop = () => {
       try {
         const res = await animeService.getTopAnime({ limit: 20 });
         const raw = Array.isArray(res?.data) ? res.data : [];
-        const withBanners = raw
-          .filter((item) => item?.bannerImage && (item.malId || item.mal_id))
-          .map((item) => ({
-            malId: item.malId || item.mal_id,
-            title: item.titleEnglish || item.title || 'Featured anime',
-            year: item.year || null,
-            bannerImage: item.bannerImage,
-          }));
+        const withPosters = raw
+          .map((item) => {
+            const poster =
+              item?.images?.jpg?.large_image_url ||
+              item?.imageUrl ||
+              item?.images?.jpg?.image_url ||
+              null;
+            return {
+              malId: item?.malId || item?.mal_id,
+              title: item?.titleEnglish || item?.title || 'Featured anime',
+              year: item?.year || null,
+              imageUrl: poster,
+            };
+          })
+          .filter((item) => item.malId && item.imageUrl);
 
-        if (isMounted && withBanners.length > 0) {
-          setSlides(withBanners);
-          setActiveIndex(Math.floor(Math.random() * withBanners.length));
+        if (isMounted && withPosters.length > 0) {
+          setSlides(withPosters);
+          setActiveIndex(Math.floor(Math.random() * withPosters.length));
         }
       } catch {
         // Silent fallback to solid neutral dark canvas
@@ -54,11 +61,11 @@ const AuthBackdrop = () => {
       {slides.map((slide, idx) => (
         <img
           key={slide.malId}
-          src={slide.bannerImage}
+          src={slide.imageUrl}
           alt={idx === activeIndex ? slide.title : ''}
           aria-hidden={idx !== activeIndex}
           loading={idx === activeIndex ? 'eager' : 'lazy'}
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-1000 ${
+          className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-1000 ${
             idx === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         />
