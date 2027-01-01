@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ArrowLeftIcon, ExclamationCircleIcon } from '@heroicons/react/24/outline';
-import authArtwork from '../assets/auth-tokyo-twilight.jpg';
+import AuthBackdrop from '../components/AuthBackdrop';
 
 const Login = () => {
   const [formData, setFormData] = useState({
@@ -49,19 +49,8 @@ const Login = () => {
 
   return (
     <div className="relative min-h-screen w-full bg-[#0d0d0f] text-[#f4f4f5] flex flex-col lg:grid lg:grid-cols-[60%_40%] overflow-hidden">
-      {/* Left 60%: Seamless Tokyo Twilight Artwork */}
-      <div className="hidden lg:block relative min-h-screen overflow-hidden bg-[#0d0d0f]">
-        <img
-          src={authArtwork}
-          alt="Painted Tokyo skyline at twilight"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        {/* Single soft right-edge melt into #0d0d0f so artwork stays bright */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-y-0 right-0 w-48 xl:w-64 bg-gradient-to-l from-[#0d0d0f] via-[#0d0d0f]/60 to-transparent"
-        />
-      </div>
+      {/* Left 60%: Dynamic Rotating Anime Backdrop from DB */}
+      <AuthBackdrop />
 
       {/* Right 40%: Open Form Canvas */}
       <div className="relative z-10 flex flex-col justify-between min-h-screen lg:min-h-0 px-6 sm:px-12 lg:px-12 xl:px-16 py-10">
