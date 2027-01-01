@@ -10,14 +10,65 @@ import AddToWatchlistModal from '../components/AddToWatchlistModal';
 import AddToListButton from '../components/AddToListButton';
 import RelatedPulsesSection from '../components/pulse/RelatedPulsesSection';
 import CommentsSection from '../components/CommentsSection';
-import { PlusIcon, ShareIcon, ChevronDownIcon, ChevronUpIcon, CheckIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
-import { StarIcon, BookOpenIcon } from '@heroicons/react/24/solid';
+import {
+  PlusIcon,
+  ShareIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CheckIcon,
+  ArrowPathIcon,
+  BookOpenIcon,
+  BookmarkIcon,
+  XMarkIcon,
+  ExclamationTriangleIcon,
+  ClockIcon,
+} from '@heroicons/react/24/outline';
+import { StarIcon } from '@heroicons/react/24/solid';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { readStorage } from '../utils/readStorage';
 import MangaChapterSelector from '../components/MangaChapterSelector';
 import RelatedSeasonsSection from '../components/RelatedSeasonsSection';
 
 const VALID_COMMUNITY_TABS = ['comments', 'pulses'];
+
+const WATCHLIST_STATUS_META = {
+  watching: {
+    label: 'Reading',
+    Icon: BookOpenIcon,
+    className: 'bg-[#1e1a2e] hover:bg-[#27223b] border-purple-400/30 text-purple-200',
+  },
+  completed: {
+    label: 'Completed',
+    Icon: CheckIcon,
+    className: 'bg-[#162620] hover:bg-[#1c3028] border-emerald-400/30 text-emerald-200',
+  },
+  'plan-to-watch': {
+    label: 'Plan to read',
+    Icon: BookmarkIcon,
+    className: 'bg-[#262015] hover:bg-[#31291b] border-amber-400/30 text-amber-200',
+  },
+  dropped: {
+    label: 'Dropped',
+    Icon: XMarkIcon,
+    className: 'bg-[#28181b] hover:bg-[#331e22] border-red-400/30 text-red-200',
+  },
+};
+
+const InfoRow = ({ label, value, mono = false }) => {
+  if (!value) return null;
+  return (
+    <div className="py-2.5 flex items-baseline justify-between gap-4 border-b border-white/[0.06] last:border-b-0">
+      <dt className="text-xs text-[#8c8c96] shrink-0">{label}</dt>
+      <dd
+        className={`text-[13px] text-[#f4f4f5] font-medium text-right ${
+          mono ? 'font-mono tabular-nums' : ''
+        }`}
+      >
+        {value}
+      </dd>
+    </div>
+  );
+};
 
 const MangaDetails = () => {
   const { id } = useParams();
@@ -31,9 +82,9 @@ const MangaDetails = () => {
   const [refreshNotice, setRefreshNotice] = useState(null);
   const refreshNoticeTimeoutRef = useRef(null);
 
-  // Dynamic Browser Tab Title
   const mangaTitle = manga?.title || manga?.titleEnglish || '';
   useDocumentTitle(mangaTitle || 'Manga Details');
+
   const [characters, setCharacters] = useState([]);
   const [pictures, setPictures] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
@@ -56,6 +107,7 @@ const MangaDetails = () => {
       return next;
     }, { replace: true });
   };
+
   const [showModal, setShowModal] = useState(false);
   const [showShareTooltip, setShowShareTooltip] = useState(false);
   const shareTimeoutRef = useRef(null);
@@ -86,18 +138,18 @@ const MangaDetails = () => {
         const extras = res.extras;
         setCharacters(extras.characters || []);
         setPictures(extras.pictures || []);
-        setRecommendations((extras.recommendations || []).slice(0, 10));
+        setRecommendations((extras.recommendations || []).slice(0, 12));
         setRelations(extras.relations || []);
         setExtrasError(null);
       }
-      showRefreshNotice('success', 'Metadata refreshed from AniList.');
+      showRefreshNotice('success', 'Metadata refreshed from AniList');
     } catch (err) {
       const status = err?.response?.status;
       showRefreshNotice(
         'error',
         status === 429
-          ? 'AniList rate limit reached. Try again shortly.'
-          : (err?.response?.data?.message || 'Failed to refresh manga metadata.')
+          ? 'AniList rate limit reached. Try again shortly'
+          : (err?.response?.data?.message || 'Failed to refresh manga metadata')
       );
     } finally {
       setIsRefreshingMeta(false);
@@ -114,17 +166,18 @@ const MangaDetails = () => {
       setChapters(nextChapters);
       showRefreshNotice(
         'success',
-        `Chapters refreshed (${nextChapters.length} found${res?.data?.provider ? ` via ${res.data.provider}` : ''}).`
+        `Chapters refreshed (${nextChapters.length} found${res?.data?.provider ? ` via ${res.data.provider}` : ''})`
       );
     } catch (err) {
       showRefreshNotice(
         'error',
-        err?.response?.data?.message || 'Failed to refresh chapters.'
+        err?.response?.data?.message || 'Failed to refresh chapters'
       );
     } finally {
       setIsRefreshingChapters(false);
     }
   };
+
   const [watchlistEntry, setWatchlistEntry] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(true);
@@ -141,18 +194,17 @@ const MangaDetails = () => {
       const extras = res?.data || {};
       setCharacters(extras.characters || []);
       setPictures(extras.pictures || []);
-      setRecommendations((extras.recommendations || []).slice(0, 10));
+      setRecommendations((extras.recommendations || []).slice(0, 12));
       setRelations(extras.relations || []);
     } catch (err) {
       if (!isActiveCheck()) return;
       const status = err?.response?.status;
-      // 404 simply means AniList has no extras record for this title yet
       if (status === 404) return;
       setExtrasError({
         status,
         message: status === 429
-          ? 'Extra details are temporarily rate-limited. Please wait a moment and retry.'
-          : 'Could not load characters, pictures, and related manga right now.'
+          ? 'Extra details are temporarily rate-limited. Wait a moment and retry'
+          : 'Could not load characters, pictures, and related manga right now',
       });
     } finally {
       if (isActiveCheck()) setLoadingRelations(false);
@@ -170,7 +222,6 @@ const MangaDetails = () => {
         setChapters([]);
         setLoadingChapters(true);
 
-        // Fetch main manga data first
         let mangaData;
         try {
           mangaData = await mangaService.getById(id);
@@ -178,7 +229,7 @@ const MangaDetails = () => {
           if (isMounted) {
             setError({
               status: err?.response?.status || null,
-              message: err?.response?.data?.message || err?.message || 'Unable to load manga details.',
+              message: err?.response?.data?.message || err?.message || 'Unable to load manga details',
             });
             setLoadingChapters(false);
           }
@@ -188,10 +239,8 @@ const MangaDetails = () => {
         setManga(mangaData.data);
         setLoading(false);
 
-        // Fetch characters, pictures, recommendations, and relations in 1 batched request
         loadMangaExtras(id, () => isMounted);
 
-        // Skip chapter fetch for unreleased manga
         const mangaStatus = (mangaData.data?.status || '').toLowerCase();
         const isMangaUpcoming =
           mangaStatus === 'upcoming' ||
@@ -202,9 +251,8 @@ const MangaDetails = () => {
           setChapters([]);
           setLoadingChapters(false);
         } else {
-          // Fetch chapters list in background with loading state
           mangaService.getChapters(id, mangaData.data?.title)
-            .then(res => {
+            .then((res) => {
               if (!isMounted) return;
               setChapters(res?.data?.chapters || []);
             })
@@ -232,7 +280,6 @@ const MangaDetails = () => {
     };
   }, [id, retryCount]);
 
-  // Separate useEffect for watchlist status check
   useEffect(() => {
     let isMounted = true;
     const runCheck = async () => {
@@ -256,7 +303,6 @@ const MangaDetails = () => {
   const checkWatchlistStatus = async () => {
     try {
       const entry = await watchlistService.checkInWatchlist(parseInt(id));
-      console.log('Watchlist check for manga malId:', parseInt(id), 'Result:', entry);
       setWatchlistEntry(entry);
     } catch (error) {
       console.error('Error checking watchlist:', error);
@@ -277,40 +323,44 @@ const MangaDetails = () => {
     const isNotFound = !error || error.status === 404;
     const isRateLimited = error?.status === 429;
     return (
-      <div className="relative min-h-screen flex items-center justify-center px-4 overflow-hidden">
-        <div className="w-96 h-96 bg-purple-600/15 rounded-full blur-[140px] pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-        <div className="relative overflow-hidden text-center max-w-md w-full bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] p-8 shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-          <div className="absolute top-0 inset-x-10 h-[1px] bg-gradient-to-r from-transparent via-purple-500/35 to-transparent pointer-events-none" />
-          <div className="text-6xl mb-4">{isRateLimited ? '⏳' : isNotFound ? '😢' : '⚠️'}</div>
-          <h2 className="text-2xl font-display font-bold text-white mb-2">
+      <div className="min-h-screen flex items-center justify-center px-6 bg-[#0d0d0f]">
+        <div className="text-center max-w-md w-full py-8">
+          <div className="w-10 h-10 rounded-full bg-white/[0.06] flex items-center justify-center mx-auto mb-4 text-[#b4b4bc]">
+            {isRateLimited ? (
+              <ClockIcon className="w-5 h-5" />
+            ) : (
+              <ExclamationTriangleIcon className="w-5 h-5" />
+            )}
+          </div>
+          <h2 className="text-xl font-display font-medium text-[#f4f4f5] mb-2">
             {isRateLimited
-              ? 'Too Many Requests'
+              ? 'Too many requests'
               : isNotFound
-              ? 'Manga Not Found'
-              : 'Failed to Load Manga'}
+              ? 'Manga not found'
+              : 'Failed to load manga'}
           </h2>
-          <p className="text-gray-400 text-sm mb-6">
+          <p className="text-[#b4b4bc] text-sm mb-6 leading-relaxed">
             {isRateLimited
-              ? "You've hit the request rate limit. Please wait a moment and try again."
+              ? 'You have hit the request rate limit. Wait a moment and try again.'
               : isNotFound
-              ? "The manga you're looking for doesn't exist."
-              : error.message || "We couldn't load this page right now. Please try again."}
+              ? 'The manga you requested does not exist or has been removed.'
+              : error.message || 'We could not load this page right now. Try again in a moment.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             {!isNotFound && (
               <button
                 type="button"
                 onClick={() => setRetryCount((c) => c + 1)}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white font-semibold text-sm shadow-lg shadow-purple-500/25 hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                className="h-10 px-5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-medium text-sm transition-colors cursor-pointer"
               >
                 Retry
               </button>
             )}
             <Link
               to="/manga"
-              className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 text-white font-semibold text-sm transition-all"
+              className="h-10 inline-flex items-center px-5 rounded-lg bg-white/[0.07] hover:bg-white/[0.12] text-[#f4f4f5] font-medium text-sm transition-colors"
             >
-              Browse Manga →
+              Browse manga
             </Link>
           </div>
         </div>
@@ -320,19 +370,39 @@ const MangaDetails = () => {
 
   const imageUrl = manga.imageUrl || manga.images?.jpg?.large_image_url || manga.images?.jpg?.image_url;
   const bannerUrl = manga.bannerImage || imageUrl;
+  const hasBanner = Boolean(manga.bannerImage);
   const synopsis = manga.synopsis || 'No synopsis available.';
-  const shouldTruncateSynopsis = synopsis.length > 300;
+  const shouldTruncateSynopsis = synopsis.length > 420;
 
   const isUpcoming = ['upcoming', 'not yet published', 'not_yet_released'].includes(
     (manga?.status || '').toLowerCase()
   );
+  const isPublishing = ['publishing', 'releasing', 'ongoing'].includes(
+    (manga?.status || '').toLowerCase()
+  );
 
-  // Chapter Reading State
   const lastRead = readStorage.getLastReadChapter(id);
   const readList = readStorage.getReadChapters(id);
   const authWatched = watchlistEntry?.episodesWatched || 0;
   const resumeChapter = lastRead || (authWatched > 0 ? String(authWatched) : '1');
   const hasReadAny = Boolean(lastRead || authWatched > 0 || (readList && readList.length > 0));
+
+  const watchlistStatusMeta = watchlistEntry ? WATCHLIST_STATUS_META[watchlistEntry.status] : null;
+  const WatchlistIcon = watchlistStatusMeta?.Icon || PlusIcon;
+
+  const allGenres = (manga.genres || [])
+    .map((g) => (typeof g === 'string' ? g : g?.name))
+    .filter(Boolean);
+
+  const authorNames = (manga.authors || [])
+    .map((a) => (typeof a === 'string' ? a : a?.name))
+    .filter(Boolean);
+
+  const metaItems = [
+    manga.type || 'Manga',
+    manga.chapters ? `${manga.chapters} chapters` : null,
+    manga.volumes ? `${manga.volumes} volumes` : null,
+  ].filter(Boolean);
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -340,11 +410,11 @@ const MangaDetails = () => {
       try {
         await navigator.share({
           title: manga.title,
-          text: `Check out ${manga.title} on AnimeVerse!`,
-          url: url,
+          text: `Check out ${manga.title} on AnimeVerse`,
+          url,
         });
-      } catch (err) {
-        console.log('Share canceled');
+      } catch {
+        // share canceled
       }
     } else if (navigator.clipboard) {
       try {
@@ -359,225 +429,253 @@ const MangaDetails = () => {
   };
 
   return (
-    <div className="relative min-h-screen overflow-x-clip">
-      {/* Subtle Ambient Glow (Manga Purple) */}
-      <div className="w-[28rem] h-[28rem] bg-purple-600/15 rounded-full blur-[150px] pointer-events-none absolute top-0 right-1/4 -z-10" />
-
-      {/* Hero Header */}
-      <div className="relative min-h-[420px] w-full overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105"
-          style={{ backgroundImage: `url(${bannerUrl})` }}
-        >
-          <div className="absolute inset-0 bg-gradient-to-r from-dark-100 via-dark-100/75 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-dark-100 via-dark-100/35 to-transparent" />
+    <div className="min-h-screen bg-[#0d0d0f] text-[#f4f4f5] overflow-x-clip">
+      {/* Cinematic Hero Header */}
+      <header className="relative w-full min-h-[460px] md:min-h-[520px] flex items-end">
+        <div className="absolute inset-0 overflow-hidden bg-[#0b0b0d]">
+          {bannerUrl && (
+            <img
+              src={bannerUrl}
+              alt=""
+              aria-hidden="true"
+              className={`w-full h-full object-cover object-center ${
+                hasBanner ? 'opacity-95' : 'opacity-40 blur-lg scale-105'
+              }`}
+            />
+          )}
+          <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#0d0d0f]/75 via-[#0d0d0f]/25 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0f]/95 via-[#0d0d0f]/60 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0d0d0f] via-[#0d0d0f]/65 to-transparent" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full min-h-[420px] flex items-end pb-10 pt-24">
-          <div className="flex items-end gap-6 sm:gap-8 w-full">
-            <div className="hidden md:block shrink-0 p-1.5 rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 shadow-2xl">
+        <div className="relative w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-10">
+          <div className="flex flex-col md:flex-row md:items-end gap-6 lg:gap-9">
+            {/* Cover Poster */}
+            <div className="hidden md:block shrink-0 w-44 lg:w-52 aspect-[2/3] rounded-xl overflow-hidden bg-[#141417] shadow-[0_24px_56px_rgba(0,0,0,0.75)] ring-1 ring-white/[0.10]">
               <img
                 src={imageUrl}
                 alt={manga.title}
-                className="w-48 h-72 object-cover rounded-xl"
+                className="w-full h-full object-cover"
               />
             </div>
-            <div className="flex-1 min-w-0 mb-1">
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-black tracking-tight text-white mb-2 drop-shadow-lg">
-                {manga.title}
-              </h1>
-              {manga.titleRomaji && manga.titleRomaji.toLowerCase() !== (manga.title || '').toLowerCase() && (
-                <p className="text-base md:text-lg text-gray-300/90 italic mb-1">{manga.titleRomaji}</p>
-              )}
-              {manga.titleJapanese && <p className="text-sm text-gray-400 mb-4">{manga.titleJapanese}</p>}
-              <div className="flex flex-wrap items-center gap-2.5">
+
+            <div className="flex-1 min-w-0 max-w-3xl">
+              <div className="flex items-start gap-4 md:block mb-4 md:mb-0">
+                <div className="md:hidden shrink-0 w-24 aspect-[2/3] rounded-lg overflow-hidden bg-[#141417] ring-1 ring-white/[0.10]">
+                  <img
+                    src={imageUrl}
+                    alt={manga.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[#b4b4bc] mb-2">
+                    {manga.status && (
+                      <span className="inline-flex items-center gap-1.5 text-[#f4f4f5] font-medium">
+                        {isPublishing && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" aria-hidden="true" />
+                        )}
+                        {manga.status}
+                      </span>
+                    )}
+                    {metaItems.map((item) => (
+                      <span key={item} className="inline-flex items-center gap-2.5 tabular-nums">
+                        <span className="text-white/20" aria-hidden="true">/</span>
+                        <span>{item}</span>
+                      </span>
+                    ))}
+                  </div>
+
+                  <h1 className="text-3xl sm:text-4xl lg:text-[46px] leading-[1.06] tracking-[-0.025em] font-display font-medium text-[#f4f4f5] mb-2">
+                    {manga.title}
+                  </h1>
+
+                  {manga.titleRomaji && manga.titleRomaji.toLowerCase() !== (manga.title || '').toLowerCase() && (
+                    <p className="text-sm sm:text-base text-[#b4b4bc] mb-0.5 truncate">
+                      {manga.titleRomaji}
+                    </p>
+                  )}
+                  {manga.titleJapanese && (
+                    <p className="text-[13px] text-[#8c8c96] truncate" lang="ja">
+                      {manga.titleJapanese}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Score & Genre Inline Line */}
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-4 mb-7 text-sm">
                 {manga.score && (
-                  <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-full border border-yellow-400/30">
-                    <StarIcon className="w-4 h-4 text-yellow-400" />
-                    <span className="text-yellow-400 font-bold text-sm">{manga.score.toFixed(2)}</span>
+                  <div className="inline-flex items-center gap-1.5 tabular-nums">
+                    <StarIcon className="w-4 h-4 text-[#a78bfa]" />
+                    <span className="text-[#f4f4f5] font-medium">{manga.score.toFixed(2)}</span>
+                    {manga.scoredBy && (
+                      <span className="text-[#8c8c96] text-xs">
+                        ({manga.scoredBy.toLocaleString()} ratings)
+                      </span>
+                    )}
                   </div>
                 )}
-                <span className="px-3 py-1.5 rounded-full bg-purple-500/20 backdrop-blur-md border border-purple-500/30 text-purple-300 text-xs sm:text-sm font-semibold">
-                  {manga.type || 'Manga'}
-                </span>
-                {manga.chapters && (
-                  <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
-                    📖 {manga.chapters} chapters
+                {manga.rank && (
+                  <span className="text-[#b4b4bc] text-xs sm:text-[13px] tabular-nums">
+                    Rank #{manga.rank}
                   </span>
                 )}
-                {manga.volumes && (
-                  <span className="px-3 py-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 text-gray-200 text-xs sm:text-sm font-medium">
-                    📚 {manga.volumes} volumes
+                {allGenres.length > 0 && (
+                  <span className="text-[#b4b4bc] text-xs sm:text-[13px]">
+                    {allGenres.join(' · ')}
                   </span>
                 )}
               </div>
+
+              {/* Actions Row */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                {isUpcoming ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="h-11 inline-flex items-center gap-2 px-5 rounded-lg bg-white/[0.06] text-[#8c8c96] font-medium text-sm cursor-not-allowed"
+                    title="This manga has not been published yet"
+                  >
+                    <BookOpenIcon className="w-4 h-4" />
+                    <span>Not yet published</span>
+                  </button>
+                ) : (
+                  <Link
+                    to={`/read/${id}/${resumeChapter}`}
+                    className="h-11 inline-flex items-center gap-2 px-5 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] font-semibold text-sm transition-colors duration-150 active:scale-[0.98]"
+                  >
+                    <BookOpenIcon className="w-4 h-4" />
+                    <span>{hasReadAny ? `Continue ch ${resumeChapter}` : 'Read chapter 1'}</span>
+                  </Link>
+                )}
+
+                <button
+                  type="button"
+                  onClick={handleAddToList}
+                  className={`h-11 inline-flex items-center gap-2 px-4 rounded-lg border font-medium text-sm transition-colors duration-150 active:scale-[0.98] ${
+                    watchlistStatusMeta
+                      ? watchlistStatusMeta.className
+                      : 'bg-white/[0.08] hover:bg-white/[0.13] border-white/[0.12] text-[#f4f4f5]'
+                  }`}
+                >
+                  <WatchlistIcon className="w-4 h-4 shrink-0" />
+                  <span>{watchlistStatusMeta ? watchlistStatusMeta.label : 'Add to reading list'}</span>
+                </button>
+
+                <AddToListButton
+                  label="Save to list"
+                  item={{
+                    malId: parseInt(id),
+                    isManga: true,
+                    title: manga.titleEnglish || manga.title || manga.title_english,
+                    imageUrl: manga.imageUrl || manga.images?.jpg?.large_image_url || manga.images?.jpg?.image_url,
+                  }}
+                />
+
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    aria-label="Share this manga"
+                    className="h-11 inline-flex items-center gap-2 px-3.5 rounded-lg bg-transparent hover:bg-white/[0.06] text-[#b4b4bc] hover:text-[#f4f4f5] text-sm font-medium transition-colors duration-150"
+                  >
+                    <ShareIcon className="w-4 h-4" />
+                    <span className="hidden sm:inline">Share</span>
+                  </button>
+                  {showShareTooltip && (
+                    <div className="absolute -top-10 left-1/2 -translate-x-1/2 bg-[#24242a] text-[#f4f4f5] px-2.5 py-1 rounded-md text-xs font-medium whitespace-nowrap flex items-center gap-1 shadow-lg">
+                      <CheckIcon className="w-3.5 h-3.5 text-[#4cc38a]" />
+                      Link copied
+                    </div>
+                  )}
+                </div>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={handleAdminRefreshMeta}
+                    disabled={isRefreshingMeta}
+                    title="Admin: Refresh metadata and extras from AniList"
+                    className="h-11 inline-flex items-center gap-2 px-3.5 rounded-lg bg-transparent hover:bg-amber-500/10 disabled:opacity-60 disabled:cursor-wait text-amber-200 text-sm font-medium transition-colors duration-150"
+                  >
+                    <ArrowPathIcon className={`w-4 h-4 ${isRefreshingMeta ? 'animate-spin' : ''}`} />
+                    <span>{isRefreshingMeta ? 'Refreshing' : 'Refresh'}</span>
+                  </button>
+                )}
+              </div>
+
+              {refreshNotice && (
+                <div
+                  className={`mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium ${
+                    refreshNotice.type === 'success'
+                      ? 'bg-[#162620] text-emerald-200'
+                      : 'bg-[#28181b] text-red-200'
+                  }`}
+                >
+                  {refreshNotice.message}
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <div className="lg:col-span-2 space-y-6">
+      {/* Open Editorial Main Content */}
+      <main className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 space-y-16">
+        {/* Band 1: Synopsis + Chapters + Artwork | Information Ledger */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] gap-10 lg:gap-12 items-start">
+          <div className="min-w-0 space-y-12">
             {extrasError && (
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-amber-500/10 backdrop-blur-md border border-amber-500/25 rounded-2xl px-4 py-3 text-sm text-amber-200">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#1d1912] rounded-xl px-4 py-3 text-sm text-amber-200">
                 <span>{extrasError.message}</span>
                 <button
                   type="button"
                   onClick={() => loadMangaExtras(id)}
-                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-amber-100 font-semibold text-xs transition-colors cursor-pointer"
+                  className="px-3 py-1 rounded-md bg-amber-400/15 hover:bg-amber-400/25 text-amber-100 font-medium text-xs transition-colors cursor-pointer"
                 >
                   Retry
                 </button>
               </div>
             )}
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3">
-              {/* Primary Read CTA Button */}
-              {isUpcoming ? (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm bg-white/[0.04] backdrop-blur-md text-gray-300 border border-white/[0.11] cursor-not-allowed opacity-85"
-                  title="This manga hasn't been published yet"
-                >
-                  <BookOpenIcon className="w-5 h-5 text-gray-400" />
-                  <span>Not Yet Published</span>
-                </button>
-              ) : (
-                <Link
-                  to={`/read/${id}/${resumeChapter}`}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-purple-600 to-fuchsia-500 text-white transition-all duration-200 hover:scale-105 shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 active:scale-95"
-                >
-                  <BookOpenIcon className="w-5 h-5" />
-                  <span>{hasReadAny ? `Continue Ch ${resumeChapter}` : 'Read Chapter 1'}</span>
-                </Link>
-              )}
-
-              <button 
-                onClick={handleAddToList}
-                className={`inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all duration-200 hover:scale-105 active:scale-95 shadow-lg backdrop-blur-md border ${
-                  watchlistEntry
-                    ? watchlistEntry.status === 'watching'
-                      ? 'bg-purple-500/85 hover:bg-purple-500 border-purple-400/40 text-white'
-                      : watchlistEntry.status === 'completed'
-                      ? 'bg-emerald-500/85 hover:bg-emerald-500 border-emerald-400/40 text-white'
-                      : watchlistEntry.status === 'plan-to-watch'
-                      ? 'bg-amber-500/85 hover:bg-amber-500 border-amber-400/40 text-white'
-                      : 'bg-red-500/85 hover:bg-red-500 border-red-400/40 text-white'
-                    : 'bg-white/10 hover:bg-white/15 border-white/15 hover:border-white/25 text-white'
-                }`}
-              >
-                {watchlistEntry ? (
-                  <>
-                    {watchlistEntry.status === 'watching' && (
-                      <>
-                        <span className="text-lg">📖</span>
-                        <span>Reading</span>
-                      </>
-                    )}
-                    {watchlistEntry.status === 'completed' && (
-                      <>
-                        <CheckIcon className="w-5 h-5" />
-                        <span>Completed</span>
-                      </>
-                    )}
-                    {watchlistEntry.status === 'plan-to-watch' && (
-                      <>
-                        <span className="text-lg">📌</span>
-                        <span>Plan to Read</span>
-                      </>
-                    )}
-                    {watchlistEntry.status === 'dropped' && (
-                      <>
-                        <span className="text-lg">💔</span>
-                        <span>Dropped</span>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <PlusIcon className="w-5 h-5" />
-                    <span>Add to List</span>
-                  </>
-                )}
-              </button>
-              <AddToListButton
-                item={{
-                  malId: parseInt(id),
-                  isManga: true,
-                  title: manga.titleEnglish || manga.title || manga.title_english,
-                  imageUrl: manga.imageUrl || manga.images?.jpg?.large_image_url || manga.images?.jpg?.image_url,
-                }}
-              />
-              <div className="relative">
-                <button
-                  onClick={handleShare}
-                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 hover:border-white/25 text-white px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-200"
-                >
-                  <ShareIcon className="w-5 h-5" />
-                </button>
-                {showShareTooltip && (
-                  <div className="absolute -top-11 left-1/2 transform -translate-x-1/2 bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow-lg whitespace-nowrap flex items-center gap-1">
-                    <CheckIcon className="w-4 h-4" />
-                    Link copied!
-                  </div>
-                )}
-              </div>
-              {isAdmin && (
-                <button
-                  type="button"
-                  onClick={handleAdminRefreshMeta}
-                  disabled={isRefreshingMeta}
-                  title="Admin: Force refresh metadata & extras from AniList"
-                  className="inline-flex items-center gap-2 bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 disabled:cursor-wait backdrop-blur-md border border-amber-400/30 hover:border-amber-300/50 text-amber-200 hover:text-white px-4 py-3 rounded-xl font-semibold text-sm transition-all duration-200"
-                >
-                  <ArrowPathIcon className={`w-4 h-4 ${isRefreshingMeta ? 'animate-spin' : ''}`} />
-                  <span>{isRefreshingMeta ? 'Refreshing…' : 'Refresh'}</span>
-                </button>
-              )}
-            </div>
-            {refreshNotice && (
-              <div
-                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border backdrop-blur-md ${
-                  refreshNotice.type === 'success'
-                    ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-200'
-                    : 'bg-red-500/15 border-red-400/30 text-red-200'
-                }`}
-              >
-                {refreshNotice.message}
-              </div>
-            )}
 
             {/* Synopsis */}
-            <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
+            <section>
+              <h2 className="text-lg font-display font-medium text-[#f4f4f5] mb-3">
                 Synopsis
               </h2>
-              <p className="text-gray-300 leading-relaxed whitespace-pre-line">
-                {showFullSynopsis || !shouldTruncateSynopsis ? synopsis : `${synopsis.slice(0, 300)}...`}
+              <p className="text-[15px] text-[#d4d4d9] leading-[1.75] max-w-[68ch] whitespace-pre-line">
+                {showFullSynopsis || !shouldTruncateSynopsis
+                  ? synopsis
+                  : `${synopsis.slice(0, 420).trimEnd()}…`}
               </p>
               {shouldTruncateSynopsis && (
                 <button
+                  type="button"
                   onClick={() => setShowFullSynopsis(!showFullSynopsis)}
-                  className="text-purple-400 hover:text-purple-300 font-semibold text-sm mt-4 flex items-center gap-1 transition-colors"
+                  className="mt-3 inline-flex items-center gap-1 text-[#a78bfa] hover:text-[#c4b5fd] font-medium text-sm transition-colors"
                 >
-                  {showFullSynopsis ? <><span>Show Less</span><ChevronUpIcon className="w-4 h-4" /></> : <><span>Read More</span><ChevronDownIcon className="w-4 h-4" /></>}
+                  <span>{showFullSynopsis ? 'Show less' : 'Read more'}</span>
+                  {showFullSynopsis ? (
+                    <ChevronUpIcon className="w-4 h-4" />
+                  ) : (
+                    <ChevronDownIcon className="w-4 h-4" />
+                  )}
                 </button>
               )}
-            </div>
+            </section>
 
-            {/* Chapters Directory Shelf */}
+            {/* Chapters */}
             {isUpcoming ? (
-              <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-6 border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)]">
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-2 pb-3 border-b border-white/10">
+              <section>
+                <h2 className="text-lg font-display font-medium text-[#f4f4f5] mb-2">
                   Chapters
                 </h2>
-                <p className="text-gray-400 text-sm pt-2">
-                  This manga hasn&apos;t been published yet. Chapters will appear here once it releases.
+                <p className="text-[#8c8c96] text-sm">
+                  This manga has not been published yet. Chapters will appear once it releases.
                 </p>
-              </div>
+              </section>
             ) : (
               <MangaChapterSelector
                 mangaId={id}
@@ -592,11 +690,11 @@ const MangaDetails = () => {
                       type="button"
                       onClick={handleAdminRefreshChapters}
                       disabled={isRefreshingChapters}
-                      title="Admin: Clear chapter cache & re-resolve from live providers"
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 disabled:opacity-60 disabled:cursor-wait text-amber-200 hover:text-white border border-amber-400/30 text-xs font-semibold transition-all active:scale-95"
+                      title="Admin: Clear chapter cache and re-resolve from live providers"
+                      className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 disabled:opacity-60 disabled:cursor-wait text-amber-200 text-xs font-medium transition-colors"
                     >
                       <ArrowPathIcon className={`w-3.5 h-3.5 ${isRefreshingChapters ? 'animate-spin' : ''}`} />
-                      <span>{isRefreshingChapters ? 'Refreshing…' : 'Refresh Chapters'}</span>
+                      <span>{isRefreshingChapters ? 'Refreshing' : 'Refresh chapters'}</span>
                     </button>
                   ) : null
                 }
@@ -605,158 +703,209 @@ const MangaDetails = () => {
 
             {/* Pictures */}
             {pictures.length > 0 && (
-              <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
-                  Pictures
-                </h2>
+              <section>
+                <div className="flex items-baseline justify-between mb-4">
+                  <h2 className="text-lg font-display font-medium text-[#f4f4f5]">
+                    Pictures
+                  </h2>
+                  <span className="text-xs font-mono text-[#8c8c96] tabular-nums">
+                    {pictures.length}
+                  </span>
+                </div>
                 <ImageGallery images={pictures} />
-              </div>
+              </section>
             )}
-
-            {/* Characters */}
-            {characters.length > 0 && (
-              <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
-                  Characters
-                </h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {characters.slice(0, 12).map((char, index) => {
-                    const charData = char.character || char;
-                    const charId = charData.mal_id || charData.malId || `char-${index}`;
-                    return <CharacterCard key={charId} character={char} />;
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* Unified Community Panel (Comments + Pulses & Theories) */}
-            <section className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-white/10">
-                <div className="inline-flex p-1 rounded-xl bg-white/[0.05] border border-white/[0.10] gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCommunityTab('comments')}
-                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
-                      communityTab === 'comments'
-                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/20'
-                        : 'text-gray-400 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    Comments
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setCommunityTab('pulses')}
-                    className={`px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition-all ${
-                      communityTab === 'pulses'
-                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/20'
-                        : 'text-gray-400 hover:text-white hover:bg-white/5'
-                    }`}
-                  >
-                    Pulses &amp; Theories
-                  </button>
-                </div>
-              </div>
-
-              {communityTab === 'comments' ? (
-                <CommentsSection targetId={manga._id} type="manga" />
-              ) : (
-                <RelatedPulsesSection
-                  mediaId={manga.malId}
-                  mediaType="manga"
-                  mediaTitle={manga.titleEnglish || manga.title}
-                  mediaImage={manga.imageUrl}
-                />
-              )}
-            </section>
-
-            {/* Seasons & Related */}
-            <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />
-
-            {/* Recommendations */}
-            <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6">
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
-                You Might Also Like
-              </h2>
-              {recommendations.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                  {recommendations.map((rec, index) => {
-                    const item = rec.entry || rec;
-                    const recId = item.mal_id || item.malId;
-                    const title = item.title || item.titleEnglish || 'Unknown Title';
-                    const img = item.images?.jpg?.image_url || item.imageUrl || '';
-                    if (!recId) return null;
-                    return (
-                      <Link key={`${recId}-${index}`} to={`/manga/${recId}`} className="group">
-                        <div className="rounded-xl overflow-hidden border border-white/[0.11] group-hover:border-purple-500/40 transition-all duration-200 group-hover:-translate-y-1 shadow-lg group-hover:shadow-purple-500/15">
-                          <img 
-                            src={img} 
-                            alt={title} 
-                            className="w-full group-hover:scale-105 transition-transform duration-300 aspect-[2/3] object-cover"
-                          />
-                        </div>
-                        <p className="text-xs font-semibold text-white group-hover:text-purple-400 transition-colors mt-2 truncate">{title}</p>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-gray-400 text-center py-8 text-sm">No recommendations available at the moment.</p>
-              )}
-            </div>
           </div>
 
-          {/* Info Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl border border-white/[0.12] shadow-[0_8px_32px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.06)] p-6 sticky top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto scrollbar-thin">
-              <h3 className="text-xl font-display font-bold text-white mb-4 pb-3 border-b border-white/10">
-                Information
-              </h3>
-              <dl className="space-y-3">
-                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Type</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.type}</dd></div>
-                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Chapters</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.chapters || '?'}</dd></div>
-                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Volumes</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.volumes || '?'}</dd></div>
-                <div><dt className="text-xs uppercase tracking-wider text-gray-400">Status</dt><dd className="text-white font-semibold text-sm mt-0.5">{manga.status}</dd></div>
-                {manga.authors && manga.authors.length > 0 && (
-                  <div>
-                    <dt className="text-xs uppercase tracking-wider text-gray-400">Authors</dt>
-                    <dd className="text-white font-semibold text-sm mt-0.5">
-                      {manga.authors.map(a => typeof a === 'string' ? a : a.name).filter(Boolean).join(', ')}
-                    </dd>
+          {/* Right Information Ledger */}
+          <aside className="min-w-0 lg:border-l lg:border-white/[0.07] lg:pl-8 pt-4 lg:pt-0">
+            <div className="space-y-6">
+              {/* Score & Standing */}
+              <div className="pb-5 border-b border-white/[0.07]">
+                <p className="text-xs text-[#8c8c96] mb-1.5">Score</p>
+                <div className="flex items-baseline justify-between gap-3">
+                  <div className="inline-flex items-center gap-2 tabular-nums">
+                    <StarIcon className="w-5 h-5 text-[#a78bfa]" />
+                    <span className="text-3xl leading-none font-display font-medium text-[#f4f4f5]">
+                      {manga.score ? manga.score.toFixed(2) : '—'}
+                    </span>
+                  </div>
+                  {manga.scoredBy && (
+                    <span className="text-xs text-[#8c8c96] tabular-nums">
+                      {manga.scoredBy.toLocaleString()} users
+                    </span>
+                  )}
+                </div>
+
+                {manga.rank && (
+                  <div className="mt-4 pt-3 border-t border-white/[0.06]">
+                    <p className="text-[11px] text-[#8c8c96]">Ranked</p>
+                    <p className="text-sm font-mono font-medium text-[#f4f4f5] tabular-nums mt-0.5">
+                      #{manga.rank}
+                    </p>
                   </div>
                 )}
-              </dl>
+              </div>
 
+              {/* Information Ledger */}
+              <div>
+                <h3 className="text-sm font-medium text-[#f4f4f5] mb-1.5">Information</h3>
+                <dl>
+                  <InfoRow label="Type" value={manga.type} />
+                  <InfoRow label="Chapters" value={manga.chapters || '?'} mono />
+                  <InfoRow label="Volumes" value={manga.volumes || '?'} mono />
+
+                  {manga.status && (
+                    <div className="py-2.5 flex items-center justify-between gap-4 border-b border-white/[0.06]">
+                      <dt className="text-xs text-[#8c8c96] shrink-0">Status</dt>
+                      <dd className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#f4f4f5]">
+                        {isPublishing && (
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#4cc38a]" aria-hidden="true" />
+                        )}
+                        <span>{manga.status}</span>
+                      </dd>
+                    </div>
+                  )}
+
+                  {authorNames.length > 0 && (
+                    <InfoRow label="Authors" value={authorNames.join(', ')} />
+                  )}
+                </dl>
+              </div>
+
+              {/* Genres */}
               {manga.genres && manga.genres.length > 0 && (
-                <div className="mt-6 pt-4 border-t border-white/10">
-                  <h4 className="text-xs uppercase tracking-wider text-gray-400 mb-3">Genres</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {manga.genres.map((g, index) => (
-                      <span
-                        key={typeof g === 'string' ? `${g}-${index}` : (g.mal_id ?? g.name ?? index)}
-                        className="px-2.5 py-1 bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-medium rounded-full"
-                      >
-                        {typeof g === 'string' ? g : g.name}
-                      </span>
-                    ))}
+                <div className="pt-4 border-t border-white/[0.07]">
+                  <h4 className="text-xs text-[#8c8c96] mb-2">Genres</h4>
+                  <div className="flex flex-wrap gap-x-2 gap-y-1.5">
+                    {manga.genres.map((g, index) => {
+                      const name = typeof g === 'string' ? g : g?.name;
+                      if (!name) return null;
+                      return (
+                        <Link
+                          key={`${name}-${index}`}
+                          to={`/manga?genre=${encodeURIComponent(name)}`}
+                          className="text-[13px] text-[#f4f4f5] hover:text-[#a78bfa] transition-colors after:content-['·'] after:ml-2 after:text-white/20 last:after:content-none"
+                        >
+                          {name}
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}
+            </div>
+          </aside>
+        </div>
 
-              <div className="mt-6 pt-4 border-t border-white/10">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs uppercase tracking-wider text-gray-400">Score</span>
-                  <span className="text-2xl font-display font-bold text-yellow-400">⭐ {manga.score ? manga.score.toFixed(2) : 'N/A'}</span>
-                </div>
-                {manga.scoredBy && <p className="text-xs text-gray-500">{manga.scoredBy.toLocaleString()} users</p>}
-                {manga.rank && <p className="text-sm text-purple-300 font-medium mt-2">Ranked #{manga.rank}</p>}
-              </div>
+        {/* Band 2: Characters (Full Width) */}
+        {characters.length > 0 && (
+          <section>
+            <div className="flex items-baseline justify-between mb-5">
+              <h2 className="text-xl font-display font-medium text-[#f4f4f5]">
+                Characters
+              </h2>
+              <span className="text-xs font-mono text-[#8c8c96] tabular-nums">
+                {Math.min(characters.length, 12)} shown
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+              {characters.slice(0, 12).map((char, index) => {
+                const charData = char.character || char;
+                const charId = charData.mal_id || charData.malId || `char-${index}`;
+                return <CharacterCard key={charId} character={char} />;
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Band 3: Community (Comments & Pulses) */}
+        <section>
+          <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-6 border-b border-white/[0.07]">
+            <div className="inline-flex items-center gap-6">
+              <button
+                type="button"
+                onClick={() => setCommunityTab('comments')}
+                className={`relative pb-4 -mb-[17px] text-base font-display font-medium transition-colors cursor-pointer ${
+                  communityTab === 'comments'
+                    ? 'text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#b4b4bc]'
+                }`}
+              >
+                Comments
+                {communityTab === 'comments' && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#a78bfa] rounded-full" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setCommunityTab('pulses')}
+                className={`relative pb-4 -mb-[17px] text-base font-display font-medium transition-colors cursor-pointer ${
+                  communityTab === 'pulses'
+                    ? 'text-[#f4f4f5]'
+                    : 'text-[#8c8c96] hover:text-[#b4b4bc]'
+                }`}
+              >
+                Pulses &amp; theories
+                {communityTab === 'pulses' && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[#a78bfa] rounded-full" />
+                )}
+              </button>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* Add to Watchlist Modal */}
+          {communityTab === 'comments' ? (
+            <CommentsSection targetId={manga._id} type="manga" />
+          ) : (
+            <RelatedPulsesSection
+              mediaId={manga.malId}
+              mediaType="manga"
+              mediaTitle={manga.titleEnglish || manga.title}
+              mediaImage={manga.imageUrl}
+              embedded
+            />
+          )}
+        </section>
+
+        {/* Band 4: Seasons & Related */}
+        <RelatedSeasonsSection relations={relations} type="manga" loading={loadingRelations} />
+
+        {/* Band 5: Recommendations */}
+        <section>
+          <h2 className="text-xl font-display font-medium text-[#f4f4f5] mb-5">
+            You might also like
+          </h2>
+          {recommendations.length > 0 ? (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-5">
+              {recommendations.map((rec, index) => {
+                const item = rec.entry || rec;
+                const recId = item.mal_id || item.malId;
+                const recTitle = item.title || item.titleEnglish || 'Unknown Title';
+                const img = item.images?.jpg?.image_url || item.imageUrl || '';
+                if (!recId) return null;
+                return (
+                  <Link key={`${recId}-${index}`} to={`/manga/${recId}`} className="group flex flex-col">
+                    <div className="aspect-[2/3] rounded-xl overflow-hidden bg-[#16161a]">
+                      <img
+                        src={img}
+                        alt={recTitle}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <p className="mt-2.5 text-sm font-medium text-[#f4f4f5] group-hover:text-[#a78bfa] transition-colors line-clamp-2 leading-snug">
+                      {recTitle}
+                    </p>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-[#8c8c96] py-6 text-sm">No recommendations available at the moment.</p>
+          )}
+        </section>
+      </main>
+
       <AddToWatchlistModal
         anime={manga}
         isOpen={showModal}

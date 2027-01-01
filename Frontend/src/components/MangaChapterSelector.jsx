@@ -4,8 +4,9 @@ import {
   MagnifyingGlassIcon,
   ArrowsUpDownIcon,
   BookOpenIcon,
-  CheckCircleIcon
-} from '@heroicons/react/24/solid';
+  CheckCircleIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 import { readStorage } from '../utils/readStorage';
 
 const CHAPTERS_PER_TAB = 50;
@@ -63,14 +64,12 @@ const MangaChapterSelector = ({
 
   const totalCount = chapters.length;
 
-  // Find index of current / resume chapter in chapters list
   const currentChapterIndex = useMemo(() => {
     return chapters.findIndex(
       (ch) => String(ch.chapter).trim() === String(resumeChapter).trim()
     );
   }, [chapters, resumeChapter]);
 
-  // Compute Range Tabs (e.g. 1-50, 51-100, 101-150...)
   const rangeTabs = useMemo(() => {
     if (totalCount === 0) return [];
     const tabs = [];
@@ -82,13 +81,12 @@ const MangaChapterSelector = ({
         index: i,
         start,
         end,
-        label: `${start} - ${end}`,
+        label: `${start}–${end}`,
       });
     }
     return tabs;
   }, [totalCount]);
 
-  // Auto-select tab index containing the resume/current chapter
   const defaultTabIndex = useMemo(() => {
     if (currentChapterIndex >= 0) {
       return Math.floor(currentChapterIndex / CHAPTERS_PER_TAB);
@@ -100,7 +98,6 @@ const MangaChapterSelector = ({
     hasValidInitialTab ? initialSaved.selectedTabIndex : defaultTabIndex
   );
 
-  // Restore saved state when mangaId changes, and avoid clobbering a restored tab when rangeTabs loads
   useEffect(() => {
     const mangaChanged = prevMangaIdRef.current !== mangaId;
     if (mangaChanged) {
@@ -159,7 +156,6 @@ const MangaChapterSelector = ({
     });
   };
 
-  // Filter and slice chapters based on search query or active range tab
   const visibleChapters = useMemo(() => {
     if (totalCount === 0) return [];
 
@@ -186,7 +182,6 @@ const MangaChapterSelector = ({
     return list;
   }, [chapters, totalCount, searchQuery, rangeTabs, effectiveSelectedTabIndex, isAscending]);
 
-  // Scroll active chapter into view within the container
   useEffect(() => {
     if (activeChapterRef.current) {
       activeChapterRef.current.scrollIntoView({
@@ -208,72 +203,58 @@ const MangaChapterSelector = ({
   };
 
   return (
-    <div className="bg-[#141728]/60 backdrop-blur-xl rounded-2xl p-5 sm:p-6 border border-white/[0.11] shadow-[0_8px_32px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.06)]">
-      {/* 1. Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-white/[0.10]">
-        <div className="flex items-center gap-2.5">
-          <span className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400">
-            <BookOpenIcon className="w-5 h-5" />
-          </span>
-          <h2 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-white">Chapters</h2>
+    <section>
+      {/* Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="flex items-baseline gap-2.5">
+          <h2 className="text-lg font-display font-medium text-[#f4f4f5]">Chapters</h2>
           {totalCount > 0 && (
-            <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/[0.05] text-gray-300 border border-white/[0.10] font-semibold">
-              {totalCount} Available
+            <span className="text-xs font-mono text-[#8c8c96] tabular-nums">
+              {totalCount}
             </span>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           {headerActions}
-          {/* Ascending / Descending Toggle */}
           {totalCount > 1 && (
             <button
               type="button"
               onClick={handleToggleSort}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.05] hover:bg-white/10 text-gray-300 hover:text-white border border-white/[0.10] text-xs font-semibold transition-all active:scale-95"
-              title={`Switch to ${isAscending ? 'Latest First' : 'Oldest First'}`}
+              title={`Switch to ${isAscending ? 'Latest first' : 'Oldest first'}`}
+              className="h-8 inline-flex items-center gap-1.5 px-3 rounded-lg bg-[#19191d] hover:bg-[#24242a] text-[#b4b4bc] hover:text-[#f4f4f5] text-xs font-medium transition-colors"
             >
-              <ArrowsUpDownIcon className="w-3.5 h-3.5 text-purple-400" />
-              <span>{isAscending ? '1 → Latest' : 'Latest → 1'}</span>
+              <ArrowsUpDownIcon className="w-3.5 h-3.5" />
+              <span>{isAscending ? '1 to latest' : 'Latest to 1'}</span>
             </button>
           )}
-
-          {/* Direct Reader Link */}
-          <Link
-            to={`/read/${mangaId}/${resumeChapter}`}
-            onClick={() => handleChapterClick(resumeChapter)}
-            className="text-xs text-purple-300 hover:text-white font-semibold flex items-center gap-1 px-3 py-1.5 rounded-xl bg-purple-500/15 border border-purple-500/30 hover:bg-purple-600/80 transition-all"
-          >
-            <span>Open Reader</span>
-            <span>→</span>
-          </Link>
         </div>
       </div>
 
-      {/* 2. Search & Range Pagination Tabs */}
+      {/* Search & Range Tabs */}
       {totalCount > 0 && (
         <div className="space-y-3 mb-4">
-          {/* Quick Chapter Search Input */}
-          <div className="relative">
-            <MagnifyingGlassIcon className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <div className="relative max-w-sm">
+            <MagnifyingGlassIcon className="w-4 h-4 text-[#8c8c96] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              placeholder="Search chapter number or title (e.g. 102, Special)..."
+              placeholder="Filter chapter number or title"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-white/[0.05] border border-white/[0.10] rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-gray-200 placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/30 transition-all"
+              className="w-full h-9 bg-[#19191d] rounded-lg pl-9 pr-8 text-xs sm:text-sm text-[#f4f4f5] placeholder-[#8c8c96] focus:outline-none focus:ring-1 focus:ring-white/25 transition-colors"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white text-xs p-1"
+                aria-label="Clear filter"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8c8c96] hover:text-[#f4f4f5] p-0.5"
               >
-                ✕
+                <XMarkIcon className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* 50-Chapter Range Tabs (Shown when there's more than 50 chapters and no active search) */}
           {!searchQuery.trim() && rangeTabs.length > 1 && (
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-thin">
               {rangeTabs.map((tab) => {
@@ -281,11 +262,12 @@ const MangaChapterSelector = ({
                 return (
                   <button
                     key={tab.index}
+                    type="button"
                     onClick={() => handleSelectTab(tab.index)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                    className={`px-2.5 py-1 rounded-md text-xs font-mono tabular-nums whitespace-nowrap transition-colors ${
                       isSelected
-                        ? 'bg-purple-600 text-white border-purple-500 shadow-glow-purple-sm'
-                        : 'bg-white/[0.05] hover:bg-white/[0.10] text-gray-400 hover:text-white border-white/[0.10]'
+                        ? 'bg-[#f4f4f5] text-[#0d0d0f] font-medium'
+                        : 'bg-[#19191d] hover:bg-[#24242a] text-[#8c8c96] hover:text-[#f4f4f5]'
                     }`}
                   >
                     {tab.label}
@@ -297,30 +279,30 @@ const MangaChapterSelector = ({
         </div>
       )}
 
-      {/* 3. Chapters Grid */}
+      {/* Chapters List / Grid */}
       {loading ? (
-        <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-xs sm:text-sm gap-3">
-          <div className="w-7 h-7 border-2 border-purple-500/30 border-t-purple-500 rounded-full animate-spin" />
-          <span>Loading manga chapters...</span>
+        <div className="py-10 flex flex-col items-center justify-center text-[#8c8c96] text-xs sm:text-sm gap-2.5">
+          <div className="w-6 h-6 border-2 border-white/15 border-t-[#f4f4f5] rounded-full animate-spin" />
+          <span>Loading chapters</span>
         </div>
       ) : totalCount === 0 ? (
-        <div className="py-8 text-center text-gray-400 text-xs sm:text-sm">
-          <p className="mb-3">No manga chapters found.</p>
+        <div className="py-6 text-[#8c8c96] text-sm">
+          <p className="mb-3">No chapters found yet.</p>
           <Link
             to={`/read/${mangaId}/1`}
             onClick={() => handleChapterClick('1')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-600/80 text-purple-300 hover:text-white border border-purple-500/30 text-xs font-semibold transition-all"
+            className="h-9 inline-flex items-center gap-1.5 px-4 rounded-lg bg-[#f4f4f5] hover:bg-white text-[#0d0d0f] text-xs font-semibold transition-colors"
           >
             <BookOpenIcon className="w-4 h-4" />
-            <span>Start Reading Chapter 1</span>
+            <span>Start reading chapter 1</span>
           </Link>
         </div>
       ) : visibleChapters.length === 0 ? (
-        <div className="py-8 text-center text-gray-400 text-xs">
-          No chapters matching "{searchQuery}".
+        <div className="py-8 text-[#8c8c96] text-xs">
+          No chapters matching &ldquo;{searchQuery}&rdquo;.
         </div>
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 max-h-96 overflow-y-auto scrollbar-thin p-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 max-h-96 overflow-y-auto scrollbar-thin pr-1">
           {visibleChapters.map((ch) => {
             const isRead = readStorage.isChapterRead(mangaId, ch.chapter);
             const isCurrent = String(ch.chapter).trim() === String(resumeChapter).trim();
@@ -331,38 +313,44 @@ const MangaChapterSelector = ({
                 ref={isCurrent ? activeChapterRef : null}
                 to={`/read/${mangaId}/${ch.chapter}`}
                 onClick={() => handleChapterClick(ch.chapter)}
-                className={`p-2.5 rounded-xl border text-left flex items-center justify-between transition-all group ${
-                  isCurrent
-                    ? 'bg-purple-500/20 border-purple-500 text-white shadow-glow-purple-sm'
-                    : 'bg-[#121524]/60 hover:bg-white/[0.08] border-white/[0.10] hover:border-purple-500/45 text-gray-300 hover:text-white'
-                }`}
                 title={ch.title || `Chapter ${ch.chapter}`}
+                className={`py-2.5 px-2 border-b border-white/[0.06] flex items-center justify-between gap-2 transition-colors rounded-sm ${
+                  isCurrent
+                    ? 'bg-[#19191d] text-[#f4f4f5]'
+                    : 'hover:bg-white/[0.03] text-[#d4d4d9] hover:text-[#f4f4f5]'
+                }`}
               >
-                <div className="truncate min-w-0 pr-1">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold">Ch {ch.chapter}</span>
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <span
+                      className={`text-xs font-mono tabular-nums font-medium ${
+                        isCurrent ? 'text-[#a78bfa]' : 'text-[#f4f4f5]'
+                      }`}
+                    >
+                      Ch {ch.chapter}
+                    </span>
                     {ch.volume && (
-                      <span className="text-[10px] text-gray-500 uppercase">
-                        v{ch.volume}
+                      <span className="text-[11px] font-mono text-[#8c8c96] tabular-nums">
+                        Vol {ch.volume}
                       </span>
                     )}
                   </div>
                   {ch.title && ch.title !== `Chapter ${ch.chapter}` && (
-                    <p className="text-[11px] text-gray-400 truncate mt-0.5 group-hover:text-gray-300">
+                    <p className="text-xs text-[#8c8c96] truncate mt-0.5">
                       {ch.title}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1 flex-shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {isRead && (
                     <CheckCircleIcon
-                      className="w-4 h-4 text-emerald-400"
-                      title="Completed"
+                      className="w-4 h-4 text-[#4cc38a]"
+                      title="Read"
                     />
                   )}
                   {isCurrent && (
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400 animate-ping" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#a78bfa]" />
                   )}
                 </div>
               </Link>
@@ -370,7 +358,7 @@ const MangaChapterSelector = ({
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 };
 
