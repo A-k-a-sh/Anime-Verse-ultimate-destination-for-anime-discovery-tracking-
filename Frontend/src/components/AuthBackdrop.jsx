@@ -80,7 +80,11 @@ const AuthBackdrop = () => {
       {/* Subtle bottom scrim so caption stays legible on bright scenes */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-[#0d0d0f]/92 via-[#0d0d0f]/48 to-transparent pointer-events-none"
+        className="absolute inset-x-0 bottom-0 h-44 pointer-events-none"
+        style={{
+          background:
+            'linear-gradient(to top, rgba(13,13,15,0.92) 0%, rgba(13,13,15,0.5) 50%, transparent 100%)',
+        }}
       />
 
       {/* Quiet Featured Caption + slide indicators */}

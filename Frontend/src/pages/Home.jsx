@@ -312,9 +312,23 @@ const Home = () => {
                     className="absolute inset-0 bg-cover bg-center"
                     style={{ backgroundImage: `url(${currentBanner})` }}
                   >
-                    {/* Localized bottom & left scrims — keep rest of banner clear */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0d0d0f]/92 via-[#0d0d0f]/30 to-transparent pointer-events-none" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#0d0d0f]/82 via-[#0d0d0f]/32 to-transparent pointer-events-none" />
+                    {/* Localized bottom & left scrims — keeps upper-right artwork bright while guaranteeing text contrast on white/bright banners */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to top, rgba(13,13,15,0.96) 0%, rgba(13,13,15,0.78) 28%, rgba(13,13,15,0.34) 55%, transparent 78%)',
+                      }}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background:
+                          'linear-gradient(to right, rgba(13,13,15,0.92) 0%, rgba(13,13,15,0.68) 38%, rgba(13,13,15,0.22) 62%, transparent 82%)',
+                      }}
+                    />
                   </motion.div>
                 </AnimatePresence>
 
