@@ -41,12 +41,12 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
   const displayedGenres = isExpanded ? ALL_GENRES : POPULAR_GENRES;
 
   return (
-    <div className="space-y-3 pt-1 border-t border-white/[0.10]">
-      <div className="flex items-center justify-between pt-2">
-        <div className="flex items-center gap-2">
-          <label className="text-sm font-semibold text-gray-200">Genres</label>
+    <div className="space-y-3 pt-4 border-t border-white/[0.07]">
+      <div className="flex items-center justify-between">
+        <div className="flex items-baseline gap-2">
+          <label className="text-xs font-medium text-[#b4b4bc]">Genres</label>
           {selectedGenres.length > 0 && (
-            <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary/20 border border-primary/40 text-[11px] font-bold text-primary">
+            <span className="text-[11px] font-mono text-[#ff6b6b] tabular-nums">
               {selectedGenres.length}
             </span>
           )}
@@ -55,7 +55,7 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
           <button
             type="button"
             onClick={() => onSelectGenre('')}
-            className="text-xs font-medium text-gray-400 hover:text-primary flex items-center gap-1 transition-colors cursor-pointer"
+            className="text-xs text-[#8c8c96] hover:text-[#f4f4f5] inline-flex items-center gap-1 transition-colors cursor-pointer"
           >
             <XMarkIcon className="w-3.5 h-3.5" />
             <span>Clear</span>
@@ -63,13 +63,7 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
         )}
       </div>
 
-      {/* Selected Summary Hint */}
-      {selectedGenres.length === 0 && (
-        <p className="text-[11px] text-gray-500 -mt-1">Select one or more genres</p>
-      )}
-
-      {/* Genre Pills */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         {displayedGenres.map((genre) => {
           const active = isGenreSelected(genre);
           return (
@@ -78,10 +72,10 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
               type="button"
               onClick={() => handleToggleGenre(genre)}
               aria-pressed={active}
-              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-150 cursor-pointer border ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors duration-150 cursor-pointer ${
                 active
-                  ? 'bg-primary text-white border-primary shadow-glow-sm font-semibold'
-                  : 'bg-white/[0.05] text-gray-300 border-white/[0.10] hover:border-primary/45 hover:text-white hover:bg-white/[0.10]'
+                  ? 'bg-[#f4f4f5] text-[#0d0d0f]'
+                  : 'bg-[#19191d] text-[#b4b4bc] hover:text-[#f4f4f5] hover:bg-[#24242a]'
               }`}
             >
               {active && <CheckIcon className="w-3 h-3 stroke-[2.5]" />}
@@ -91,17 +85,16 @@ const CollapsibleGenreFilter = ({ selectedGenre, onSelectGenre }) => {
         })}
       </div>
 
-      {/* Expand / Collapse Button */}
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="w-full flex items-center justify-center gap-1.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.10] border border-white/[0.10] text-xs text-gray-300 hover:text-white font-medium transition-colors cursor-pointer"
+        className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg text-xs text-[#8c8c96] hover:text-[#f4f4f5] hover:bg-white/[0.04] font-medium transition-colors cursor-pointer"
       >
-        <span>{isExpanded ? 'Show Fewer' : `Show All ${ALL_GENRES.length} Genres`}</span>
+        <span>{isExpanded ? 'Show fewer' : `Show all ${ALL_GENRES.length} genres`}</span>
         {isExpanded ? (
-          <ChevronUpIcon className="w-3.5 h-3.5 text-primary" />
+          <ChevronUpIcon className="w-3.5 h-3.5" />
         ) : (
-          <ChevronDownIcon className="w-3.5 h-3.5 text-primary" />
+          <ChevronDownIcon className="w-3.5 h-3.5" />
         )}
       </button>
     </div>
